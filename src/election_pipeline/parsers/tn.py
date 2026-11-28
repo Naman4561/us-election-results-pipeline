@@ -11,12 +11,10 @@ which also proves each candidate sits under the right race in the printed text.
 The page prints no report time; the operator declares the one the site showed.
 """
 
-import io
 import re
 import zipfile
 
-from pypdf import PdfReader
-
+from election_pipeline.parsers.local import pdf
 from election_pipeline.parsers.readers import row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
@@ -38,13 +36,9 @@ def number(value):
 
 
 def lines_of(raw, settings):
-    reader = PdfReader(io.BytesIO(raw))
-    if reader.is_encrypted or not 1 <= len(reader.pages) <= MAX_PAGES:
-        raise ValueError("Tennessee results PDF is encrypted or has an unexpected page count")
-    text = "\n".join(page.extract_text() or "" for page in reader.pages)
-    if len(text) > settings.max_uncompressed_bytes:
-        raise ValueError("Tennessee results text is too large")
-    return [" ".join(line.split()) for line in text.splitlines() if line.strip()]
+    return pdf.lines(
+        raw, "Tennessee results", max_pages=MAX_PAGES, max_chars=settings.max_uncompressed_bytes
+    )
 
 
 def parse(archive_path, source, settings, output, stats, reference=None):

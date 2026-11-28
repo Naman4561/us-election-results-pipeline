@@ -36,15 +36,13 @@ time.
 import hashlib
 import io
 import json
-import logging
 import re
 import zipfile
 from datetime import datetime
 from html import unescape
 
-from pypdf import PdfReader
-
 from election_pipeline import elections, parse_report, reviews
+from election_pipeline.parsers.local import pdf
 from election_pipeline.parsers.readers import formatted_count, row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.rosters import ROSTERS
@@ -127,18 +125,7 @@ class Race:
 
 def pdf_lines(raw, label):
     """The PDF's lines (layout text, spaces collapsed, blank lines dropped)."""
-    reader = PdfReader(io.BytesIO(raw))
-    if reader.is_encrypted or not 1 <= len(reader.pages) <= MAX_PAGES:
-        raise ValueError(f"{label}: PDF is encrypted or has an unexpected page count")
-    logger = logging.getLogger("pypdf")
-    level = logger.level
-    logger.setLevel(logging.ERROR)
-    try:
-        pages = [page.extract_text(extraction_mode="layout") or "" for page in reader.pages]
-    finally:
-        logger.setLevel(level)
-    lines = [" ".join(line.split()) for page in pages for line in page.splitlines()]
-    return [line for line in lines if line]
+    return pdf.lines(raw, label, max_pages=MAX_PAGES, max_chars=MAX_BYTES, layout=True)
 
 
 def once(found, race, lines, label):

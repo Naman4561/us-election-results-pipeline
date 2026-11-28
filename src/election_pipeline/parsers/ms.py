@@ -12,6 +12,7 @@ from pathlib import Path
 
 from election_pipeline import elections
 from election_pipeline.parsers.html import Tree
+from election_pipeline.parsers.local import pdf
 from election_pipeline.parsers.results import finish
 from election_pipeline.platforms import party_names
 from election_pipeline.storage import member_path
@@ -169,23 +170,19 @@ class VisibleText(HTMLParser):
 
 
 def pdf_text(raw, *, max_bytes=8_000_000, max_pages=20):
-    from pypdf import PdfReader
-
     if not raw.startswith(b"%PDF-") or len(raw) > max_bytes:
         raise ValueError("County report is not a bounded PDF")
     try:
-        reader = PdfReader(io.BytesIO(raw), strict=True)
-        if reader.is_encrypted or not 1 <= len(reader.pages) <= max_pages:
-            raise ValueError("Encrypted or excessive county report pages")
-        parts = []
-        for page in reader.pages:
-            content = page.get_contents()
-            if content and len(content.get_data()) > 8_000_000:
-                raise ValueError("County PDF page exceeds its content-stream budget")
-            parts.append(page.extract_text() or "")
-            if sum(map(len, parts)) > 1_000_000:
-                raise ValueError("County PDF text exceeds its extraction budget")
-        return "\n".join(parts)
+        return "\n".join(
+            pdf.pages(
+                raw,
+                "County PDF",
+                max_pages=max_pages,
+                max_chars=1_000_000,
+                strict=True,
+                max_stream=8_000_000,
+            )
+        )
     except Exception as error:
         raise ValueError("County PDF cannot be read within its supported contract") from error
 

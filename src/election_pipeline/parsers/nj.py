@@ -23,15 +23,13 @@ import hashlib
 import html
 import io
 import json
-import logging
 import re
 import zipfile
 from datetime import datetime, timedelta, timezone
 
-from pypdf import PdfReader
-
 from election_pipeline import elections, parse_report
 from election_pipeline.parsers import clarity
+from election_pipeline.parsers.local import pdf
 from election_pipeline.parsers.readers import count, formatted_count, row, unique_json
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
@@ -112,30 +110,12 @@ def clarity_county(bundle, county, titles, races, settings):
 
 
 def pdf_text(raw, label, titles=None):
-    """The PDF's pages as layout text. With ``titles``, pages are read only until every
-    title has been seen and one more page after it (a summary report's precinct pages
-    after its summary, 270 of Camden's 278, are not needed)."""
-    reader = PdfReader(io.BytesIO(raw))
-    if reader.is_encrypted or not 1 <= len(reader.pages) <= MAX_PAGES:
-        raise ValueError(f"{label}: PDF is encrypted or has an unexpected page count")
-    # Camden's precinct pages print rotated headings, which pypdf warns of once a line.
-    logger = logging.getLogger("pypdf")
-    level = logger.level
-    logger.setLevel(logging.ERROR)
-    pages, seen = [], set()
-    try:
-        for page in reader.pages:
-            pages.append(page.extract_text(extraction_mode="layout") or "")
-            if titles is None:
-                continue
-            if seen == set(titles):
-                break
-            seen |= {
-                t for t in titles if t in {" ".join(x.split()) for x in pages[-1].splitlines()}
-            }
-    finally:
-        logger.setLevel(level)
-    return pages
+    """The PDF's pages as layout text. With ``titles``, pages are read only until every title
+    has been seen and one more page after it (a summary report's precinct pages after its
+    summary, 270 of Camden's 278, are not needed)."""
+    return pdf.pages(
+        raw, label, max_pages=MAX_PAGES, max_chars=MAX_BYTES, layout=True, titles=titles
+    )
 
 
 def ess_county(raw, county, titles):
