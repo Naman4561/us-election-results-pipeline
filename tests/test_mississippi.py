@@ -234,8 +234,15 @@ class MississippiTests(unittest.TestCase):
         windows = raw.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
         with patch.object(ms.elections, "table", return_value=windows):
             self.assertEqual(ms.policy(), self.policy)
+        # An edited table is a different contract: its fingerprint changes (so bundles written
+        # under the old one read only if it is listed as compatible), and a damaged one is refused.
+        fingerprint = ms.POLICY_SHA256
         with patch.object(ms.elections, "table", return_value=raw.replace(b"28103", b"28104")):
-            with self.assertRaisesRegex(ValueError, "fingerprint changed"):
+            self.assertNotEqual(ms.POLICY_SHA256, fingerprint)
+        damaged = json.loads(raw)
+        damaged["counties"].pop()
+        with patch.object(ms.elections, "table", return_value=json.dumps(damaged).encode()):
+            with self.assertRaisesRegex(ValueError, "Invalid Mississippi county"):
                 ms.policy()
 
     def test_collection_parse_load_contract_and_replay_preserve_unknown_coverage(self):

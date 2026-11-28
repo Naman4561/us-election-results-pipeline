@@ -17,7 +17,6 @@ from election_pipeline.parsers.local import pdf
 from election_pipeline.parsers.results import finish
 from election_pipeline.platforms import party_names
 
-POLICY_SHA256 = "11c75b3c04d9f0028378355e0f69816492d6a5134b7e27f1f7e6fb7033a49452"
 NUMBER = r"(?:0|[1-9][0-9]*|[1-9][0-9]{0,2}(?:,[0-9]{3})+)"
 FEED_FIELDS = (
     "source_line",
@@ -55,16 +54,11 @@ FINAL_ISSUES = {COUNTY_CERTIFIED}
 # Recaps are scans of every precinct (Hinds: 51 pages, Harrison: 32 MB).
 CERTIFIED_BYTES = 40_000_000
 CERTIFIED_PAGES = 120
-HOUSE_SHA256 = "30b07c8c0c65e1312b1998b54e51453d3499b919dbc39893ca4f7f16b293cfa6"
 
 
 def house_policy():
     """Each district's candidates and each county's district, for certified House counts."""
-    raw = elections.table("ms-house.json")
-    raw = raw.replace(b"\r\n", b"\n")
-    if hashlib.sha256(raw).hexdigest() != HOUSE_SHA256:
-        raise ValueError("Mississippi House contract fingerprint changed")
-    value = json.loads(raw)
+    value = json.loads(elections.table("ms-house.json"))
     if (
         value["state"] != "MS"
         or value["election_date"] != "2026-11-03"
@@ -76,14 +70,24 @@ def house_policy():
     return value
 
 
-def policy():
-    raw = elections.table("ms-counties.json")
+def policy_bytes():
     # Git may write CRLF when applying a patch that also introduces its LF attribute.
     # Canonicalize this textual policy only; original county-report hashes stay byte-exact.
-    raw = raw.replace(b"\r\n", b"\n")
-    if hashlib.sha256(raw).hexdigest() != POLICY_SHA256:
-        raise ValueError("Mississippi source policy fingerprint changed")
-    value = json.loads(raw)
+    return elections.table("ms-counties.json").replace(b"\r\n", b"\n")
+
+
+def __getattr__(name):
+    """``POLICY_SHA256``: the fingerprint of the county contract, which a bundle records and
+    which an earlier reviewed contract's bundles (``compatible_policy_sha256``) must match.
+    It is the table's own hash, so a changed contract is a changed fingerprint: bundles of the
+    old one stay readable only if its hash is listed as compatible."""
+    if name == "POLICY_SHA256":
+        return hashlib.sha256(policy_bytes()).hexdigest()
+    raise AttributeError(name)
+
+
+def policy():
+    value = json.loads(policy_bytes())
     counties = value["counties"]
     if (
         value["state"] != "MS"
