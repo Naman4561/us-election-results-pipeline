@@ -12,19 +12,17 @@ import subprocess
 import sys
 import uuid
 from collections import Counter
-from email.utils import parsedate_to_datetime
+from datetime import datetime
 from importlib.metadata import version
 from pathlib import Path
 
 from psycopg import sql
 from psycopg.types.json import Jsonb
 
-from election_pipeline import elections, parse_report
+from election_pipeline import elections, parse_report, release_rules
 from election_pipeline.database import connect
 from election_pipeline.states import publication_lock, state_adapter
 
-FLORIDA_SOURCE = "fl_2026_general"
-IOWA_SOURCE = "ia_2026_general"
 SAME_OUTPUT_KEYS = ("output_sha256", "output_rows", "contests")
 # Mississippi's county feed health (when each county was last checked) changes with every
 # collection while the votes do not; it is refreshed in place, not republished.
@@ -100,36 +98,6 @@ def project_hash(root, metadata):
     return digest.hexdigest()
 
 
-def florida_file_modified_range(conn, snapshot_id, source_url):
-    """Collect the bounds of valid timestamps observed for identical file bytes."""
-    headers = conn.execute(
-        """
-        SELECT metadata #>> '{components,0,headers,last-modified}' AS modified,
-               min(finished_at) AS first_seen
-        FROM ops.fetch_attempts
-        WHERE source_id = %s AND snapshot_id = %s AND http_status = 200
-          AND outcome IN ('downloaded', 'unchanged') AND finished_at IS NOT NULL
-          AND metadata #>> '{components,0,name}' = 'results.txt'
-          AND metadata #>> '{components,0,url}' = %s
-          AND metadata #>> '{components,0,headers,last-modified}' IS NOT NULL
-        GROUP BY 1
-        """,
-        (FLORIDA_SOURCE, snapshot_id, source_url),
-    ).fetchall()
-    if not headers:
-        return None
-    timestamps = []
-    for header in headers:
-        try:
-            modified = parsedate_to_datetime(header["modified"])
-        except (ValueError, TypeError, OverflowError):
-            return None
-        if modified.tzinfo is None or modified > header["first_seen"]:
-            return None
-        timestamps.append(modified)
-    return min(timestamps), max(timestamps)
-
-
 def release_metadata(conn, release_id):
     row = conn.execute(
         """
@@ -155,10 +123,7 @@ def release_metadata(conn, release_id):
 
     if row["dataset"] not in state_adapter(row["state"]).datasets:
         raise ValueError("Unsupported dataset for this state")
-    if row["source_id"] == FLORIDA_SOURCE:
-        modified_range = florida_file_modified_range(conn, row["snapshot_id"], row["source_url"])
-        row["source_modified_range"] = modified_range
-        row["source_modified_at"] = modified_range[1] if modified_range else None
+    release_rules.for_source(row["source_id"]).describe(conn, row)
 
     return row
 
@@ -330,29 +295,69 @@ def current_publication(conn, source_id):
     ).fetchone()
 
 
+def reported_at(report):
+    """The time a parse report's source printed with its zone (a datetime), or None."""
+    try:
+        found = parse_report.read(report or {}).reported_at
+        return datetime.fromisoformat(found) if found else None
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return None
+
+
+def first_collected(conn, snapshot_id):
+    """When a snapshot's bytes were first seen (downloaded or imported), or None."""
+    row = conn.execute(
+        "SELECT min(finished_at) AS at FROM ops.fetch_attempts "
+        "WHERE snapshot_id = %s AND outcome IN ('downloaded', 'manual_imported')",
+        (snapshot_id,),
+    ).fetchone()
+    found = row.get("at") if row else None
+    return found if isinstance(found, datetime) else None
+
+
+def compare_to_live(conn, current, metadata):
+    """-1 when the incoming release's data is older than the live release's, 1 when newer,
+    0 when equal or not known to differ.
+
+    By the report time both sources printed with a zone; where either has none (a source that
+    prints no time, only a clock without its zone, or a version), by when each snapshot was first
+    collected, which also catches an old file a site serves again, whose bytes were seen before.
+    """
+    incoming, live = (
+        reported_at(metadata.get("parser_report")),
+        reported_at(parser_report(conn, current["release_id"])),
+    )
+    if incoming and live and incoming.tzinfo and live.tzinfo:
+        return (incoming > live) - (incoming < live)
+    incoming_snapshot, live_snapshot = metadata.get("snapshot_id"), current.get("snapshot_id")
+    if incoming_snapshot is None or live_snapshot is None or incoming_snapshot == live_snapshot:
+        return 0
+    seen = metadata.get("first_observed_at")
+    seen = seen if isinstance(seen, datetime) else first_collected(conn, incoming_snapshot)
+    before = first_collected(conn, live_snapshot)
+    if seen and before:
+        return (seen > before) - (seen < before)
+    return 0
+
+
 def require_forward_release(conn, current, metadata):
     if current is None:
         return
-    if (
-        metadata["source_id"] == FLORIDA_SOURCE
-        and current["snapshot_id"] != metadata["snapshot_id"]
-    ):
-        incoming_range = metadata["source_modified_range"]
-        if incoming_range:
-            current_range = florida_file_modified_range(
-                conn, current["snapshot_id"], metadata["source_url"]
-            )
-            if current_range:
-                if incoming_range[1] < current_range[0]:
-                    raise ValueError("An earlier Florida source file requires an explicit restore")
-                if incoming_range[0] > current_range[1]:
-                    return
-        if metadata["snapshot_id"] < current["snapshot_id"]:
-            raise ValueError("An earlier release requires an explicit restore")
+    rules = release_rules.for_source(metadata["source_id"])
+    if rules.forward(conn, current, metadata):
+        return
+
+    def same_data():
+        # A state whose rules are strict has its own test for byte-different copies.
+        return not rules.strict_copies and same_parsed_release(conn, metadata, current)
+
+    order = compare_to_live(conn, current, metadata)
+    if order < 0 and not same_data():
+        raise ValueError("An earlier release requires an explicit restore: its data is older")
+    if order > 0:
+        return
     if current["release_id"] > metadata["release_id"]:
-        if metadata["source_id"] not in (FLORIDA_SOURCE, IOWA_SOURCE) and same_parsed_release(
-            conn, metadata, current
-        ):
+        if same_data():
             return
         raise ValueError("An earlier release requires an explicit restore")
 
@@ -381,55 +386,6 @@ def same_parsed_release(conn, metadata, current):
     return all(
         previous.get(key) == report.get(key) for key in (*SAME_OUTPUT_KEYS, "source_update_text")
     )
-
-
-def equivalent_iowa_release(conn, current, metadata):
-    """Clarity can return distinct bundles of the same Iowa results version."""
-    if metadata["source_id"] != IOWA_SOURCE or metadata["snapshot_id"] == current["snapshot_id"]:
-        return False
-    return conn.execute(
-        """
-        WITH markers AS (
-            SELECT snapshot_id, metadata #>> '{components,0,sha256}' AS marker_sha
-            FROM ops.fetch_attempts
-            WHERE source_id = %(source_id)s
-              AND snapshot_id IN (%(incoming_snapshot)s, %(published_snapshot)s)
-              AND http_status = 200 AND outcome IN ('downloaded', 'unchanged')
-              AND metadata #>> '{components,0,name}' = 'current_ver.txt'
-              AND metadata #>> '{components,0,url}' = %(source_url)s
-              AND metadata #>> '{components,0,sha256}' ~ '^[a-f0-9]{64}$'
-        ), incoming AS (
-            SELECT to_jsonb(r) - 'release_id' - 'source_line' AS result
-            FROM landing.results r WHERE release_id = %(incoming_release)s
-        ), published AS (
-            SELECT to_jsonb(r) - 'release_id' - 'source_line' AS result
-            FROM landing.results r WHERE release_id = %(published_release)s
-        )
-        SELECT
-            (SELECT count(DISTINCT snapshot_id) = 2 AND count(DISTINCT marker_sha) = 1
-             FROM markers)
-            AND EXISTS (
-                SELECT 1 FROM ops.processing_releases
-                WHERE release_id = %(published_release)s
-                  AND parser_report->>'source_update_text' = %(update_text)s
-            )
-            AND EXISTS (SELECT 1 FROM incoming)
-            AND NOT EXISTS (
-                (SELECT result FROM incoming EXCEPT ALL SELECT result FROM published)
-                UNION ALL
-                (SELECT result FROM published EXCEPT ALL SELECT result FROM incoming)
-            ) AS equivalent
-        """,
-        {
-            "source_id": IOWA_SOURCE,
-            "source_url": metadata["source_url"],
-            "incoming_snapshot": metadata["snapshot_id"],
-            "published_snapshot": current["snapshot_id"],
-            "incoming_release": metadata["release_id"],
-            "published_release": current["release_id"],
-            "update_text": metadata["parser_report"].get("source_update_text"),
-        },
-    ).fetchone()["equivalent"]
 
 
 def votes_changed(conn, publication_id, previous_id):
@@ -611,7 +567,7 @@ def targets(metadata):
                 "marts",
                 "county_results",
                 ("serving", "county_results"),
-                "state county contest_id choice choice_party total_votes",
+                "state county county_fips contest_id choice choice_party total_votes",
             )
         )
         if adapter.methods[1:]:
@@ -620,7 +576,7 @@ def targets(metadata):
                     "marts",
                     "county_method_results",
                     ("serving", "county_method_results"),
-                    "county contest_id choice method votes",
+                    "county county_fips contest_id choice method votes",
                 )
             )
     if adapter.ranked_choice:
@@ -650,7 +606,11 @@ def targets(metadata):
 # The parser's own totals (parsers.results.finish) beside the dbt marts that derive them.
 CROSS_CHECKS = (
     ("contest_results.csv", "contest_results", ("contest_id", "choice", "choice_party")),
-    ("county_results.csv", "county_results", ("county", "contest_id", "choice", "choice_party")),
+    (
+        "county_results.csv",
+        "county_results",
+        ("county", "county_fips", "contest_id", "choice", "choice_party"),
+    ),
 )
 
 
@@ -858,17 +818,14 @@ def prepare(root, db, release_id, status, *, skip_current=False, attested=None):
                 and current["status"] == status
                 and attested is None
             ):
-                if current["release_id"] == release_id or equivalent_iowa_release(
-                    conn, current, metadata
-                ):
+                rules = release_rules.for_source(metadata["source_id"])
+                if current["release_id"] == release_id or rules.equivalent(conn, current, metadata):
                     return {
                         "outcome": "already_current",
                         "publication_id": str(current["publication_id"]),
                         "release_id": current["release_id"],
                     }
-                # Florida needs to advance the published file timestamp. Iowa
-                # requires matching Clarity markers and a full loaded-row comparison.
-                if metadata["source_id"] not in (FLORIDA_SOURCE, IOWA_SOURCE):
+                if not rules.strict_copies:
                     same = same_results(conn, metadata, current)
                     if same:
                         return same

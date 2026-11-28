@@ -37,7 +37,10 @@
    "local_unit": "house_district",
    "statewide_only_votes": "overseas federal absentee ballots, reported in no House district",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "AL": {
    "code": "AL",
@@ -68,7 +71,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "AR": {
    "code": "AR",
@@ -96,7 +102,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "AZ": {
    "code": "AZ",
@@ -134,7 +143,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "CA": {
    "code": "CA",
@@ -210,7 +222,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "CO": {
    "code": "CO",
@@ -242,7 +257,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "CT": {
    "code": "CT",
@@ -271,7 +289,10 @@
    "local_unit": "town",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "DE": {
    "code": "DE",
@@ -296,7 +317,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "FL": {
    "code": "FL",
@@ -347,7 +371,18 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": [
+    [
+     "10",
+     "Maxwell Alejandro Frost",
+     "DEM",
+     "Unopposed, so under Florida Statutes 101.151(7) not on the general election ballot and in no vote count; the Division of Elections' candidate listing shows the incumbent as Elected.",
+     "https://dos.elections.myflorida.com/candidates/CanList.asp?elecid=20261103-GEN"
+    ]
+   ]
   },
   "GA": {
    "code": "GA",
@@ -385,7 +420,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "HI": {
    "code": "HI",
@@ -413,7 +451,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "IA": {
    "code": "IA",
@@ -443,7 +484,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "ID": {
    "code": "ID",
@@ -469,7 +513,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "IL": {
    "code": "IL",
@@ -510,7 +557,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": true
+   "collected_counties": true,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "IN": {
    "code": "IN",
@@ -543,7 +593,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "KS": {
    "code": "KS",
@@ -571,7 +624,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "KY": {
    "code": "KY",
@@ -601,7 +657,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "LA": {
    "code": "LA",
@@ -631,7 +690,19 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [
+    [
+     "05",
+     "2026-12-12"
+    ],
+    [
+     "06",
+     "2026-12-12"
+    ]
+   ],
+   "uncontested": []
   },
   "MA": {
    "code": "MA",
@@ -664,7 +735,10 @@
    "local_unit": "town",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "MD": {
    "code": "MD",
@@ -696,7 +770,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "ME": {
    "code": "ME",
@@ -722,7 +799,10 @@
    "local_unit": "county",
    "statewide_only_votes": "military and overseas (UOCAVA) ballots, reported in no county",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "MI": {
    "code": "MI",
@@ -759,7 +839,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "MN": {
    "code": "MN",
@@ -791,7 +874,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "MO": {
    "code": "MO",
@@ -823,7 +909,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "MS": {
    "code": "MS",
@@ -851,7 +940,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": true,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "MT": {
    "code": "MT",
@@ -877,7 +969,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "NC": {
    "code": "NC",
@@ -919,7 +1014,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "ND": {
    "code": "ND",
@@ -944,7 +1042,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "NE": {
    "code": "NE",
@@ -971,7 +1072,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "NH": {
    "code": "NH",
@@ -997,7 +1101,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "NJ": {
    "code": "NJ",
@@ -1033,7 +1140,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "NM": {
    "code": "NM",
@@ -1060,7 +1170,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "NV": {
    "code": "NV",
@@ -1088,7 +1201,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "NY": {
    "code": "NY",
@@ -1138,7 +1254,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "OH": {
    "code": "OH",
@@ -1177,7 +1296,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "OK": {
    "code": "OK",
@@ -1209,7 +1331,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "OR": {
    "code": "OR",
@@ -1239,7 +1364,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "PA": {
    "code": "PA",
@@ -1283,7 +1411,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "RI": {
    "code": "RI",
@@ -1312,7 +1443,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "SC": {
    "code": "SC",
@@ -1343,7 +1477,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "SD": {
    "code": "SD",
@@ -1368,7 +1505,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "TN": {
    "code": "TN",
@@ -1401,7 +1541,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "TX": {
    "code": "TX",
@@ -1463,7 +1606,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "UT": {
    "code": "UT",
@@ -1491,7 +1637,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "VA": {
    "code": "VA",
@@ -1531,7 +1680,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "VT": {
    "code": "VT",
@@ -1556,7 +1708,10 @@
    "local_unit": "town",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "WA": {
    "code": "WA",
@@ -1590,7 +1745,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "WI": {
    "code": "WI",
@@ -1622,7 +1780,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": true
+   "collected_counties": true,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "WV": {
    "code": "WV",
@@ -1648,7 +1809,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   },
   "WY": {
    "code": "WY",
@@ -1673,7 +1837,10 @@
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
-   "collected_counties": false
+   "collected_counties": false,
+   "specials": [],
+   "runoffs": [],
+   "uncontested": []
   }
  },
  "sources": {

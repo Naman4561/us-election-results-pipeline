@@ -26,6 +26,7 @@ const colors = {
   OTHER: "#ecc650",
   awaiting_votes: "#a2b1c4",
   no_election: "#f1f3f6",
+  not_in_tab: "#f1f3f6",
   not_covered: "url(#uncovered)",
   awaiting_certified: "url(#awaiting-certified)",
   tie: "url(#tie)",
@@ -36,6 +37,7 @@ const colors = {
 const descriptions = {
   awaiting_votes: "Covered · awaiting votes",
   no_election: "No election for this office",
+  not_in_tab: "No election of this kind for this seat",
   not_covered: "Election held · outside our coverage",
   awaiting_certified: "Election held · awaiting certified results",
   tie: "Tied vote",
@@ -66,6 +68,8 @@ const view = {
   scope: "US",
   race: null,
   county: null,
+  // The election shown beside the regular one (a special election, a runoff), or null.
+  tab: null,
   method: "total_votes",
 };
 // The selected round tab of each ranked-choice race (see roundTabs).
@@ -91,36 +95,110 @@ function readLocation() {
   } catch {
     parts = [];
   }
-  const [office, scope, race, county] = parts;
+  const [office, scope, race, county, tab] = parts;
   view.office = offices[office] ? office : "senate";
   view.scope =
     scope && (scope === "US" || data?.coverage[scope]) ? scope : "US";
   view.race = race || null;
   view.county = county || null;
+  view.tab = tab || null;
   view.method = "total_votes";
 }
 function writeLocation() {
-  const hash = [view.office, view.scope, view.race || "", view.county || ""]
+  const hash = [
+    view.office,
+    view.scope,
+    view.race || "",
+    view.county || "",
+    view.tab || "",
+  ]
     .map(encodeURIComponent)
     .join("/")
     .replace(/\/+$/, "");
   if (location.hash.slice(1) !== hash) history.pushState(null, "", "#" + hash);
 }
+// A seat held more than once (a special election, or a runoff beside the November
+// race) is shown as tabs, one per race. A race's variant names its seat and its tab.
+function variantOf(code, id) {
+  return data.states[code]?.races?.[id]?.variant;
+}
+function seatOf(code, id) {
+  return variantOf(code, id)?.seat || id;
+}
+function inOffice(id) {
+  return view.office === "senate"
+    ? id.endsWith("-SEN")
+    : view.office === "governor"
+      ? id.endsWith("-GOV")
+      : !/-SEN$|-GOV$/.test(id);
+}
+// The seats a state's office covers: a special or runoff race is a tab of its seat.
 function racesFor(code) {
-  return (data.coverage[code] || []).filter((id) =>
-    view.office === "senate"
-      ? id.endsWith("-SEN")
-      : view.office === "governor"
-        ? id.endsWith("-GOV")
-        : !/-SEN$|-GOV$/.test(id),
+  return (data.coverage[code] || []).filter(
+    (id) => seatOf(code, id) === id && inOffice(id),
   );
 }
+// Seats nobody opposed (Florida's District 10): no ballot, no votes, listed as seats.
+function uncontestedFor(code) {
+  return Object.keys(data.states[code]?.uncontested || {}).filter(inOffice);
+}
+// Every seat of the office the page can show: those with results, then those without.
+function seatsFor(code) {
+  return [...racesFor(code), ...uncontestedFor(code)].sort();
+}
+function isSeat(code, id) {
+  return (
+    !!data.coverage[code]?.includes(id) || uncontestedFor(code).includes(id)
+  );
+}
+// A tab names an election held beside the regular one: a special election, a runoff.
+// Chosen on the map it shows each seat's race of that kind (view.tab); a seat with none
+// is drawn as not holding one. The regular election is no tab (null).
+const tabOf = (code, id) =>
+  id === seatOf(code, id) ? null : variantOf(code, id)?.tab || null;
+function electionTabs() {
+  const labels = new Set();
+  let base = "Regular";
+  for (const code of Object.keys(data.coverage))
+    for (const id of data.coverage[code]) {
+      if (!inOffice(seatOf(code, id))) continue;
+      const tab = tabOf(code, id);
+      if (tab) labels.add(tab);
+      else if (variantOf(code, id)?.tab) base = variantOf(code, id).tab;
+    }
+  return { base, labels: [...labels].sort() };
+}
+// The race of a seat under the chosen tab: the seat's own with none chosen, null when the
+// seat holds no election of that kind.
+function raceInTab(code, seat) {
+  if (!view.tab) return seat;
+  return (
+    (data.coverage[code] || []).find(
+      (id) =>
+        id !== seat &&
+        seatOf(code, id) === seat &&
+        variantOf(code, id)?.tab === view.tab,
+    ) || null
+  );
+}
+const partyGroup = (party) =>
+  party === "DEM" || party === "REP" ? party : "OTHER";
+const uncontestedText = (name, seat) =>
+  `${name}: ${seat.winner} (${seat.party}) · unopposed, not on the ballot`;
+// The race shown: its seat's regular race, or the tab chosen for the seat (view.race).
 function raceFor(code) {
-  return view.office === "house"
-    ? racesFor(code).includes(view.race)
-      ? view.race
-      : racesFor(code)[0]
-    : code + (view.office === "senate" ? "-SEN" : "-GOV");
+  const seat =
+    view.office === "house"
+      ? seatsFor(code).includes(seatOf(code, view.race))
+        ? seatOf(code, view.race)
+        : seatsFor(code)[0]
+      : code + (view.office === "senate" ? "-SEN" : "-GOV");
+  const chosen = view.race || (view.tab ? raceInTab(code, seat) : null);
+  return chosen &&
+    seatOf(code, chosen) === seat &&
+    data.coverage[code]?.includes(chosen)
+    ? chosen
+    : seat;
 }
 // No election-night source is collected; results come from the certified canvass.
 function awaitingCertified(code) {
@@ -154,6 +232,9 @@ function roundStats(round) {
 }
 function statusFor(code, race, county = null) {
   if (!isElection(code)) return { status: "no_election" };
+  const unopposed = data.states[code]?.uncontested?.[race];
+  if (unopposed)
+    return { status: partyGroup(unopposed.party), uncontested: unopposed };
   if (!(data.coverage[code] || []).includes(race))
     return {
       status: awaitingCertified(code) ? "awaiting_certified" : "not_covered",
@@ -253,39 +334,40 @@ async function selectState(code, race = null) {
 function selectedFeature(f) {
   if (view.scope === "US") return false;
   return view.office === "house"
-    ? f.id === raceFor(view.scope)
+    ? f.id === seatOf(view.scope, raceFor(view.scope))
     : f.id === view.county;
 }
 function featureStatus(f) {
   if (view.scope === "US") {
     const code = view.office === "house" ? f.state : f.id;
-    const race =
+    const seat =
       view.office === "house"
         ? f.id
         : code + (view.office === "senate" ? "-SEN" : "-GOV");
-    return statusFor(code, race);
+    const race = raceInTab(code, seat);
+    if (race) return statusFor(code, race);
+    return { status: isElection(code) ? "not_in_tab" : "no_election" };
   }
   if (
     data.states[view.scope].county_detail === false &&
     view.office !== "house"
   )
     return statusFor(view.scope, raceFor(view.scope));
-  return statusFor(
-    view.scope,
-    view.office === "house" ? f.id : raceFor(view.scope),
-    view.office === "house" ? null : f.id,
-  );
+  if (view.office === "house") {
+    const race = raceInTab(view.scope, f.id);
+    return race ? statusFor(view.scope, race) : { status: "not_in_tab" };
+  }
+  return statusFor(view.scope, raceFor(view.scope), f.id);
 }
 function activateFeature(f) {
   if (view.scope === "US") {
-    if (view.office === "house" && !data.coverage[f.state]?.includes(f.id))
-      return;
+    if (view.office === "house" && !isSeat(f.state, f.id)) return;
     selectState(
       view.office === "house" ? f.state : f.id,
-      view.office === "house" ? f.id : null,
+      view.office === "house" ? raceInTab(f.state, f.id) || f.id : null,
     );
   } else if (view.office === "house") {
-    if (racesFor(view.scope).includes(f.id)) {
+    if (seatsFor(view.scope).includes(f.id)) {
       view.race = f.id;
       view.county = null;
       writeLocation();
@@ -332,10 +414,10 @@ function drawMap() {
     const clickable =
       view.scope === "US"
         ? view.office === "house"
-          ? !!data.coverage[f.state]?.includes(f.id)
+          ? isSeat(f.state, f.id)
           : !!data.coverage[f.id]
         : view.office === "house"
-          ? racesFor(view.scope).includes(f.id)
+          ? seatsFor(view.scope).includes(f.id)
           : data.states[view.scope].county_detail !== false;
     p.setAttribute("d", f.path);
     p.setAttribute("fill", colors[result.status]);
@@ -347,6 +429,7 @@ function drawMap() {
     );
     p.dataset.id = f.id;
     p.dataset.status = result.status;
+    if (result.uncontested) p.dataset.uncontested = "true";
     if (result.staleCounty) p.dataset.stale = "true";
     const code =
       view.scope === "US"
@@ -362,7 +445,9 @@ function drawMap() {
         ? ` · ${partial.with_results}/${partial.expected} counties with accepted counts`
         : "";
     const runoff = view.office === "house" ? runoffText(code, f.id) : "";
-    const description = `${f.name}: ${descriptions[result.status]}${runoff ? " · " + runoff : ""}${partialText}${result.staleCounty ? " · stale county source" : ""}${result.stats?.round ? " · ranked-choice round " + result.stats.round : firstChoice ? " · listed candidates, first choice only" : ""}${result.stats?.total ? " · " + number(result.stats.total) + " votes" : ""}`;
+    const description = result.uncontested
+      ? uncontestedText(f.name, result.uncontested)
+      : `${f.name}: ${descriptions[result.status]}${runoff ? " · " + runoff : ""}${partialText}${result.staleCounty ? " · stale county source" : ""}${result.stats?.round ? " · ranked-choice round " + result.stats.round : firstChoice ? " · listed candidates, first choice only" : ""}${result.stats?.total ? " · " + number(result.stats.total) + " votes" : ""}`;
     const title = document.createElementNS(ns, "title");
     title.textContent = description;
     p.append(title);
@@ -419,13 +504,17 @@ function renderNationalPanel() {
   $("result-runoff").hidden = true;
   const target = $("result-content");
   target.replaceChildren();
+  const tabs = electionTabBar();
+  if (tabs) target.append(tabs);
   let count = 0,
     waiting = 0,
     unavailable = 0,
     partial = 0;
   const leads = { DEM: 0, REP: 0, OTHER: 0 };
   for (const code of Object.keys(data.coverage))
-    for (const race of racesFor(code)) {
+    for (const seat of racesFor(code)) {
+      const race = raceInTab(code, seat);
+      if (!race) continue;
       count++;
       const s = statusFor(code, race).status;
       if (s in leads) leads[s]++;
@@ -472,7 +561,7 @@ function renderNationalPanel() {
       ),
     );
   for (const [code, state] of Object.entries(data.states)) {
-    const ids = racesFor(code);
+    const ids = racesFor(code).filter((seat) => raceInTab(code, seat));
     const b = element("button", state.name, "state-card");
     b.append(
       element(
@@ -518,8 +607,31 @@ function renderStatePanel() {
   $("result-runoff").hidden = !runoff;
   const target = $("result-content");
   target.replaceChildren();
+  const tabs = variantTabs(code, race);
+  if (tabs) target.append(tabs);
   const result = statusFor(code, race, view.county),
     stats = result.stats;
+  if (result.uncontested) {
+    const seat = result.uncontested;
+    target.append(
+      element(
+        "p",
+        `${seat.winner} (${seat.party}) · unopposed`,
+        "uncontested-winner",
+      ),
+      element(
+        "p",
+        `${seat.basis} No votes were cast or counted for this seat.`,
+        "uncontested-note",
+      ),
+    );
+    const link = element("a", "Official candidate listing ↗", "text-button");
+    link.href = seat.source;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    target.append(link);
+    return;
+  }
   if (result.status === "no_election") {
     target.append(
       element(
@@ -854,6 +966,57 @@ function renderStatePanel() {
       ),
     );
 }
+// The tabs of a seat held more than once: its regular race, then each special election
+// or runoff, labelled as the election definition names them. Choosing one shows that race
+// (view.race, so the address holds it). A seat with one race has none.
+function variantTabs(code, race) {
+  const seat = seatOf(code, race);
+  const ids = (data.coverage[code] || [])
+    .filter((id) => seatOf(code, id) === seat)
+    .sort((a, b) => (b === seat) - (a === seat));
+  if (ids.length < 2) return null;
+  const tabs = element("div", undefined, "tabs variant-tabs");
+  tabs.setAttribute("role", "tablist");
+  tabs.setAttribute("aria-label", "Elections for this seat");
+  for (const id of ids) {
+    const button = element("button", variantOf(code, id)?.tab || id);
+    button.setAttribute("role", "tab");
+    button.setAttribute("aria-selected", String(id === race));
+    button.dataset.race = id;
+    button.addEventListener("click", () => {
+      view.race = id;
+      view.tab = tabOf(code, id);
+      view.county = null;
+      writeLocation();
+      render();
+    });
+    tabs.append(button);
+  }
+  return tabs;
+}
+// The elections of the office, on the national panel: the regular one, then each kind of
+// special election or runoff some state holds. Choosing one redraws the map for it.
+function electionTabBar() {
+  const { base, labels } = electionTabs();
+  if (!labels.length) return null;
+  const tabs = element("div", undefined, "tabs variant-tabs election-tabs");
+  tabs.setAttribute("role", "tablist");
+  tabs.setAttribute("aria-label", "Election shown on the map");
+  for (const label of [null, ...labels]) {
+    const button = element("button", label || base);
+    button.setAttribute("role", "tab");
+    button.setAttribute("aria-selected", String(view.tab === label));
+    button.dataset.tab = label || "";
+    button.addEventListener("click", () => {
+      view.tab = label;
+      view.race = null;
+      writeLocation();
+      render();
+    });
+    tabs.append(button);
+  }
+  return tabs;
+}
 // The round tabs of a ranked-choice race: each round of the tabulation, then the
 // precinct first choices. The choice is kept per race while the page is open.
 function roundTabs(race, ranked, tab) {
@@ -1034,9 +1197,9 @@ function renderControls() {
   const options = currentFeatures.filter((f) =>
     national
       ? view.office === "house"
-        ? !!data.coverage[f.state]?.includes(f.id)
+        ? isSeat(f.state, f.id)
         : !!data.coverage[f.id]
-      : view.office !== "house" || racesFor(view.scope).includes(f.id),
+      : view.office !== "house" || seatsFor(view.scope).includes(f.id),
   );
   $("area").replaceChildren(
     new Option(
@@ -1059,25 +1222,26 @@ function renderControls() {
   $("area").value = national
     ? ""
     : view.office === "house"
-      ? raceFor(view.scope)
+      ? seatOf(view.scope, raceFor(view.scope))
       : view.county || "";
   $("area").disabled = aggregate;
   $("coverage-footer").textContent =
     "Refreshes every 15 seconds · Coverage: " +
     Object.keys(data.coverage).join(", ");
+  const unopposed = Object.keys(data.coverage).flatMap(uncontestedFor).length;
   $("coverage-label").textContent = national
-    ? `${Object.keys(data.coverage).length} states covered · ${Object.keys(data.coverage).flatMap(racesFor).length} races for this office`
+    ? `${Object.keys(data.coverage).length} states covered · ${Object.keys(data.coverage).flatMap(seatsFor).length} races for this office${unopposed ? ` (${unopposed} uncontested)` : ""}`
     : state.county_collection && view.office === "senate"
       ? `${state.name} · ${state.county_collection.with_results}/${state.county_collection.expected} counties with accepted counts`
-      : `${state.name} · ${racesFor(view.scope).length} covered races for this office`;
+      : `${state.name} · ${racesFor(view.scope).length} covered races for this office${uncontestedFor(view.scope).length ? ` · ${uncontestedFor(view.scope).length} unopposed` : ""}`;
   const list = $("race-list");
   list.replaceChildren();
   if (!national && view.office === "house")
-    for (const id of racesFor(view.scope)) {
+    for (const id of seatsFor(view.scope)) {
       const b = element(
         "button",
-        id,
-        id === raceFor(view.scope) ? "active" : "",
+        uncontestedFor(view.scope).includes(id) ? `${id} · unopposed` : id,
+        id === seatOf(view.scope, raceFor(view.scope)) ? "active" : "",
       );
       b.addEventListener("click", () => {
         view.race = id;
@@ -1090,6 +1254,7 @@ function renderControls() {
 }
 function render() {
   if (!data) return;
+  if (view.tab && !electionTabs().labels.includes(view.tab)) view.tab = null;
   drawMap();
   renderControls();
   renderMetadata();
@@ -1158,6 +1323,7 @@ for (const b of document.querySelectorAll("[data-office]"))
   b.addEventListener("click", () => {
     view.office = b.dataset.office;
     view.race = null;
+    view.tab = null;
     view.county = null;
     zoom = 1;
     writeLocation();

@@ -5,10 +5,16 @@ The facts true of a state in every election (its name, parser module, kind of pl
 see ``election_pipeline.elections``), which builds these entries.
 """
 
+import re
 from dataclasses import dataclass
+from datetime import date
 from importlib import import_module
 
 LOCAL_UNITS = ("county", "town", "house_district")
+# A race held beside a regular one (a special election, a runoff) names its seat and a
+# suffix: SEN-S is a special Senate race, 05-R a runoff of district 5, which the registry
+# and the schema list next to SEN and 05.
+SPECIAL = re.compile(r"(SEN|GOV|AL|[0-9]{2})-[A-Z0-9]{1,4}")
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -52,6 +58,18 @@ class State:
     # statewide votes are theirs alone. A House district is published once one of its
     # counties is in, and is complete once every county in it is.
     collected_counties: bool = False
+    # Races held in addition to the regular ones, as (suffix, name, tab): a special Senate
+    # election beside the regular seat is ("SEN-S", "U.S. Senate (special)", "Special"), contest
+    # ID GA-SEN-S, and a runoff of House district 5 is ("05-R", ..., "Runoff"). The dashboard
+    # shows a seat with such races as tabs, each labelled with its tab.
+    specials: tuple[tuple[str, str, str], ...] = ()
+    # Races whose election-day count goes to a runoff not yet held, as (suffix, date): the
+    # dashboard marks the race "Runoff pending". ("05", "2026-12-12") is LA-05.
+    runoffs: tuple[tuple[str, str], ...] = ()
+    # House seats nobody opposed. The state leaves them off the ballot and out of its results,
+    # so they have no vote counts and are no part of ``races``; they are listed on the page
+    # as seats, as (suffix, winner, party, basis, source): ("10", "A B", "DEM", why, url).
+    uncontested: tuple[tuple[str, str, str, str, str], ...] = ()
 
     def __post_init__(self):
         def refuse(reason):
@@ -69,7 +87,30 @@ class State:
             refuse("a vote method is listed twice")
         if list(self.house) != sorted(set(self.house)) or any(n < 0 for n in self.house):
             refuse("its House districts must be sorted, unique numbers (0 is at large)")
-        if not (self.senate or self.governor or self.house):
+        for suffix, label, tab in self.specials:
+            if not SPECIAL.fullmatch(suffix) or not label or not tab:
+                refuse(f"a special race is a suffix like SEN-S, a name and a tab, not {suffix!r}")
+        if len({suffix for suffix, _, _ in self.specials}) != len(self.specials):
+            refuse("a special race is listed twice")
+        for suffix, day in self.runoffs:
+            if f"{self.code}-{suffix}" not in self.races:
+                refuse(f"its runoff {suffix!r} is not one of its races")
+            try:
+                date.fromisoformat(day)
+            except ValueError:
+                refuse(f"its runoff {suffix!r} needs an ISO date, not {day!r}")
+        for suffix, winner, party, basis, source in self.uncontested:
+            if not re.fullmatch(r"AL|[0-9]{2}", suffix):
+                refuse(f"an uncontested seat is a House district like 10 or AL, not {suffix!r}")
+            if (0 if suffix == "AL" else int(suffix)) in self.house:
+                refuse(f"uncontested seat {suffix} is also one of its contested House races")
+            if not (winner and basis and re.fullmatch(r"[A-Z]{3}", party)):
+                refuse(f"uncontested seat {suffix} needs a winner, a party code and a basis")
+            if not source.startswith("https://"):
+                refuse(f"uncontested seat {suffix} needs the https address of its source")
+        if len({s for s, *_ in self.uncontested}) != len(self.uncontested):
+            refuse("an uncontested seat is listed twice")
+        if not (self.senate or self.governor or self.house or self.specials):
             refuse("it elects no Senator, Governor or Representative")
         if self.local_unit not in LOCAL_UNITS:
             refuse(f"its local unit must be one of {LOCAL_UNITS}")
@@ -102,6 +143,7 @@ class State:
         return {
             **({f"{self.code}-SEN": "U.S. Senate"} if self.senate else {}),
             **({f"{self.code}-GOV": "Governor"} if self.governor else {}),
+            **{f"{self.code}-{suffix}": label for suffix, label, _ in self.specials},
             **{
                 (
                     identity := self.code + ("-AL" if n == 0 else f"-{n:02}")
@@ -115,7 +157,41 @@ class State:
         """The races a release must have; the House is left out where it is optional."""
         if not (self.optional_house or self.collected_counties):
             return self.races
-        return {k: v for k, v in self.races.items() if k.endswith(("-SEN", "-GOV"))}
+        house = {self.code + ("-AL" if n == 0 else f"-{n:02}") for n in self.house}
+        return {k: v for k, v in self.races.items() if k not in house}
+
+    @property
+    def runoff_dates(self):
+        """{race ID: the date of its pending runoff}."""
+        return {f"{self.code}-{suffix}": day for suffix, day in self.runoffs}
+
+    @property
+    def uncontested_races(self):
+        """{race ID: its winner, party, basis and source} for each seat nobody opposed."""
+        return {
+            f"{self.code}-{suffix}": {
+                "winner": winner,
+                "party": party,
+                "basis": basis,
+                "source": source,
+            }
+            for suffix, winner, party, basis, source in self.uncontested
+        }
+
+    @property
+    def variants(self):
+        """{race ID: (its seat's regular race ID, its tab)} for every race of a seat that has a
+        special or runoff race beside its regular one, the regular race included. A seat with
+        one race is not here. The regular race's tab is "General" beside a runoff, else
+        "Regular"."""
+        found = {}
+        for suffix, _, tab in self.specials:
+            seat = f"{self.code}-{suffix.split('-')[0]}"
+            found[f"{self.code}-{suffix}"] = (seat, tab)
+        runoff_seats = {seat for seat, tab in found.values() if tab == "Runoff"}
+        for seat in {seat for seat, _ in found.values()}:
+            found[seat] = (seat, "General" if seat in runoff_seats else "Regular")
+        return found
 
     def accepts(self, contests):
         """A release's contests are every race, or (House optional) every base race, or

@@ -146,6 +146,14 @@ def durable(config=None):
     return found
 
 
+def methods(config=None):
+    """{vote method: what it means}, the reviewed ``config/methods.toml``."""
+    found = read(Path(config or CONFIG) / "methods.toml")
+    if not all(isinstance(v, dict) and v.get("meaning") for v in found.values()):
+        raise ValueError("methods.toml: each vote method needs a meaning")
+    return {name: entry["meaning"] for name, entry in found.items()}
+
+
 def parties(config=None):
     """{platform: {party name as published: party code}}, the reviewed ``config/parties.toml``."""
     return read(Path(config or CONFIG) / "parties.toml")
@@ -199,6 +207,7 @@ def fingerprint(code, election=None, config=None):
         parts.append(b"parties\0" + json.dumps(readable, sort_keys=True).encode())
     reviewed = [
         where / "rosters" / f"{code}.json",
+        where / "counties" / f"{code}.json",
         *sorted(where.glob(f"tables/{code.lower()}-*.json")),
     ]
     parts += [
@@ -207,6 +216,30 @@ def fingerprint(code, election=None, config=None):
         if item.is_file()
     ]
     return hashlib.sha256(b"\0".join(parts)).hexdigest()
+
+
+def special_races(table, where):
+    """(suffix, name, tab) for each race under ``[races.special]``: its name alone, or a table
+    with a name and the tab the dashboard labels it with (default "Special")."""
+    found = []
+    for suffix, value in sorted(table.items()):
+        entry = {"name": value} if isinstance(value, str) else dict(value)
+        if set(entry) - {"name", "tab"} or not entry.get("name"):
+            raise ValueError(f"{where}: special race {suffix} is a name and an optional tab")
+        found.append((suffix, entry["name"], entry.get("tab", "Special")))
+    return tuple(found)
+
+
+def uncontested_races(table, where):
+    """(suffix, winner, party, basis, source) for each seat under ``[races.uncontested]``."""
+    found = []
+    for suffix, entry in sorted(table.items()):
+        if not isinstance(entry, dict) or set(entry) != {"winner", "party", "basis", "source"}:
+            raise ValueError(
+                f"{where}: uncontested seat {suffix} is a winner, party, basis and source"
+            )
+        found.append((suffix, entry["winner"], entry["party"], entry["basis"], entry["source"]))
+    return tuple(found)
 
 
 def source_of(raw, state, election_date, where):
@@ -242,6 +275,7 @@ def load(election=None, root=None, config=None):
     election = election or current(config)
     folder = Path(root or config / "elections") / election
     facts = durable(config)
+    vocabulary = methods(config)
     head = read(folder / "election.toml")
     if set(head) - {"id", "date", "collector", "tls"}:
         raise ValueError("election.toml holds id, date, collector and tls only")
@@ -258,17 +292,25 @@ def load(election=None, root=None, config=None):
         races, table = raw.pop("races", {}), raw.pop("source", {})
         mode = raw.pop("acquisition", {})
         platform = raw.pop("platform", None)
-        if set(races) - {"senate", "governor", "house"}:
-            raise ValueError(f"{path.name}: races hold senate, governor and house only")
+        if set(races) - {"senate", "governor", "house", "special", "runoff", "uncontested"}:
+            raise ValueError(
+                f"{path.name}: races hold senate, governor, house, special, runoff, uncontested"
+            )
         unknown = set(raw) - STATE_KEYS - {"methods"}
         if unknown:
             raise ValueError(f"{path.name}: unknown state settings {sorted(unknown)}")
+        unknown = [m for m in raw["methods"] if m not in vocabulary]
+        if unknown:
+            raise ValueError(f"{path.name}: vote methods {unknown} are not in methods.toml")
         source = source_of(table, code, when, path.name)
         states[code] = State(
             code=code,
             name=facts[code]["name"],
             source_id=source.source_id,
             house=tuple(races.get("house", ())),
+            specials=special_races(races.get("special", {}), path.name),
+            runoffs=tuple(sorted(races.get("runoff", {}).items())),
+            uncontested=uncontested_races(races.get("uncontested", {}), path.name),
             methods=tuple(raw["methods"]),
             senate=races.get("senate", True),
             governor=races.get("governor", False),

@@ -31,15 +31,17 @@ from election_pipeline.states import STATES, state_adapter
 STATIC = Path(__file__).with_name("static")
 # A county feed not checked successfully within this long is shown as overdue.
 COUNTY_STALE_SECONDS = 3600
-# Races whose November 3 count goes to a later runoff, with the runoff's date. The
-# dashboard marks them "Runoff pending"; kept here, not in the state registry, because
-# it changes no result a release check reads.
-RUNOFFS = {"LA-05": "2026-12-12", "LA-06": "2026-12-12"}
-METHODS = ("total_votes", "election_day", "early_voting", "absentee_by_mail", "provisional")
 
 
 def county_key(name):
     return re.sub(r"[^A-Z0-9]", "", name.upper())
+
+
+def place_key(row, ids):
+    """The map key of the place a published row names. A row with a FIPS is joined through it;
+    one from a publication made before FIPS was stored is joined by its name, as before."""
+    fips = row.get("county_fips") or ""
+    return ids.get(fips) if fips else county_key(row["county"])
 
 
 def party_group(party, choice):
@@ -199,13 +201,14 @@ def make_payload(
     if not races_config or not races_config.keys() <= adapter.races.keys():
         raise ValueError("Dashboard coverage is outside the supported state contests")
     names = {f["id"]: f["name"] for f in geography["counties"]}
+    ids = {f["fips"]: f["id"] for f in geography["counties"]}
     by_race, by_county, totals = (
         defaultdict(list),
         defaultdict(lambda: defaultdict(list)),
         defaultdict(list),
     )
     for row in county_rows:
-        key = county_key(row["county"])
+        key = place_key(row, ids)
         if key not in names or row["contest_id"] not in races_config:
             raise ValueError("Published results do not match the supported geography")
         for field in methods:
@@ -259,8 +262,13 @@ def make_payload(
         }
         if masked:
             races[identity]["county_privacy_masked"] = True
-        if identity in RUNOFFS:
-            races[identity]["runoff"] = RUNOFFS[identity]
+        # A race whose count goes to a runoff not yet held, its date from the definition.
+        if identity in adapter.runoff_dates:
+            races[identity]["runoff"] = adapter.runoff_dates[identity]
+        if identity in adapter.variants:
+            # A seat held more than once is shown as tabs: this race's seat and its tab.
+            seat, tab = adapter.variants[identity]
+            races[identity]["variant"] = {"seat": seat, "tab": tab}
         # A publication made before its state's tabulation was imported has no rounds.
         tabulated = [r for r in rcv_rows if r["contest_id"] == identity]
         if tabulated:
@@ -280,6 +288,8 @@ def make_payload(
         "publication": metadata,
         "map_version": geography["version"],
         "races": races,
+        # House seats nobody opposed: no votes were cast, so no race above, but listed.
+        **({"uncontested": adapter.uncontested_races} if adapter.uncontested else {}),
     }
     if collected and not certified_file(metadata):
         return with_collected_counties(payload, geography)

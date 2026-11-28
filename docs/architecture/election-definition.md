@@ -5,7 +5,7 @@ released.** The definition and its loader (`election_pipeline.elections`) are te
 a golden record of today's registry. The registry (`STATES`), `load_config` and every source
 now read it; `config/sources.toml` is gone. TLS exceptions and each source's acquisition are
 declared in it. The rosters and the reviewed per-state tables sit beside it
-(`rosters/`, `tables/`), where the parse code hash and each state's release key include
+(`rosters/`, `tables/`), where each state's parse code hash and release key include
 them. This page says what is per-election, where it lives, what the definition holds, and
 how each step proves it changed nothing.
 
@@ -33,7 +33,7 @@ both.
 | 42 parsers | `source.election_date != "2026-11-03"` refusals | 42 |
 | shared readers | Clarity's 2026-11-03..12-31 window, "2026 General", "11/3/2026"; ENR's `/2026` regex; Enhanced Voting and Tally date checks | 5 modules |
 | collectors | SC's upload-path regex and Indiana's version code | 2 |
-| `publication.py` | `FLORIDA_SOURCE`, `IOWA_SOURCE`: release-ordering rules keyed on 2026 source IDs | 2 |
+| `publication.py` | `FLORIDA_SOURCE`, `IOWA_SOURCE`: release-ordering rules keyed on 2026 source IDs (now `release_rules/fl.py`, `ia.py`, found by the state's source) | 2 |
 | `dashboard/server.py` | `RUNOFFS` (LA-05, LA-06 on 2026-12-12) | 1 |
 | `recovery.py` | an advisory lock key that is the election date, 20261103 | 1 |
 | `tls.py` | per-host exceptions: Alaska's issuer chain, Hinds County's CBC suites, Florida's root | 3 |
@@ -86,6 +86,19 @@ senate = false
 governor = true
 house = [1, 2, 3, 4, 5]
 
+[races.special]                    # optional: a special election or runoff beside a regular race
+"SEN-S" = "U.S. Senate (special)"    # its contest ID is CT-SEN-S, its tab "Special"
+"05-R" = { name = "U.S. House runoff", tab = "Runoff" }   # CT-05-R
+
+[races.runoff]                     # optional: a race whose count goes to a runoff not yet held
+"05" = "2026-12-12"                # the dashboard marks CT-05 "Runoff pending"
+
+[races.uncontested."10"]           # optional: a House seat nobody opposed (no ballot, no votes)
+winner = "A. Name"
+party = "DEM"
+basis = "What the statute and the state say"
+source = "https://..."             # the state's own record of it
+
 [acquisition]
 mode = "http"                        # http | manual (R-014)
 # a manual source also has: final = true, max_age_seconds = 21600
@@ -101,6 +114,41 @@ min_interval_seconds = 600
 ```
 
 A source's election date is the election's.
+
+Two lists the schema used to hold are data too. The vote methods a state's results may be split
+into are named once, with what each means, in `config/methods.toml`: the definition refuses a state
+that lists another, and the database checks only the shape of a name, so a state with groups of its
+own needs one reviewed line there and no migration (R-032). A special election or a runoff is listed under `[races.special]` as a suffix and a name, with
+the tab it is labelled by on the dashboard (default "Special"; "Runoff" for a runoff). Its contest
+ID is the state, the seat and the suffix (`GA-SEN-S` beside `GA-SEN`, `LA-05-R` beside `LA-05`), a
+release must always have it, and the schema accepts that form (R-033). The registry says which
+races belong to one seat (`State.variants`), the API gives each such race a `variant` (its seat and
+tab), and the dashboard shows the seat as tabs, the way it shows the rounds of a ranked-choice race:
+the regular race first ("Regular", or "General" beside a runoff), then each special or runoff. The
+chosen tab is in the page address. The Senate and Governor maps and the national view still show the
+regular race; a House district is listed once, whatever its tabs.
+
+The national panel has the same tabs for the whole office: the regular election, then each kind of
+special election or runoff some state holds (`electionTabs`). Choosing one redraws the map for it: a
+state or district that holds an election of that kind is coloured by it, every other seat is drawn
+as holding none (`not_in_tab`), the counts are of the chosen election, and opening a state shows
+that race with the state's own tabs agreeing. The choice is the fifth part of the address
+(`#senate/US///Special`).
+
+A state whose source needs release-ordering rules beyond the generic one (report time, else when
+the bytes were first collected) names them in `src/election_pipeline/release_rules/<slug>.py`
+(`RULES`, a `Rules` subclass with `describe`, `forward`, `equivalent` and `strict_copies`); Florida
+(file Last-Modified ranges) and Iowa (equivalent Clarity bundles) are the two. `publication.py`
+asks the hooks and holds no state's facts (R-002).
+
+A runoff not yet held is listed under `[races.runoff]` with its date (Louisiana's two December 12
+runoffs were held in the dashboard server's code, R-041; the server now reads them from the
+definition), and a seat nobody opposed under `[races.uncontested]` (R-018): the state leaves it off
+the ballot and out of its results, so it is no part of `State.races` and has no votes, but the
+payload lists it (`uncontested`), the map draws it in its winner's party colour with a dashed
+outline, the House list names it "unopposed", and the national count reads, for 2026, 435 races,
+one uncontested. Its winner, party, basis and source are all required, and the basis must say what
+the sources say and no more.
 
 `election.toml` also declares each host that needs more than the platform's default TLS
 (R-017): its exact hosts, what is added (`issuer_bundle`, `trusted_root` or `legacy_cbc`), the
@@ -133,6 +181,12 @@ to reproduce it, including how each source arrives. County units stay a
    proof is the whole suite, the golden test, and the nightly reproduction: all 50 live
    publications must re-create with identical parse output hashes, though the code hash
    differs.
+   A parse is identified by `pipeline.parse_code_hash(state)` (R-015): the state's parser module,
+   every package module that and the parse step import (found from their import statements), the
+   package's resource files, and `elections.fingerprint(state)`. Another state's parser, roster
+   or county table is no part of it, so changing one reparses only that state; shared code still
+   reparses every state that imports it. `collector_code_hash` (the whole package) remains the
+   identity of a release and of a collection or load run.
 4. **Parsers change last and one platform at a time** (3.3, 3.4): each parser's output files
    must hash the same before and after, shown on its fixture and by reproduction.
 
