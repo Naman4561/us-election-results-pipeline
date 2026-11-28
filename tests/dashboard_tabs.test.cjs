@@ -237,3 +237,78 @@ test("an uncontested seat is counted, drawn and explained", async (t) => {
   );
   assert(!d.querySelector("#result-content").textContent.includes("unopposed"));
 });
+
+// Chosen on the national panel, a tab redraws the map for that kind of election: a state that
+// holds one is coloured by it, and every other seat is drawn as holding none.
+test("the national map follows the election chosen", async (t) => {
+  const payload = demoPayload();
+  const covered = Object.keys(payload.national.coverage).filter(
+    (c) =>
+      payload.national.coverage[c].includes(c + "-SEN") &&
+      payload.states[c]?.races &&
+      !Object.values(payload.states[c].races).some((r) => r.ranked_choice),
+  );
+  assert(covered.length >= 2, "two demo states with a Senate race");
+  const [code, other] = covered;
+  const senate = code + "-SEN";
+  for (const races of [
+    payload.national.states[code].races,
+    payload.states[code].races,
+  ]) {
+    races[senate + "-S"] = JSON.parse(JSON.stringify(races[senate]));
+    races[senate + "-S"].variant = { seat: senate, tab: "Special" };
+    races[senate].variant = { seat: senate, tab: "Regular" };
+    races[senate + "-S"].stats.total_votes.total = 424242;
+  }
+  payload.national.coverage[code].push(senate + "-S");
+  const { w, d, click, settle } = await loadPage(t, payload);
+  const bar = () =>
+    [...d.querySelectorAll(".election-tabs button")].map((b) => [
+      b.textContent,
+      b.getAttribute("aria-selected"),
+    ]);
+  const status = (id) =>
+    d.querySelector(`path[data-id="${id}"]`).dataset.status;
+  assert.notEqual(status(code), "not_in_tab");
+  assert.deepEqual(bar(), [
+    ["Regular", "true"],
+    ["Special", "false"],
+  ]);
+  assert.notEqual(status(other), "not_in_tab");
+  const count = () =>
+    d.querySelector("#result-content .empty").textContent.split(" ")[0];
+  assert(Number(count()) >= 2);
+
+  // The special: its state is drawn by it, every other seat holds none.
+  click('.election-tabs [data-tab="Special"]');
+  await settle();
+  assert.deepEqual(bar(), [
+    ["Regular", "false"],
+    ["Special", "true"],
+  ]);
+  assert.notEqual(status(code), "not_in_tab");
+  assert.equal(status(other), "not_in_tab");
+  assert.equal(count(), "1");
+  assert(w.location.hash.endsWith("/Special"), w.location.hash);
+
+  // Opening the state shows its special race; the state's own tabs agree.
+  click(`path[data-id="${code}"]`);
+  await settle();
+  assert(d.querySelector("#result-content").textContent.includes("424,242"));
+  assert.deepEqual(
+    [...d.querySelectorAll(".variant-tabs button")].map((b) => [
+      b.textContent,
+      b.getAttribute("aria-selected"),
+    ]),
+    [
+      ["Regular", "false"],
+      ["Special", "true"],
+    ],
+  );
+
+  // Another office starts from its regular election.
+  click('[data-office="house"]');
+  await settle();
+  assert.equal(w.location.hash.includes("Special"), false);
+  assert.equal(d.querySelectorAll(".election-tabs").length, 0);
+});

@@ -33,7 +33,7 @@ both.
 | 42 parsers | `source.election_date != "2026-11-03"` refusals | 42 |
 | shared readers | Clarity's 2026-11-03..12-31 window, "2026 General", "11/3/2026"; ENR's `/2026` regex; Enhanced Voting and Tally date checks | 5 modules |
 | collectors | SC's upload-path regex and Indiana's version code | 2 |
-| `publication.py` | `FLORIDA_SOURCE`, `IOWA_SOURCE`: release-ordering rules keyed on 2026 source IDs | 2 |
+| `publication.py` | `FLORIDA_SOURCE`, `IOWA_SOURCE`: release-ordering rules keyed on 2026 source IDs (now `release_rules/fl.py`, `ia.py`, found by the state's source) | 2 |
 | `dashboard/server.py` | `RUNOFFS` (LA-05, LA-06 on 2026-12-12) | 1 |
 | `recovery.py` | an advisory lock key that is the election date, 20261103 | 1 |
 | `tls.py` | per-host exceptions: Alaska's issuer chain, Hinds County's CBC suites, Florida's root | 3 |
@@ -127,6 +127,19 @@ tab), and the dashboard shows the seat as tabs, the way it shows the rounds of a
 the regular race first ("Regular", or "General" beside a runoff), then each special or runoff. The
 chosen tab is in the page address. The Senate and Governor maps and the national view still show the
 regular race; a House district is listed once, whatever its tabs.
+
+The national panel has the same tabs for the whole office: the regular election, then each kind of
+special election or runoff some state holds (`electionTabs`). Choosing one redraws the map for it: a
+state or district that holds an election of that kind is coloured by it, every other seat is drawn
+as holding none (`not_in_tab`), the counts are of the chosen election, and opening a state shows
+that race with the state's own tabs agreeing. The choice is the fifth part of the address
+(`#senate/US///Special`).
+
+A state whose source needs release-ordering rules beyond the generic one (report time, else when
+the bytes were first collected) names them in `src/election_pipeline/release_rules/<slug>.py`
+(`RULES`, a `Rules` subclass with `describe`, `forward`, `equivalent` and `strict_copies`); Florida
+(file Last-Modified ranges) and Iowa (equivalent Clarity bundles) are the two. `publication.py`
+asks the hooks and holds no state's facts (R-002).
 
 A runoff not yet held is listed under `[races.runoff]` with its date (Louisiana's two December 12
 runoffs were held in the dashboard server's code, R-041; the server now reads them from the
