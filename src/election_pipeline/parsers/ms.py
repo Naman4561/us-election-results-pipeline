@@ -5,17 +5,17 @@ import hashlib
 import io
 import json
 import re
+import sys
 import zipfile
 from datetime import datetime, timedelta, timezone
 from html.parser import HTMLParser
-from pathlib import Path
 
-from election_pipeline import elections
+from election_pipeline import county_bundle, elections
+from election_pipeline.county_bundle import stamp
 from election_pipeline.parsers.html import Tree
 from election_pipeline.parsers.local import pdf
 from election_pipeline.parsers.results import finish
 from election_pipeline.platforms import party_names
-from election_pipeline.storage import member_path
 
 POLICY_SHA256 = "11c75b3c04d9f0028378355e0f69816492d6a5134b7e27f1f7e6fb7033a49452"
 NUMBER = r"(?:0|[1-9][0-9]*|[1-9][0-9]{0,2}(?:,[0-9]{3})+)"
@@ -49,6 +49,8 @@ class ReviewRequired(ValueError):
 # A county's certified Official Recapitulation, filed with the Secretary of State, is its
 # final count: it replaces any earlier snapshot and the county is no longer polled.
 COUNTY_CERTIFIED = "CertifiedRecap"
+# The bundle options an operator may set (each a boolean): whether House counts are collected.
+OPTIONS = {"house"}
 FINAL_ISSUES = {COUNTY_CERTIFIED}
 # Recaps are scans of every precinct (Hinds: 51 pages, Harrison: 32 MB).
 CERTIFIED_BYTES = 40_000_000
@@ -111,15 +113,6 @@ def validate_source(source):
     ):
         raise ValueError("Source differs from the reviewed Mississippi county contract")
     return contract
-
-
-def stamp(value):
-    if not isinstance(value, str):
-        raise ValueError("Missing county timestamp")
-    result = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    if result.utcoffset() is None:
-        raise ValueError("County timestamps require a timezone")
-    return result
 
 
 def local_stamp(value):
@@ -508,136 +501,12 @@ def read_snapshot(raw, county, contract, record):
     return parsed
 
 
-def checked_manifest(archive, source, contract):
-    entries = archive.infolist()
-    if (
-        len(entries) > 100
-        or len({m.filename for m in entries}) != len(entries)
-        or sum(m.file_size for m in entries) > 134217728
-        or any(
-            m.file_size > (1_000_000 if m.filename == source.primary_filename else CERTIFIED_BYTES)
-            for m in entries
-        )
-    ):
-        raise ValueError("County bundle exceeds archive bounds")
-    d = json.loads(archive.read(source.primary_filename))
-    # Archives written under an earlier reviewed policy stay replayable.
-    allowed = {POLICY_SHA256, *contract["compatible_policy_sha256"]}
-    if (
-        not isinstance(d, dict)
-        or d.get("version") not in (2, 3)
-        or not isinstance(d.get("counties"), dict)
-        or (d.get("state"), d.get("election_date")) != (source.state, source.election_date)
-        or d.get("source_id") != source.source_id
-        or d.get("policy_sha256") not in allowed
-        or not isinstance(d.get("options", {}), dict)
-        or not set(d.get("options", {})) <= {"house"}
-        or type(d.get("options", {}).get("house", False)) is not bool
-    ):
-        raise ValueError("Wrong county bundle identity or unapproved policy")
-    stamp(d.get("checked_at"))
-    return d
-
-
-def county_bytes(archive, county, record, external):
-    """A county report: inline (version 2) or kept once beside the archive (version 3)."""
-    raw = archive.read(county["member"])
-    if not external:
-        return raw
-    if raw:
-        raise ValueError("A version 3 bundle keeps county reports outside the archive")
-    path = member_path(Path(archive.filename).parent, record.get("raw_sha256"))
-    limit = CERTIFIED_BYTES if record.get("issue") == COUNTY_CERTIFIED else 8_000_000
-    if path.is_symlink() or not path.is_file() or path.stat().st_size > limit:
-        raise ValueError("County report is missing from the member store")
-    return path.read_bytes()
-
-
-def accepted_county(archive, county, contract, record, checked, external=False):
-    if not isinstance(record, dict) or not isinstance(record.get("headers"), dict):
-        raise ValueError("Invalid county record")
-    raw = county_bytes(archive, county, record, external)
-    if hashlib.sha256(raw).hexdigest() != record.get("raw_sha256"):
-        raise ValueError("County member fingerprint mismatch")
-    attempted, succeeded = (
-        stamp(record.get("last_attempt_at")),
-        stamp(record.get("last_success_at")),
-    )
-    if (
-        succeeded > attempted
-        or attempted > checked
-        or (record["status"] == "current" and succeeded != attempted)
-    ):
-        raise ValueError("Inconsistent county check timestamps")
-    parsed = read_snapshot(raw, county, contract, record)
-    if parsed["report_generated_at"] and stamp(parsed["report_generated_at"]) > checked + timedelta(
-        minutes=5
-    ):
-        raise ValueError("Future county report")
-    return county, record, parsed, raw
-
-
 def previous_counties(archive_path, source):
-    contract = validate_source(source)
-    accepted = {}
-    with zipfile.ZipFile(archive_path) as archive:
-        manifest = checked_manifest(archive, source, contract)
-        checked = stamp(manifest["checked_at"])
-        for county in contract["counties"]:
-            r = manifest["counties"].get(county["key"], {})
-            if not isinstance(r, dict) or r.get("status") not in {"current", "stale"}:
-                continue
-            try:
-                accepted[county["key"]] = accepted_county(
-                    archive, county, contract, r, checked, manifest["version"] == 3
-                )
-            except (ValueError, OSError, KeyError, TypeError, zipfile.BadZipFile):
-                continue
-    return accepted
+    return county_bundle.previous_counties(sys.modules[__name__], archive_path, source)
 
 
 def read_bundle(archive_path, source):
-    contract = validate_source(source)
-    accepted = {}
-    with zipfile.ZipFile(archive_path) as archive:
-        manifest = checked_manifest(archive, source, contract)
-        if set(archive.namelist()) != set(source.expected_members) or set(manifest["counties"]) != {
-            c["key"] for c in contract["counties"]
-        }:
-            raise ValueError("Incomplete county manifest or unexpected bundle members")
-        checked = stamp(manifest["checked_at"])
-        for county in contract["counties"]:
-            r = manifest["counties"][county["key"]]
-            if not isinstance(r, dict) or not isinstance(r.get("headers"), dict):
-                raise ValueError("Invalid county manifest record")
-            status = r.get("status")
-            if status not in {"current", "stale", "unavailable", "not_collected"}:
-                raise ValueError("Invalid county status")
-            if status == "not_collected":
-                if county.get("url") or r.get("url") or r.get("last_attempt_at") or r.get("issue"):
-                    raise ValueError("Uncollected county cannot have a source attempt")
-            else:
-                if stamp(r.get("last_attempt_at")) > checked:
-                    raise ValueError("Attempt follows manifest")
-                if (
-                    county.get("url")
-                    and r.get("url") != county["url"]
-                    and r.get("issue") != COUNTY_CERTIFIED
-                ):
-                    raise ValueError("County source identity mismatch")
-                if (status == "current") != (r.get("issue") is None):
-                    raise ValueError("County status disagrees with its issue")
-            if status in {"current", "stale"}:
-                accepted[county["key"]] = accepted_county(
-                    archive, county, contract, r, checked, manifest["version"] == 3
-                )
-            elif archive.read(county["member"]) or r.get("raw_sha256") or r.get("last_success_at"):
-                raise ValueError("Unknown county must not contain a count snapshot")
-    if not accepted:
-        raise ValueError("No accepted county reports")
-    if len({r[1]["raw_sha256"] for r in accepted.values()}) != len(accepted):
-        raise ValueError("The same report cannot supply multiple counties")
-    return contract, manifest, accepted
+    return county_bundle.read_bundle(sys.modules[__name__], archive_path, source)
 
 
 # Per-county collection health, loaded into ms.county_feeds beside the shared results.
