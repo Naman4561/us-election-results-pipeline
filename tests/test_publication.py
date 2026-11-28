@@ -15,11 +15,15 @@ from unittest.mock import MagicMock, patch
 import test_parsing as fixtures
 from loading import migrated, requires_database
 
-from election_pipeline import publication
+from election_pipeline import publication, release_rules
 from election_pipeline.database import connect, load_parsed
 from election_pipeline.parsers.nc import CONTESTS
 from election_pipeline.publication import checked_results, publish, restore
-from election_pipeline.states import state_adapter
+from election_pipeline.release_rules import fl as _fl  # noqa: F401
+from election_pipeline.states import STATES, state_adapter
+
+FLORIDA_SOURCE = state_adapter("FL").source_id
+IOWA_SOURCE = state_adapter("IA").source_id
 
 
 class PublicationArtifactTests(unittest.TestCase):
@@ -210,7 +214,7 @@ class PublicationArtifactTests(unittest.TestCase):
         conn = MagicMock()
         conn.__enter__.return_value = conn
         publication_id = uuid.uuid4()
-        metadata = {"source_id": publication.IOWA_SOURCE, "state": "IA", "release_id": 7479}
+        metadata = {"source_id": IOWA_SOURCE, "state": "IA", "release_id": 7479}
         current = {
             "publication_id": publication_id,
             "release_id": 7640,
@@ -223,7 +227,7 @@ class PublicationArtifactTests(unittest.TestCase):
             patch.object(publication, "release_metadata", return_value=metadata),
             patch.object(publication, "current_publication", return_value=current),
             patch.object(publication, "project_hash", return_value="code-hash"),
-            patch.object(publication, "equivalent_iowa_release", return_value=True) as equivalent,
+            patch.object(release_rules.ia.RULES, "equivalent", return_value=True) as equivalent,
             patch.object(publication, "same_results") as same,
             patch.object(publication, "build_candidate") as build,
         ):
@@ -281,7 +285,7 @@ class PublicationArtifactTests(unittest.TestCase):
         # Iowa and Florida keep their own, stricter equivalence rules.
         with self.assertRaisesRegex(ValueError, "earlier release"):
             publication.require_forward_release(
-                conn, current, {**incoming, "source_id": publication.IOWA_SOURCE}
+                conn, current, {**incoming, "source_id": IOWA_SOURCE}
             )
 
     def ledger(self, reports, collected=None):
@@ -374,8 +378,28 @@ class PublicationArtifactTests(unittest.TestCase):
             publication.require_forward_release(conn, current, self.release(different, 12, 2))
 
     def test_floridas_and_iowas_rules_follow_the_election_definitions_sources(self):
-        self.assertEqual(publication.FLORIDA_SOURCE, state_adapter("FL").source_id)
-        self.assertEqual(publication.IOWA_SOURCE, state_adapter("IA").source_id)
+        self.assertIs(
+            release_rules.for_source(state_adapter("FL").source_id), release_rules.fl.RULES
+        )
+        self.assertIs(
+            release_rules.for_source(state_adapter("IA").source_id), release_rules.ia.RULES
+        )
+        # Every other state's source is ordered by the generic rule alone.
+        others = {
+            code: release_rules.for_source(s.source_id)
+            for code, s in STATES.items()
+            if code not in ("FL", "IA")
+        }
+        self.assertEqual({r for r in others.values()}, {release_rules.DEFAULT})
+        self.assertIs(release_rules.for_source("no_such_source"), release_rules.DEFAULT)
+        self.assertTrue(
+            release_rules.fl.RULES.strict_copies and release_rules.ia.RULES.strict_copies
+        )
+        self.assertFalse(release_rules.DEFAULT.strict_copies)
+        # The module holds no state's facts.
+        source = Path(publication.__file__).read_text(encoding="utf-8")
+        for fact in ("Florida", "Iowa", "FLORIDA", "IOWA"):
+            self.assertNotIn(fact, source)
 
     def test_florida_orders_distinct_snapshots_by_separated_file_time_ranges(self):
         earlier = datetime(2026, 11, 4, 15, 0, 3, tzinfo=timezone.utc)
@@ -391,7 +415,7 @@ class PublicationArtifactTests(unittest.TestCase):
         cursor.fetchall.return_value = earlier_headers
         current = {"snapshot_id": 959576, "release_id": 5419, "source_modified_at": None}
         incoming = {
-            "source_id": publication.FLORIDA_SOURCE,
+            "source_id": FLORIDA_SOURCE,
             "snapshot_id": 931656,
             "release_id": 5317,
             "source_modified_range": (later_start, later_end),
@@ -400,7 +424,7 @@ class PublicationArtifactTests(unittest.TestCase):
         publication.require_forward_release(conn, current, incoming)
         self.assertEqual(
             conn.execute.call_args.args[1],
-            (publication.FLORIDA_SOURCE, 959576, incoming["source_url"]),
+            (FLORIDA_SOURCE, 959576, incoming["source_url"]),
         )
 
         cursor.fetchall.return_value = [
@@ -444,7 +468,7 @@ class PublicationArtifactTests(unittest.TestCase):
             "status": "test",
         }
         incoming = {
-            "source_id": publication.FLORIDA_SOURCE,
+            "source_id": FLORIDA_SOURCE,
             "state": "FL",
             "snapshot_id": 2,
             "release_id": 13,
@@ -455,7 +479,7 @@ class PublicationArtifactTests(unittest.TestCase):
             patch.object(publication, "connect", return_value=conn),
             patch.object(publication, "release_metadata", return_value=incoming),
             patch.object(publication, "current_publication", return_value=current),
-            patch.object(publication, "florida_file_modified_range", return_value=(later, later)),
+            patch.object(release_rules.fl, "file_modified_range", return_value=(later, later)),
             patch.object(publication, "project_hash", return_value="code-hash"),
             patch.object(publication, "same_results") as same,
             patch.object(publication, "build_candidate") as build,
@@ -477,7 +501,9 @@ class PublicationArtifactTests(unittest.TestCase):
         ):
             with self.subTest(rows=rows):
                 cursor.fetchall.return_value = rows
-                self.assertIsNone(publication.florida_file_modified_range(conn, 42, "source"))
+                self.assertIsNone(
+                    release_rules.fl.file_modified_range(conn, FLORIDA_SOURCE, 42, "source")
+                )
 
 
 @requires_database
