@@ -6,6 +6,7 @@ from datetime import timedelta
 from types import SimpleNamespace
 
 from election_pipeline.parsers import clarity
+from election_pipeline.parsers.local import sites
 
 SETTINGS = SimpleNamespace(max_uncompressed_bytes=1_000_000)
 TITLES = {"U.S. Senate": "XX-SEN"}
@@ -72,6 +73,15 @@ class SiteSummaryTests(unittest.TestCase):
         twice = json.dumps([json.loads(summary())[0]] * 2).encode()
         with self.assertRaisesRegex(ValueError, "malformed or repeated"):
             read(body=twice)
+
+
+class WindowTests(unittest.TestCase):
+    def test_a_pages_update_time_is_held_between_the_election_and_the_next_march(self):
+        first, last = sites.window("2026-11-03")
+        self.assertEqual(
+            (first.isoformat(), last.isoformat()), ("2026-11-03T00:00:00", "2027-03-01T00:00:00")
+        )
+        self.assertEqual(sites.window("2028-11-07")[1].year, 2029)
 
 
 if __name__ == "__main__":
