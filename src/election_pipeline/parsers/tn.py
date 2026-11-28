@@ -17,9 +17,9 @@ import zipfile
 
 from pypdf import PdfReader
 
+from election_pipeline.parsers.readers import row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import row
 from election_pipeline.platforms import party_names
 
 MAX_PAGES = 50

@@ -17,7 +17,7 @@ from pathlib import Path
 from election_pipeline.collectors.clarity import version_base
 from election_pipeline.collectors.sc import latest_report
 from election_pipeline.parsers.html import Tree
-from election_pipeline.parsers.structured import xml
+from election_pipeline.parsers.readers import xml
 from election_pipeline.parsing import parse_source
 from election_pipeline.settings import load_config
 from election_pipeline.storage import ArchiveStore

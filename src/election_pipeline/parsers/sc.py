@@ -13,9 +13,9 @@ import zipfile
 from election_pipeline import parse_report
 from election_pipeline.collectors.sc import latest_report
 from election_pipeline.parsers import clarity
+from election_pipeline.parsers.readers import count, party, row, text, xml
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import count, party, row, text, xml
 from election_pipeline.parsers.workbook import Workbook
 from election_pipeline.platforms import clarity as clarity_site
 from election_pipeline.states import state_adapter

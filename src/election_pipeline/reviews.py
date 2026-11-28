@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import re
 
-from election_pipeline.parsers.structured import count
+from election_pipeline.parsers.readers import count
 
 SCHEMA = "election-review/1"
 REPORTS = ("canvassed", "unofficial")

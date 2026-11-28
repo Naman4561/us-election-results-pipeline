@@ -15,9 +15,9 @@ Delaware elects a senator and its at-large U.S. House member in 2026; no governo
 import zipfile
 
 from election_pipeline import parse_report
+from election_pipeline.parsers.readers import count, formatted_count, row, text, unique_json
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import count, formatted_count, row, text, unique_json
 from election_pipeline.platforms import party_names
 
 ELECTION = "GE2026"

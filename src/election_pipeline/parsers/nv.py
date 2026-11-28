@@ -22,9 +22,9 @@ import zipfile
 from datetime import datetime
 
 from election_pipeline import parse_report
+from election_pipeline.parsers.readers import count, row, unique_json
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import count, row, unique_json
 
 ELECTION = ("2026 General Election", "2026-11-03", "General")
 GOVERNOR = "Governor"

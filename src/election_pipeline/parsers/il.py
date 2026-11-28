@@ -62,16 +62,16 @@ from html import unescape
 
 from election_pipeline import elections, parse_report, reviews
 from election_pipeline.parsers import clarity
-from election_pipeline.parsers.results import finish
-from election_pipeline.parsers.rosters import ROSTERS
-from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import (
+from election_pipeline.parsers.readers import (
     count,
     formatted_count,
     row,
     text,
     unique_json,
 )
+from election_pipeline.parsers.results import finish
+from election_pipeline.parsers.rosters import ROSTERS
+from election_pipeline.parsers.scope import verify_scope
 
 WRITE_IN = ("write-in", "Write-in")
 MAX_BYTES = 30_000_000

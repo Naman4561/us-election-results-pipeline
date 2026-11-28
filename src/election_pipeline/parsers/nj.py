@@ -32,9 +32,9 @@ from pypdf import PdfReader
 
 from election_pipeline import elections, parse_report
 from election_pipeline.parsers import clarity
+from election_pipeline.parsers.readers import count, formatted_count, row, unique_json
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import count, row, unique_json
 
 WRITE_IN = ("write-in", "Write-in")
 EASTERN = timezone(timedelta(hours=-5))
@@ -58,12 +58,6 @@ def table():
 def key(name):
     """A spelling's comparison key: party marks dropped, letters only, upper case."""
     return re.sub(r"[^A-Z]", "", MARKS.sub("", " ".join(str(name).split())).upper())
-
-
-def number(text, label):
-    if not re.fullmatch(COUNT, text):
-        raise ValueError(f"New Jersey results: invalid {label} {text!r}")
-    return count(int(text.replace(",", "")))
 
 
 class Race:
@@ -163,7 +157,7 @@ def ess_county(raw, county, titles):
         block, methods, total, written = [], [], None, False
         for line in lines[starts[0] + 1 :]:
             if line.startswith("Total Votes Cast"):
-                total = number(re.search(COUNT, line[16:])[0], "total")
+                total = formatted_count(re.search(COUNT, line[16:])[0], "total")
                 break
             match = re.fullmatch(rf"(.+?)\s+({COUNT})((?:\s+(?:{COUNT}|[0-9.]+%))*)", line)
             if not match or line.startswith(("Vote For", "TOTAL", "Day", "Voting")):
@@ -176,8 +170,8 @@ def ess_county(raw, county, titles):
             if written:
                 break
             values = re.findall(COUNT + r"(?!\.|%|[0-9])", match[3])
-            block.append((label, number(match[2], "votes")))
-            methods.append([number(v, "votes") for v in values])
+            block.append((label, formatted_count(match[2], "votes")))
+            methods.append([formatted_count(v, "votes") for v in values])
             written = label == "Write-In Totals"
         if not written:
             raise ValueError(f"{county} {race}: contest has no write-in line where expected")
@@ -218,7 +212,7 @@ def bergen_county(raw, titles):
                 if block and line:
                     break
                 continue
-            block.append((match[1], number(match[2], "votes"), float(match[3])))
+            block.append((match[1], formatted_count(match[2], "votes"), float(match[3])))
         found[race] = percent_checked(block, f"bergen {race}")
     when = datetime.strptime(updated[1], "%m/%d/%Y %I:%M:%S %p").replace(tzinfo=EASTERN)
     return found, when
@@ -249,7 +243,7 @@ def salem_county(raw, titles):
             sums = precincts.setdefault(titles[contest], {})
             for name, votes in cells:
                 name = html.unescape(name.strip())
-                sums[name] = sums.get(name, 0) + number(votes.strip(), "votes")
+                sums[name] = sums.get(name, 0) + formatted_count(votes.strip(), "votes")
         elif not place and title in titles:
             race = titles[title]
             start = page.find("[[", match.end())

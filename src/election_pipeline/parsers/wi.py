@@ -45,10 +45,10 @@ from html import unescape
 from pypdf import PdfReader
 
 from election_pipeline import elections, parse_report, reviews
+from election_pipeline.parsers.readers import formatted_count, row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.rosters import ROSTERS
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import count, row
 
 WRITE_IN = ("write-in", "Write-in")
 MAX_BYTES = 30_000_000
@@ -83,12 +83,6 @@ def key(name):
     name = re.sub(r"\s*\([^)]*\)$", "", " ".join(str(name).split()))
     name = re.sub(r"(?:^|\s)(?:REP|DEM|IND|LIB|GRN|WGR|CON|NP|Rep\.|Dem\.|Ind\.)(?=\s|$)", "", name)
     return re.sub(r"[^A-Z]", "", name.upper())
-
-
-def number(text, label):
-    if not re.fullmatch(COUNT, text):
-        raise ValueError(f"Wisconsin results: invalid {label} {text!r}")
-    return count(int(text.replace(",", "")))
 
 
 def race_of(title):
@@ -177,18 +171,18 @@ def summary_report(raw, label):
         for index in range(index + 1, len(lines)):
             line = lines[index]
             if line.startswith("Total Votes "):
-                total = number(line.removeprefix("Total Votes "), "total")
+                total = formatted_count(line.removeprefix("Total Votes "), "total")
                 break
             match = re.fullmatch(rf"(.+?)\s+({COUNT})(?:\s+[0-9.]+%)?", line)
             if match:
-                block.append([match[1], number(match[2], "votes")])
+                block.append([match[1], formatted_count(match[2], "votes")])
             elif block and not re.search(r"[0-9]", line):
                 block[-1][0] += " " + line
             else:
                 raise ValueError(f"{label} {race}: unreadable line {line!r}")
         rest = lines[index + 1 : index + 3]
         unresolved = [
-            number(m[1], "write-ins")
+            formatted_count(m[1], "write-ins")
             for m in (re.fullmatch(rf"Unresolved Write-In ({COUNT})", x) for x in rest)
             if m
         ]
@@ -238,7 +232,7 @@ def summary_list(raw, label):
             following = lines[at + 1] if at + 1 < len(lines) else ""
             if not match or following.startswith("Precincts:"):
                 break
-            block.append((match[1], number(match[2], "votes")))
+            block.append((match[1], formatted_count(match[2], "votes")))
         found[race] = block
     return found
 
@@ -264,7 +258,7 @@ def ess_summary(raw, label):
             if line == "Day":
                 continue
             if line.startswith("Total Votes Cast"):
-                total = number(re.search(COUNT, line[16:])[0], "total")
+                total = formatted_count(re.search(COUNT, line[16:])[0], "total")
                 continue
             reporting = re.fullmatch(r"Precincts Reporting (\d+) of (\d+)", line)
             if reporting and reporting[1] != reporting[2]:
@@ -276,7 +270,7 @@ def ess_summary(raw, label):
             match = re.fullmatch(rf"(.+?) ({COUNT})(?: [0-9.]+%)?(?: .*)?", line)
             if not match or match[1] == "Not Assigned":
                 raise ValueError(f"{label} {race}: unreadable line {line!r}")
-            block.append((match[1], number(match[2], "votes")))
+            block.append((match[1], formatted_count(match[2], "votes")))
             written = match[1] == "Write-In Totals"
         if not written or (total is not None and sum(v for _, v in block) != total):
             raise ValueError(f"{label} {race}: lines do not add up to Total Votes Cast")
@@ -302,8 +296,8 @@ def canvass_statement(raw, label):
         for line in statement[match.end() :].splitlines():
             received = re.fullmatch(rf"(?:of which )?(.+?) received ({COUNT})", line.strip())
             if received:
-                block.append((received[1], number(received[2], "votes")))
-        if not block or sum(v for _, v in block) != number(match[2], "total"):
+                block.append((received[1], formatted_count(received[2], "votes")))
+        if not block or sum(v for _, v in block) != formatted_count(match[2], "total"):
             raise ValueError(f"{label} {race}: lines do not add up to the votes cast")
         once(found, race, block, label)
     return found
@@ -324,8 +318,8 @@ def table_page(raw, label):
         race = race_of(re.sub(r"^\d+\)\s*", "", cells[2]))
         if race is None:
             continue
-        total = number(cells[1], "total")
-        if sum(number(c, "unit votes") for c in cells[3:]) != total:
+        total = formatted_count(cells[1], "total")
+        if sum(formatted_count(c, "unit votes") for c in cells[3:]) != total:
             raise ValueError(f"{label} {race}: reporting units do not add up to {cells[0]}")
         found.setdefault(race, []).append((cells[0], total))
     return found

@@ -24,10 +24,10 @@ import zipfile
 from election_pipeline import parse_report
 from election_pipeline.parsers.enr_platform import export_target, page_text
 from election_pipeline.parsers.html import Tree
+from election_pipeline.parsers.readers import row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
 from election_pipeline.parsers.status import results_status
-from election_pipeline.parsers.structured import row
 
 HEADER = (
     "ContestID,ContestName,NominatingParty,PartyCode,AreaType,AreaNum,OfficeSeqNo,BallotOrder,"

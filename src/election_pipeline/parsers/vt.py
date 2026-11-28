@@ -19,10 +19,10 @@ import re
 import zipfile
 
 from election_pipeline import parse_report
+from election_pipeline.parsers.readers import count, text, unique_json
+from election_pipeline.parsers.readers import row as result_row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import count, text, unique_json
-from election_pipeline.parsers.structured import row as result_row
 from election_pipeline.platforms import party_names
 
 OFFICES = {

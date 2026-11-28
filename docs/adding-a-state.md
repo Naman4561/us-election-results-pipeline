@@ -24,7 +24,7 @@ read it, and who is on the ballot.
    files from, and nothing polls it.
 3. **Write the parser** `src/election_pipeline/parsers/<code>.py`. Its `parse` reads the
    official format, reusing a platform reader where the state uses one (`clarity`,
-   `enhanced_voting`, `enr_platform`, `tally`, `workbook`, `structured`, `html`), checks
+   `enhanced_voting`, `enr_platform`, `tally`, `workbook`, `readers`, `html`), checks
    the roster (step 4) and hands the rows to `parsers.results.finish`, which checks
    races and methods and derives the totals the source does not print. Pass
    `reconcile=True` when the source prints statewide and county rows that must agree

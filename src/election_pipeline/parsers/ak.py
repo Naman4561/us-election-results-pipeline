@@ -23,11 +23,10 @@ from urllib.parse import urljoin
 
 from election_pipeline import elections, parse_report
 from election_pipeline.parsers import ak_rcv
-from election_pipeline.parsers.common import integer
 from election_pipeline.parsers.html import Tree
+from election_pipeline.parsers.readers import integer, row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.status import results_status
-from election_pipeline.parsers.structured import row
 from election_pipeline.states import state_adapter
 
 CSV_URL = "https://www.elections.alaska.gov/enr/26GENR/results/GA_ENR_Precinct_State_of_Alaska.csv"
