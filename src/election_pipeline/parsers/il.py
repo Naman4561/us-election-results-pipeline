@@ -61,7 +61,7 @@ from datetime import datetime, timedelta, timezone
 from html import unescape
 
 from election_pipeline import parse_report, reviews
-from election_pipeline.parsers import clarity
+from election_pipeline.parsers import clarity, enhanced_voting
 from election_pipeline.parsers.local import ballot
 from election_pipeline.parsers.readers import (
     count,
@@ -102,34 +102,6 @@ CITIES = {
 # Clarity prints its update time in Central time (Standard or Daylight).
 CENTRAL = {"CST": timezone(timedelta(hours=-6)), "CDT": timezone(timedelta(hours=-5))}
 CLARITY_PARENTS = {"il", "wrc"}
-
-
-def clarity_results(settings_raw, summary_raw, site, titles, settings):
-    """{race: (lines, (reporting, total))} from a Clarity site's summary, and its update time."""
-    record = unique_json(clarity.document(settings_raw, settings))
-    if record.get("entityname") != site or record.get("parententityname") not in CLARITY_PARENTS:
-        raise ValueError(f"{site}: Clarity settings belong to another site")
-    updated = text(record.get("websiteupdatedat"), "update time")
-    match = re.fullmatch(r"(.+) (C[SD]T)", updated)
-    if not match:
-        raise ValueError(f"{site}: unexpected Clarity update time {updated!r}")
-    when = datetime.strptime(match[1], "%m/%d/%Y %I:%M:%S %p").replace(tzinfo=CENTRAL[match[2]])
-    found = {}
-    for contest in unique_json(clarity.document(summary_raw, settings)):
-        race = titles.get(" ".join(str(contest["C"]).split()))
-        if race is None:
-            continue
-        names, votes = contest["CH"], contest["V"]
-        if race in found or contest["VF"] != 1 or not names or len(names) != len(votes):
-            raise ValueError(f"{site} {race}: malformed or repeated Clarity contest")
-        lines = [(text(n, "candidate"), count(v)) for n, v in zip(names, votes)]
-        if contest["T"] != [sum(v for _, v in lines)]:
-            raise ValueError(f"{site} {race}: Clarity candidates disagree with the total")
-        reporting, total = count(contest["PR"]), count(contest["TP"])
-        if reporting > total or total == 0:
-            raise ValueError(f"{site} {race}: unexpected precincts reporting")
-        found[race] = (lines, (reporting, total))
-    return found, when
 
 
 def cells(markup):
@@ -382,45 +354,6 @@ def gbs_results(raw, titles, report, label):
     return found, datetime.fromisoformat(election["lastUpdated"])
 
 
-def enhanced_voting_results(raw, titles, report, label):
-    """{race: (lines, precincts)} from a county's Enhanced Voting ``data`` document for the
-    November 3 general election, and its update time. Each race's candidates must add up
-    to its vote total; results the site does not mark official cannot be the county's
-    canvass."""
-    data = unique_json(raw)
-    election = data["election"]
-    if (
-        election["electionDate"] != "2026-11-03"
-        or election["isPrimary"] is not False
-        or election["isProduction"] is not True
-    ):
-        raise ValueError(f"{label}: results belong to another election")
-    if report == "canvassed" and election.get("isOfficialResults") is not True:
-        raise ValueError(f"{label}: results not marked official are not the county's canvass")
-    found = {}
-    for item in data["ballotItems"]:
-        names = [x["text"] for x in item["name"] if x.get("languageId") == "en"]
-        race = titles.get(" ".join(names[0].split())) if len(names) == 1 else None
-        if race is None:
-            continue
-        if race in found or item["parentId"] is not None:
-            raise ValueError(f"{label} {race}: repeated or nested contest")
-        lines = []
-        for option in item["summaryResults"]["ballotOptions"]:
-            name = [x["text"] for x in option["name"] if x.get("languageId") == "en"]
-            if len(name) != 1:
-                raise ValueError(f"{label} {race}: candidate without one English name")
-            lines.append((text(name[0], "candidate"), count(option["voteCount"])))
-        if sum(v for _, v in lines) != count(item["voteTotal"]):
-            raise ValueError(f"{label} {race}: candidates do not add up to the vote total")
-        status = item["reportingStatus"]
-        reporting, total = count(status["reportingUnits"]), count(status["totalUnits"])
-        if reporting > total or total == 0:
-            raise ValueError(f"{label} {race}: unexpected units reporting")
-        found[race] = (lines, (reporting, total))
-    return found, datetime.fromisoformat(election["asOf"][:26].rstrip("Z") + "+00:00")
-
-
 def review(document, sha256s, label):
     """{race: (lines, precincts or None)} from a signed review of an authority's counts."""
     return reviews.read(document, sha256s, label)
@@ -477,8 +410,15 @@ def parse(archive_path, source, settings, output, stats, reference=None):
                 if set(data) != {"settings", "summary"}:
                     raise ValueError(f"{label}: a Clarity site is its settings and summary")
                 titles = reviewed["titles"].get(authority) or {}
-                found, reported = clarity_results(
-                    data["settings"], data["summary"], entry["site"], titles, settings
+                found, reported = clarity.site_summary(
+                    data["settings"],
+                    data["summary"],
+                    label=entry["site"],
+                    entity=entry["site"],
+                    parents=CLARITY_PARENTS,
+                    zones=("CST", "CDT"),
+                    titles=titles,
+                    settings=settings,
                 )
             elif entry["format"] == "platinum":
                 titles = reviewed["titles"].get(authority) or {}
@@ -498,8 +438,12 @@ def parse(archive_path, source, settings, output, stats, reference=None):
                 if len(data) != 1:
                     raise ValueError(f"{label}: an Enhanced Voting county is one data document")
                 titles = reviewed["titles"].get(authority) or {}
-                found, reported = enhanced_voting_results(
-                    next(iter(data.values())), titles, entry["report"], label
+                found, reported = enhanced_voting.site_summary(
+                    next(iter(data.values())),
+                    titles,
+                    date=source.election_date,
+                    canvassed=entry["report"] == "canvassed",
+                    label=label,
                 )
             elif entry["format"] == "gbs":
                 if len(data) != 1:

@@ -15,7 +15,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from election_pipeline.parsers import il
+from election_pipeline.parsers import enhanced_voting, il
 from election_pipeline.parsers.local import ballot
 from election_pipeline.parsing import parse_source
 from election_pipeline.settings import load_config
@@ -377,12 +377,17 @@ class EnhancedVotingTests(unittest.TestCase):
         self.raw = (FIXTURE / "ev_williamson.json").read_bytes()
         self.titles = ballot.table("il-contests.json")["titles"]["Williamson"]
 
+    def site(self, raw, canvassed):
+        return enhanced_voting.site_summary(
+            raw, self.titles, date="2026-11-03", canvassed=canvassed, label="Williamson"
+        )
+
     def test_the_fixture_is_the_captured_file(self):
         ledger = json.loads((FIXTURE / "provenance.json").read_text())["ev_williamson.json"]
         self.assertEqual(hashlib.sha256(self.raw).hexdigest(), ledger["sha256"])
 
     def test_races_add_up_to_their_totals(self):
-        found, when = il.enhanced_voting_results(self.raw, self.titles, "canvassed", "Williamson")
+        found, when = self.site(self.raw, True)
         self.assertEqual(set(found), {"IL-SEN", "IL-GOV", "IL-12"})
         self.assertEqual(
             found["IL-12"], ([("Julie Fortier", 8310), ("Mike Bost", 15673)], (56, 56))
@@ -394,12 +399,12 @@ class EnhancedVotingTests(unittest.TestCase):
         changed = self.raw.replace(b'"voteCount":8264', b'"voteCount":8265', 1)
         self.assertNotEqual(changed, self.raw)
         with self.assertRaises(ValueError):
-            il.enhanced_voting_results(changed, self.titles, "canvassed", "Williamson")
+            self.site(changed, True)
         unofficial = self.raw.replace(b'"isOfficialResults":true', b'"isOfficialResults":false')
         self.assertNotEqual(unofficial, self.raw)
         with self.assertRaises(ValueError):
-            il.enhanced_voting_results(unofficial, self.titles, "canvassed", "Williamson")
-        il.enhanced_voting_results(unofficial, self.titles, "unofficial", "Williamson")
+            self.site(unofficial, True)
+        self.site(unofficial, False)
 
 
 if __name__ == "__main__":

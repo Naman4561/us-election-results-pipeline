@@ -30,7 +30,7 @@ from datetime import datetime, timedelta, timezone
 from election_pipeline import parse_report
 from election_pipeline.parsers import clarity
 from election_pipeline.parsers.local import ballot, pdf
-from election_pipeline.parsers.readers import count, formatted_count, row, unique_json
+from election_pipeline.parsers.readers import count, formatted_count, row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
 
@@ -46,29 +46,6 @@ MARKS = re.compile(
 )
 ESS = ("camden", "hunterdon", "sussex", "warren")
 COUNT = r"[0-9]{1,3}(?:,[0-9]{3})*"
-
-
-def clarity_county(bundle, county, titles, races, settings):
-    """{race: lines} from a Clarity county's summary, and its update time."""
-    raw = bundle.read(f"clarity/{county}.settings.json")
-    record = unique_json(clarity.document(raw, settings))
-    if str(record.get("parententityname")).lower() != "nj":
-        raise ValueError(f"{county}: Clarity settings belong to another site")
-    updated = clarity.text(record.get("websiteupdatedat"), "update time")
-    summary = clarity.document(bundle.read(f"clarity/{county}.summary.json"), settings)
-    found = {}
-    for contest in unique_json(summary):
-        race = titles.get(" ".join(str(contest["C"]).split()))
-        if race is None:
-            continue
-        names, votes = contest["CH"], contest["V"]
-        if race in found or contest["VF"] != 1 or len(names) != len(votes):
-            raise ValueError(f"{county} {race}: malformed or repeated Clarity contest")
-        lines = [(str(n), count(v)) for n, v in zip(names, votes)]
-        if contest["T"] != [sum(v for _, v in lines)]:
-            raise ValueError(f"{county} {race}: Clarity candidates disagree with the total")
-        found[race] = lines
-    return found, datetime.strptime(updated[:-4], "%m/%d/%Y %I:%M:%S %p").replace(tzinfo=EASTERN)
 
 
 def pdf_text(raw, label, titles=None):
@@ -231,7 +208,16 @@ def parse(archive_path, source, settings, output, stats, reference=None):
             titles = {" ".join(t.split()): race for t, race in entry["contests"].items()}
             kind = entry["format"]
             if kind == "clarity":
-                results[county], when = clarity_county(bundle, county, titles, races, settings)
+                found, when = clarity.site_summary(
+                    bundle.read(f"clarity/{county}.settings.json"),
+                    bundle.read(f"clarity/{county}.summary.json"),
+                    label=county,
+                    parents={"nj"},
+                    zones=("EST", "EDT"),
+                    titles=titles,
+                    settings=settings,
+                )
+                results[county] = {race: lines for race, (lines, _) in found.items()}
                 times.append(when)
             elif kind == "ess":
                 results[county] = ess_county(bundle.read(f"{county}.pdf"), county, titles)
