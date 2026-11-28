@@ -28,7 +28,12 @@ read it, and who is on the ballot.
    the roster (step 4) and hands the rows to `parsers.results.finish`, which checks
    races and methods and derives the totals the source does not print. Pass
    `reconcile=True` when the source prints statewide and county rows that must agree
-   exactly.
+   exactly. Strict reads of counts, text, CSV, JSON and XML are `parsers.readers`; a state
+   that posts a PDF reads it with `parsers.local.pdf` (set its own page limit); a state or
+   county site on Clarity or Enhanced Voting uses `clarity.site_summary` or
+   `enhanced_voting.site_summary`; and a state whose reports print candidates the way
+   Illinois, New Jersey and Wisconsin's do gives its contest table a `names` entry
+   (`drop`, `write_in`, `unknown`) and splits contests with `parsers.local.ballot.Race`.
 4. **Record the roster** in `config/elections/<id>/rosters/<CODE>.json`:
    the candidates and counties of every race. The parser checks it with
    `parsers.scope.verify_rows` (or `verify_scope` per race; the platform readers already
