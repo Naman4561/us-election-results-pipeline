@@ -507,15 +507,19 @@ function renderNationalPanel() {
   const tabs = electionTabBar();
   if (tabs) target.append(tabs);
   let count = 0,
+    uncontested = 0,
     waiting = 0,
     unavailable = 0,
     partial = 0;
   const leads = { DEM: 0, REP: 0, OTHER: 0 };
   for (const code of Object.keys(data.coverage))
-    for (const seat of racesFor(code)) {
+    // Every seat of the office, those nobody opposed too: they have no results, but a known
+    // winner, and the map draws them in that party's colour.
+    for (const seat of seatsFor(code)) {
       const race = raceInTab(code, seat);
       if (!race) continue;
       count++;
+      if (data.states[code]?.uncontested?.[seat]) uncontested++;
       const s = statusFor(code, race).status;
       if (s in leads) leads[s]++;
       else if (s === "unavailable") unavailable++;
@@ -525,7 +529,7 @@ function renderNationalPanel() {
   target.append(
     element(
       "p",
-      `${count} covered ${count === 1 ? "race" : "races"} · ${waiting} awaiting votes or tied${partial ? " · " + partial + " with partial county coverage" : ""}${unavailable ? " · " + unavailable + " unavailable" : ""}`,
+      `${count} covered ${count === 1 ? "race" : "races"}${uncontested ? ` (${uncontested} uncontested)` : ""} · ${waiting} awaiting votes or tied${partial ? " · " + partial + " with partial county coverage" : ""}${unavailable ? " · " + unavailable + " unavailable" : ""}`,
       "empty",
     ),
   );
