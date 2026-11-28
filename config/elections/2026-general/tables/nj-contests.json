@@ -1,5 +1,6 @@
 {
  "provenance": "New Jersey's 2026 general election, reviewed Nov 19, 2026 from each county clerk's own results (Clarity summaries, ES&S summary reports, Bergen's and Salem's results pages): every county's titles for its U.S. Senate and House contests, and every race's ballot candidates with the spellings counties print. New Jersey's minor-party labels are ballot slogans that differ by county; those candidates stand as IND. Confirmed by the operator before release.",
+ "names": {"drop": ["^(?:REP|DEM|IND|NON|NP[A-D]|ETC|SWP|SIG|HSF|N-[A-F]|NM[0-9A-D]|NO[CD])\\s+", "\\s+\\([A-Z]\\)$"], "unknown": "write_in"},
  "counties": {
   "atlantic": {"name": "Atlantic", "format": "clarity", "contests": {"United States Senate": "NJ-SEN", "House of Representatives 2nd Cong": "NJ-02"}},
   "bergen": {"name": "Bergen", "format": "bergen", "contests": {"UNITED STATES SENATOR": "NJ-SEN", "MEMBER OF THE HOUSE OF REPRESENTATIVES 5TH CONGRESSIONAL DISTRICT": "NJ-05", "MEMBER OF THE HOUSE OF REPRESENTATIVES 9TH CONGRESSIONAL DISTRICT": "NJ-09"}},

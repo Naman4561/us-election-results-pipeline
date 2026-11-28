@@ -27,9 +27,9 @@ import re
 import zipfile
 from datetime import datetime, timedelta, timezone
 
-from election_pipeline import elections, parse_report
+from election_pipeline import parse_report
 from election_pipeline.parsers import clarity
-from election_pipeline.parsers.local import pdf
+from election_pipeline.parsers.local import ballot, pdf
 from election_pipeline.parsers.readers import count, formatted_count, row, unique_json
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
@@ -46,44 +46,6 @@ MARKS = re.compile(
 )
 ESS = ("camden", "hunterdon", "sussex", "warren")
 COUNT = r"[0-9]{1,3}(?:,[0-9]{3})*"
-
-
-def table():
-    raw = elections.table("nj-contests.json").decode("utf-8")
-    return json.loads(raw)
-
-
-def key(name):
-    """A spelling's comparison key: party marks dropped, letters only, upper case."""
-    return re.sub(r"[^A-Z]", "", MARKS.sub("", " ".join(str(name).split())).upper())
-
-
-class Race:
-    """One race's ballot candidates: {spelling key: (name, party)}."""
-
-    def __init__(self, race, entry):
-        self.race, self.names = race, {}
-        for candidate in entry["candidates"]:
-            for spelling in [candidate["name"], *candidate.get("spellings", [])]:
-                self.names[key(spelling)] = (candidate["name"], candidate["party"])
-        self.ballot = {name for name, _ in self.names.values()}
-
-    def split(self, lines, label):
-        """{name: votes} for the ballot candidates and the write-in total from a
-        contest's (printed name, votes) lines, each ballot candidate found once."""
-        found, write_in = {}, 0
-        for printed, votes in lines:
-            candidate = self.names.get(key(printed))
-            if candidate is None:
-                write_in += votes
-                continue
-            if candidate[0] in found:
-                raise ValueError(f"{self.race} {label}: {candidate[0]} printed twice")
-            found[candidate[0]] = votes
-        if set(found) != self.ballot:
-            missing = sorted(self.ballot - set(found))
-            raise ValueError(f"{self.race} {label}: ballot candidate missing: {missing}")
-        return found, write_in
 
 
 def clarity_county(bundle, county, titles, races, settings):
@@ -248,8 +210,9 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         raise ValueError("Unsupported New Jersey source/election")
     with zipfile.ZipFile(archive_path) as archive:
         raw = archive.read(source.primary_filename)
-    reviewed = table()
-    races = {race: Race(race, entry) for race, entry in reviewed["races"].items()}
+    reviewed = ballot.table("nj-contests.json")
+    rules = ballot.Rules(reviewed["names"])
+    races = {race: ballot.Race(race, e, rules) for race, e in reviewed["races"].items()}
     if set(races) != set(state_adapter("NJ").races):
         raise ValueError("New Jersey's reviewed table does not cover its races")
     counties = reviewed["counties"]

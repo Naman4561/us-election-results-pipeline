@@ -60,8 +60,9 @@ import zipfile
 from datetime import datetime, timedelta, timezone
 from html import unescape
 
-from election_pipeline import elections, parse_report, reviews
+from election_pipeline import parse_report, reviews
 from election_pipeline.parsers import clarity
+from election_pipeline.parsers.local import ballot
 from election_pipeline.parsers.readers import (
     count,
     formatted_count,
@@ -75,7 +76,6 @@ from election_pipeline.parsers.scope import verify_scope
 
 WRITE_IN = ("write-in", "Write-in")
 MAX_BYTES = 30_000_000
-WRITTEN = re.compile(r"(?i)write[- ]?in")
 REPORTS = ("canvassed", "unofficial")
 # The import zip's layout, for scripts/pack_import.py (election_pipeline.packing).
 PACK = {"manifest": "manifest.json", "section": "authorities", "review": "{key}.review.json"}
@@ -102,54 +102,6 @@ CITIES = {
 # Clarity prints its update time in Central time (Standard or Daylight).
 CENTRAL = {"CST": timezone(timedelta(hours=-6)), "CDT": timezone(timedelta(hours=-5))}
 CLARITY_PARENTS = {"il", "wrc"}
-
-
-def table():
-    raw = elections.table("il-contests.json").decode("utf-8")
-    return json.loads(raw)
-
-
-def key(name):
-    """A spelling's comparison key: letters only, upper case."""
-    return re.sub(r"[^A-Z]", "", str(name).upper())
-
-
-class Race:
-    """One race's ballot candidates: {spelling key: (name, party)}."""
-
-    def __init__(self, race, entry):
-        self.race, self.names = race, {}
-        for candidate in entry["candidates"]:
-            for spelling in [candidate["name"], *candidate.get("spellings", [])]:
-                if self.names.get(key(spelling), (candidate["name"],))[0] != candidate["name"]:
-                    raise ValueError(f"{race}: spelling {spelling!r} names two candidates")
-                self.names[key(spelling)] = (candidate["name"], candidate["party"])
-        self.ballot = {name for name, _ in self.names.values()}
-        self.party = dict(self.names.values())
-        # Declared write-in candidates, as authorities print them without saying so.
-        self.written = {key(name) for name in entry.get("write_ins", [])}
-        if self.written & set(self.names):
-            raise ValueError(f"{race}: a write-in spelling names a ballot candidate")
-
-    def split(self, lines, label):
-        """{name: votes} for the ballot candidates and the write-in total from a
-        contest's (printed name, votes) lines, each ballot candidate found once."""
-        found, write_in = {}, 0
-        for printed, votes in lines:
-            written = WRITTEN.search(printed) or key(printed) in self.written
-            candidate = None if written else self.names.get(key(printed))
-            if candidate is None:
-                if not written:
-                    raise ValueError(f"{self.race} {label}: unknown candidate {printed!r}")
-                write_in += votes
-                continue
-            if candidate[0] in found:
-                raise ValueError(f"{self.race} {label}: {candidate[0]} printed twice")
-            found[candidate[0]] = votes
-        if set(found) != self.ballot:
-            missing = sorted(self.ballot - set(found))
-            raise ValueError(f"{self.race} {label}: ballot candidate missing: {missing}")
-        return found, write_in
 
 
 def clarity_results(settings_raw, summary_raw, site, titles, settings):
@@ -446,22 +398,22 @@ def enhanced_voting_results(raw, titles, report, label):
     if report == "canvassed" and election.get("isOfficialResults") is not True:
         raise ValueError(f"{label}: results not marked official are not the county's canvass")
     found = {}
-    for ballot in data["ballotItems"]:
-        names = [x["text"] for x in ballot["name"] if x.get("languageId") == "en"]
+    for item in data["ballotItems"]:
+        names = [x["text"] for x in item["name"] if x.get("languageId") == "en"]
         race = titles.get(" ".join(names[0].split())) if len(names) == 1 else None
         if race is None:
             continue
-        if race in found or ballot["parentId"] is not None:
+        if race in found or item["parentId"] is not None:
             raise ValueError(f"{label} {race}: repeated or nested contest")
         lines = []
-        for option in ballot["summaryResults"]["ballotOptions"]:
+        for option in item["summaryResults"]["ballotOptions"]:
             name = [x["text"] for x in option["name"] if x.get("languageId") == "en"]
             if len(name) != 1:
                 raise ValueError(f"{label} {race}: candidate without one English name")
             lines.append((text(name[0], "candidate"), count(option["voteCount"])))
-        if sum(v for _, v in lines) != count(ballot["voteTotal"]):
+        if sum(v for _, v in lines) != count(item["voteTotal"]):
             raise ValueError(f"{label} {race}: candidates do not add up to the vote total")
-        status = ballot["reportingStatus"]
+        status = item["reportingStatus"]
         reporting, total = count(status["reportingUnits"]), count(status["totalUnits"])
         if reporting > total or total == 0:
             raise ValueError(f"{label} {race}: unexpected units reporting")
@@ -481,12 +433,17 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         raise ValueError("Unsupported Illinois source/election")
     with zipfile.ZipFile(archive_path) as archive:
         raw = archive.read(source.primary_filename)
-    reviewed = table()
+    reviewed = ballot.table("il-contests.json")
+    rules = ballot.Rules(reviewed["names"])
     adapter = state_adapter("IL")
     if set(reviewed["races"]) != set(adapter.races):
         raise ValueError("Illinois's reviewed table does not cover its races")
     # A race whose ballot is not reviewed yet takes no authority.
-    races = {race: Race(race, e) for race, e in reviewed["races"].items() if e["candidates"]}
+    races = {
+        race: ballot.Race(race, e, rules)
+        for race, e in reviewed["races"].items()
+        if e["candidates"]
+    }
     roster = ROSTERS["IL"]
     counties = set(roster["IL-SEN"]["counties"])
     if not set(CITIES.values()) <= counties:

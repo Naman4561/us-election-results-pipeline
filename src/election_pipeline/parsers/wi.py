@@ -39,10 +39,11 @@ import json
 import re
 import zipfile
 from datetime import datetime
+from functools import lru_cache
 from html import unescape
 
-from election_pipeline import elections, parse_report, reviews
-from election_pipeline.parsers.local import pdf
+from election_pipeline import parse_report, reviews
+from election_pipeline.parsers.local import ballot, pdf
 from election_pipeline.parsers.readers import formatted_count, row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.rosters import ROSTERS
@@ -58,7 +59,6 @@ GOVERNOR = re.compile(r"(?i)^governor\b")
 CONGRESS = re.compile(
     r"(?i)^rep(?:resentative|\.)? in congress\W*(?:dist(?:rict|\.)?\s*#?|d)\s*([1-8])\b"
 )
-WRITTEN = re.compile(r"(?i)write[- ]?in|scattering")
 REPORTS = ("canvassed", "unofficial")
 FORMATS = (
     "summary_report",
@@ -70,17 +70,9 @@ FORMATS = (
 )
 
 
-def table():
-    raw = elections.table("wi-contests.json").decode("utf-8")
-    return json.loads(raw)
-
-
-def key(name):
-    """A spelling's comparison key: a trailing party or note in parentheses and party
-    marks dropped (a wrapped name may print its party mid-name), letters only, upper case."""
-    name = re.sub(r"\s*\([^)]*\)$", "", " ".join(str(name).split()))
-    name = re.sub(r"(?:^|\s)(?:REP|DEM|IND|LIB|GRN|WGR|CON|NP|Rep\.|Dem\.|Ind\.)(?=\s|$)", "", name)
-    return re.sub(r"[^A-Z]", "", name.upper())
+@lru_cache
+def rules():
+    return ballot.Rules(ballot.table("wi-contests.json")["names"])
 
 
 def race_of(title):
@@ -90,37 +82,6 @@ def race_of(title):
         return "WI-GOV"
     match = CONGRESS.match(title)
     return f"WI-0{match[1]}" if match else None
-
-
-class Race:
-    """One race's ballot candidates: {spelling key: (name, party)}."""
-
-    def __init__(self, race, entry):
-        self.race, self.names = race, {}
-        for candidate in entry["candidates"]:
-            for spelling in [candidate["name"], *candidate.get("spellings", [])]:
-                if self.names.get(key(spelling), (candidate["name"],))[0] != candidate["name"]:
-                    raise ValueError(f"{race}: spelling {spelling!r} names two candidates")
-                self.names[key(spelling)] = (candidate["name"], candidate["party"])
-        self.ballot = {name for name, _ in self.names.values()}
-        self.party = dict(self.names.values())
-
-    def split(self, lines, label):
-        """{name: votes} for the ballot candidates and the write-in total from a
-        contest's (printed name, votes) lines, each ballot candidate found once."""
-        found, write_in = {}, 0
-        for printed, votes in lines:
-            candidate = None if WRITTEN.search(printed) else self.names.get(key(printed))
-            if candidate is None:
-                write_in += votes
-                continue
-            if candidate[0] in found:
-                raise ValueError(f"{self.race} {label}: {candidate[0]} printed twice")
-            found[candidate[0]] = votes
-        if set(found) != self.ballot:
-            missing = sorted(self.ballot - set(found))
-            raise ValueError(f"{self.race} {label}: ballot candidate missing: {missing}")
-        return found, write_in
 
 
 def pdf_lines(raw, label):
@@ -173,9 +134,9 @@ def summary_report(raw, label):
             for m in (re.fullmatch(rf"Unresolved Write-In ({COUNT})", x) for x in rest)
             if m
         ]
-        named = sum(v for n, v in block if not WRITTEN.search(n))
-        written = sum(v for n, v in block if WRITTEN.search(n))
-        if any(WRITTEN.search(n) for n, _ in block):
+        named = sum(v for n, v in block if not rules().is_write_in(n))
+        written = sum(v for n, v in block if rules().is_write_in(n))
+        if any(rules().is_write_in(n) for n, _ in block):
             # A contest that lists its write-ins (in its Total Votes or not: Washington,
             # Walworth) restates them after as "Unresolved Write-In", counted once.
             if total not in (named + written, named) or unresolved not in ([], [written]):
@@ -333,12 +294,16 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         raise ValueError("Unsupported Wisconsin source/election")
     with zipfile.ZipFile(archive_path) as archive:
         raw = archive.read(source.primary_filename)
-    reviewed = table()
+    reviewed = ballot.table("wi-contests.json")
     adapter = state_adapter("WI")
     if set(reviewed["races"]) != set(adapter.races):
         raise ValueError("Wisconsin's reviewed table does not cover its races")
     # A race whose ballot is not reviewed yet takes no county.
-    races = {race: Race(race, e) for race, e in reviewed["races"].items() if e["candidates"]}
+    races = {
+        race: ballot.Race(race, e, rules())
+        for race, e in reviewed["races"].items()
+        if e["candidates"]
+    }
     roster = ROSTERS["WI"]
     with zipfile.ZipFile(io.BytesIO(raw)) as bundle:
         entries = bundle.infolist()

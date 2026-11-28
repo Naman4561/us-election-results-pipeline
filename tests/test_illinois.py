@@ -16,6 +16,7 @@ import zipfile
 from pathlib import Path
 
 from election_pipeline.parsers import il
+from election_pipeline.parsers.local import ballot
 from election_pipeline.parsing import parse_source
 from election_pipeline.settings import load_config
 from election_pipeline.storage import ArchiveStore
@@ -229,7 +230,7 @@ class PlatinumTests(unittest.TestCase):
     """Henry County's platinumelectionresults race pages, captured November 23, 2026."""
 
     def setUp(self):
-        self.titles = il.table()["titles"]["Henry"]
+        self.titles = ballot.table("il-contests.json")["titles"]["Henry"]
 
     def test_the_fixture_is_the_captured_pages(self):
         ledger = json.loads((FIXTURE / "provenance.json").read_text())["platinum_henry"]
@@ -268,7 +269,7 @@ class LiveVoterTurnoutTests(unittest.TestCase):
 
     def setUp(self):
         self.page = (FIXTURE / "lvt_effingham.html").read_bytes()
-        self.titles = il.table()["titles"]["Effingham"]
+        self.titles = ballot.table("il-contests.json")["titles"]["Effingham"]
 
     def test_the_fixture_is_the_captured_page(self):
         ledger = json.loads((FIXTURE / "provenance.json").read_text())["lvt_effingham.html"]
@@ -292,7 +293,7 @@ class PollResultsTests(unittest.TestCase):
 
     def setUp(self):
         self.page = (FIXTURE / "pollresults_stephenson.html").read_bytes()
-        self.titles = il.table()["titles"]["Stephenson"]
+        self.titles = ballot.table("il-contests.json")["titles"]["Stephenson"]
 
     def test_the_fixture_is_the_captured_page(self):
         ledger = json.loads((FIXTURE / "provenance.json").read_text())
@@ -326,7 +327,7 @@ class GbsTests(unittest.TestCase):
 
     def setUp(self):
         self.raw = (FIXTURE / "gbs_cumberland.json").read_bytes()
-        self.titles = il.table()["titles"]["Cumberland"]
+        self.titles = ballot.table("il-contests.json")["titles"]["Cumberland"]
 
     def test_the_fixture_is_the_captured_file(self):
         ledger = json.loads((FIXTURE / "provenance.json").read_text())["gbs_cumberland.json"]
@@ -352,7 +353,8 @@ class WriteInTests(unittest.TestCase):
     """Declared write-in candidates printed without saying so (Macoupin's Clarity)."""
 
     def test_declared_write_ins_join_the_write_in_line_and_others_are_refused(self):
-        race = il.Race("IL-GOV", il.table()["races"]["IL-GOV"])
+        reviewed = ballot.table("il-contests.json")
+        race = ballot.Race("IL-GOV", reviewed["races"]["IL-GOV"], ballot.Rules(reviewed["names"]))
         lines = [
             ("(Darren Bailey (Aaron B. Del Mar", 11763),
             ("(JB Pritzker (Christian Mitchell", 5289),
@@ -373,7 +375,7 @@ class EnhancedVotingTests(unittest.TestCase):
 
     def setUp(self):
         self.raw = (FIXTURE / "ev_williamson.json").read_bytes()
-        self.titles = il.table()["titles"]["Williamson"]
+        self.titles = ballot.table("il-contests.json")["titles"]["Williamson"]
 
     def test_the_fixture_is_the_captured_file(self):
         ledger = json.loads((FIXTURE / "provenance.json").read_text())["ev_williamson.json"]

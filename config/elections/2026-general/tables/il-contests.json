@@ -1,5 +1,6 @@
 {
  "provenance": "Illinois's 2026 general election. Counties: the Senate and Governor in all 102; each House district's counties from the Census Bureau's 2020 county to 119th Congressional District relationship file (tab20_cd11920_county20_natl.txt, land parts). Candidates, parties and spellings: as the election authorities' own results print them (Clarity summaries of Lake, McLean, Sangamon, Bloomington, Rockford and Winnebago, captured November 23, 2026; districts 1-4 and 6-8 from the Cook County Clerk's suburban Summary Report of November 18, 2026, which prints each candidate's party, and Chicago's results); a race no collected authority reports yet lists no candidates. Whitfield Harrington Jr's party is printed ACP, AMC or AME by different authorities and is kept as ACP. Titles: each authority's own title for each selected contest.",
+ "names": {"write_in": "(?i)write[- ]?in", "unknown": "refuse"},
  "races": {
   "IL-SEN": {
    "candidates": [
