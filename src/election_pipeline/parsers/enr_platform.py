@@ -11,7 +11,7 @@ import re
 from datetime import datetime
 
 from election_pipeline.parsers.html import Tree
-from election_pipeline.parsers.structured import count
+from election_pipeline.parsers.readers import count
 
 POSTBACK = re.compile(r"__doPostBack\('(ctl00\$MainContent\$[A-Za-z0-9_$]+)',''\)")
 

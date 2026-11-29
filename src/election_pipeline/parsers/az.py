@@ -21,9 +21,9 @@ import zipfile
 from collections import Counter
 from datetime import datetime, timezone
 
+from election_pipeline.parsers.readers import count, row, unique_json
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import count, row, unique_json
 from election_pipeline.platforms import party_names
 
 ELECTION = ("2026-11-03", "2026 General Election")

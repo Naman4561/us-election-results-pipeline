@@ -21,9 +21,9 @@ from datetime import datetime, timedelta, timezone
 from html import unescape
 
 from election_pipeline import parse_report
+from election_pipeline.parsers.readers import formatted_count, row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import formatted_count, row
 from election_pipeline.platforms import kentucky, party_names
 
 # The feed's PoliticalParties list (PartyId -> Abbreviation), from its Nov 3 capture.

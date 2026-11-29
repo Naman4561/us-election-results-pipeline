@@ -21,16 +21,14 @@ anyone and are not stored, and write-ins are one "Write-in" line.
 The page prints its update time (Eastern).
 """
 
-import io
 import re
 import zipfile
 from datetime import datetime, timedelta, timezone
 
-from pypdf import PdfReader
-
+from election_pipeline.parsers.local import pdf
+from election_pipeline.parsers.readers import row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import row
 from election_pipeline.platforms import party_names
 
 MAX_PAGES = 400
@@ -180,19 +178,14 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         raise ValueError("Unsupported New York source/election")
     with zipfile.ZipFile(archive_path) as archive:
         raw = archive.read(source.primary_filename)
-    if not raw.startswith(b"%PDF-"):
-        raise ValueError("New York results are not a PDF")
-    reader = PdfReader(io.BytesIO(raw))
-    if reader.is_encrypted or not 1 <= len(reader.pages) <= MAX_PAGES:
-        raise ValueError("New York results PDF is encrypted or has an unexpected page count")
-    first = " ".join((reader.pages[0].extract_text() or "").split())
+    options = {"max_pages": MAX_PAGES, "max_chars": settings.max_uncompressed_bytes}
+    plain = pdf.pages(raw, "New York results", first=2, **options)
+    first = " ".join(plain[0].split())
     if "New York State Unofficial Election Night Results" not in first[:400]:
         raise ValueError("New York results are not the State Board's election night page")
-    layout = "\n".join(page.extract_text(extraction_mode="layout") or "" for page in reader.pages)
-    if len(layout) > settings.max_uncompressed_bytes:
-        raise ValueError("New York results text is too large")
+    layout = "\n".join(pdf.pages(raw, "New York results", layout=True, **options))
     # The page's own header (its update time) reads cleanly in plain text.
-    opening = " ".join(" ".join((p.extract_text() or "") for p in reader.pages[:2]).split())
+    opening = " ".join(" ".join(plain).split())
     updated = UPDATED.search(opening)
     if not updated or "Election General Election" not in opening:
         raise ValueError("New York results lack their update time or general election")

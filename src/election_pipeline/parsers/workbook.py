@@ -5,7 +5,7 @@ import re
 import zipfile
 from pathlib import PurePosixPath
 
-from election_pipeline.parsers.structured import xml
+from election_pipeline.parsers.readers import xml
 
 
 class Workbook:

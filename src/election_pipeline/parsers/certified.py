@@ -26,10 +26,10 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+from election_pipeline.parsers.readers import count, row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.rosters import ROSTERS
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import count, row
 
 PREFIX = "certified-"
 TRANSCRIPTION = "certified-results.csv"

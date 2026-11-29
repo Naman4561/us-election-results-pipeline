@@ -14,9 +14,9 @@ exactly. Each document's "precincts reporting" line is stored with its statewide
 import re
 import zipfile
 
+from election_pipeline.parsers.readers import formatted_count, row, text, unique_json
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import formatted_count, row, text, unique_json
 from election_pipeline.platforms import party_names
 
 PARTIES = party_names("CA")

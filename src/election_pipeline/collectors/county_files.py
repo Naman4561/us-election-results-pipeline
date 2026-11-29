@@ -17,8 +17,23 @@ from pathlib import Path
 from threading import Lock
 
 from election_pipeline.collect import FetchFailure, FetchResponse, fetch_file
+from election_pipeline.county_bundle import unit_files, unit_sha256
 from election_pipeline.states import state_adapter
 from election_pipeline.storage import file_hash, utc_now
+
+
+def sha_of(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def cached_raw(cached, file):
+    """The accepted bytes of one file of a unit read back from a bundle: its raw bytes for a unit
+    of one file, else the file of that role from the unit's {role: bytes}."""
+    return cached[3] if file["role"] is None else cached[3][file["role"]]
+
+
+def has_url(county):
+    return any(f["url"] for f in unit_files(county))
 
 
 class CollectionDeferred(ValueError):
@@ -58,7 +73,7 @@ def fetch_bundle(
             old = {}
     options = carried if options is None else options
     old.update(imports or {})
-    if not any(c.get("url") for c in contract["counties"]):
+    if not any(has_url(c) for c in contract["counties"]):
         raise FetchFailure("No county feeds configured", retryable=False)
     # A county whose accepted record is final (a certified recap) is never polled again.
     final = {
@@ -66,7 +81,7 @@ def fetch_bundle(
         for key, cached in old.items()
         if cached[1].get("issue") in getattr(parser, "FINAL_ISSUES", set())
     }
-    configured = [c for c in contract["counties"] if c.get("url") and c["key"] not in final]
+    configured = [c for c in contract["counties"] if has_url(c) and c["key"] not in final]
     configured.sort(
         key=lambda c: scheduling.get(c["key"], {}).get("retry_priority_at")
         or scheduling.get(c["key"], {}).get("last_attempt_at")
@@ -84,12 +99,36 @@ def fetch_bundle(
             "last_success_at": None,
             "issue": None,
             "headers": {},
+            **({"files": {}} if c.get("files") else {}),
         }
         for c in contract["counties"]
     }
     # Version 3 keeps each accepted county report once under members/<sha256>.bin and
     # leaves its bundle member empty; without a store (offline tests) members stay inline.
     external = store is not None
+
+    def request(url, path, conditions):
+        """One file within this cycle's time and byte budgets."""
+        remaining = settings.max_download_seconds - (time.monotonic() - started)
+        if remaining <= 0:
+            raise CollectionDeferred("County collection cycle exhausted its time budget")
+        with budget_lock:
+            allowance = min(8_000_000, budget[0])
+            if allowance <= 0:
+                raise CollectionDeferred("County cycle byte budget exhausted")
+            budget[0] -= allowance
+        limits = replace(
+            settings,
+            timeout_seconds=min(12, settings.timeout_seconds, remaining),
+            max_download_seconds=min(15, remaining),
+            max_download_bytes=allowance,
+        )
+        try:
+            return fetch_file(source, limits, path, conditions, url=url)
+        finally:
+            used = min(allowance, path.stat().st_size if path.exists() else 0)
+            with budget_lock:
+                budget[0] += allowance - used
 
     def keep(raw):
         if external and raw:
@@ -102,23 +141,171 @@ def fetch_bundle(
 
         for county in contract["counties"]:
             key = county["key"]
-            path = directory / county["member"]
             cached = old.get(key)
-            if cached and (offline or not county.get("url") or key in final):
+            if cached and (offline or not has_url(county) or key in final):
                 records[key] = dict(cached[1])
-                path.write_bytes(keep(cached[3]))
+                for file in unit_files(county):
+                    path = directory / file["member"]
+                    path.write_bytes(keep(cached_raw(cached, file)))
+                    paths[path.name] = path
             else:
-                path.write_bytes(b"")
-                if offline and county.get("url"):
+                for file in unit_files(county):
+                    path = directory / file["member"]
+                    path.write_bytes(b"")
+                    paths[path.name] = path
+                if offline and has_url(county):
                     records[key].update(
                         status="unavailable",
-                        url=county["url"],
+                        url=county.get("url"),
                         last_attempt_at=utc_now(),
                         issue="NotChecked: offline county import",
                     )
-            paths[path.name] = path
+
+        def unit_fetch(county):
+            """A unit of several files: every file is fetched, and the unit is accepted only if
+            the state's reader accepts them together. Any failure keeps the unit's last accepted
+            files whole (stale), never a mixture of old and new."""
+            key = county["key"]
+            files = unit_files(county)
+            cached = old.get(key)
+            prior = cached[1] if cached else scheduling.get(key, {})
+            prior_files = prior.get("files", {})
+            raws, fetched, issue = {}, {}, None
+            try:
+                for file in files:
+                    role = file["role"]
+                    headers = prior_files.get(role, {}).get("headers", {})
+                    conditions = {}
+                    if cached and not force_download:
+                        if headers.get("etag"):
+                            conditions["If-None-Match"] = headers["etag"]
+                        elif headers.get("last-modified"):
+                            conditions["If-Modified-Since"] = headers["last-modified"]
+                    path = directory / ("fetch-" + file["member"])
+                    fetched[role] = (None, path, conditions)
+                    result = request(file["url"], path, conditions)
+                    fetched[role] = (result, path, conditions)
+                    if result.status == 304:
+                        if not cached or not conditions:
+                            raise ValueError(
+                                "County returned 304 without a validated conditional cache"
+                            )
+                        raws[role] = cached[3][role]
+                    elif result.status == 200:
+                        raws[role] = path.read_bytes()
+                        if hashlib.sha256(raws[role]).hexdigest() != result.sha256:
+                            raise ValueError("County download fingerprint mismatch")
+                    else:
+                        raise ValueError(f"County HTTP {result.status}")
+                parsed = parser.read_county(raws, county, contract)
+                earlier = cached[2].get("report_generated_at") if cached else None
+                generated = parsed.get("report_generated_at")
+                if earlier and generated and parser.stamp(generated) < parser.stamp(earlier):
+                    raise ValueError("County report generation time regressed")
+                if generated and parser.stamp(generated) > parser.stamp(utc_now()) + timedelta(
+                    minutes=5
+                ):
+                    raise ValueError("County report generation time is in the future")
+                finished = utc_now()
+                record = {
+                    "status": "current",
+                    "url": None,
+                    "raw_sha256": unit_sha256({r: sha_of(b) for r, b in raws.items()}),
+                    "last_attempt_at": finished,
+                    "last_success_at": finished,
+                    "issue": None,
+                    "headers": {},
+                    "files": {
+                        f["role"]: {
+                            "url": f["url"],
+                            "raw_sha256": sha_of(raws[f["role"]]),
+                            "headers": {
+                                **(
+                                    prior_files.get(f["role"], {}).get("headers", {})
+                                    if fetched[f["role"]][0].status == 304
+                                    else {}
+                                ),
+                                **{
+                                    k: v
+                                    for k, v in fetched[f["role"]][0].headers.items()
+                                    if k in {"etag", "last-modified"}
+                                },
+                            },
+                        }
+                        for f in files
+                    },
+                }
+                rejected = {}
+            except (ValueError, OSError, FetchFailure, UnicodeError) as error:
+                issue = (type(error).__name__ + ": " + str(error))[:700]
+                rejected = {}
+                for role, (_, path, _) in fetched.items():
+                    if path.exists() and path.stat().st_size:
+                        sha = file_hash(path)
+                        rejected[role] = {
+                            "rejected_sha256": sha,
+                            "quarantine_path": (
+                                store.relative(store.quarantine(path, sha)) if store else None
+                            ),
+                        }
+                finished = utc_now()
+                raws = cached[3] if cached else {}
+                record = {
+                    "status": "stale" if cached else "unavailable",
+                    "url": None,
+                    "raw_sha256": (
+                        unit_sha256({r: sha_of(b) for r, b in raws.items()}) if cached else None
+                    ),
+                    "last_attempt_at": finished,
+                    "last_success_at": prior.get("last_success_at") if cached else None,
+                    "issue": issue,
+                    "headers": {},
+                    "files": (
+                        {
+                            f["role"]: {
+                                "url": f["url"],
+                                "raw_sha256": sha_of(raws[f["role"]]),
+                                "headers": prior_files.get(f["role"], {}).get("headers", {}),
+                            }
+                            for f in files
+                        }
+                        if cached
+                        else {}
+                    ),
+                }
+            if issue and issue.startswith("CollectionDeferred:"):
+                record["retry_priority_at"] = (
+                    prior.get("retry_priority_at") or prior.get("last_attempt_at") or "1970"
+                )
+            accepted, components = [], []
+            for file in files:
+                role = file["role"]
+                path = directory / file["member"]
+                path.write_bytes(keep(raws.get(role, b"")))
+                accepted.append(path)
+                result, _, conditions = fetched.get(role, (None, None, {}))
+                components.append(
+                    {
+                        "name": file["member"],
+                        "county": key,
+                        "url": file["url"],
+                        "final_url": result.final_url if result else file["url"],
+                        "http_status": result.status if result else None,
+                        "sha256": record["files"].get(role, {}).get("raw_sha256"),
+                        "bytes": result.bytes_received if result else 0,
+                        "collection_status": record["status"],
+                        "error": issue,
+                        "request_conditions": conditions,
+                        **(
+                            rejected.get(role) or {"rejected_sha256": None, "quarantine_path": None}
+                        ),
+                    }
+                )
+            return key, record, accepted, components
 
         def county_fetch(county):
+            if county.get("files"):
+                return unit_fetch(county)
             key = county["key"]
             cached = old.get(key)
             prior = cached[1] if cached else scheduling.get(key, {})
@@ -132,26 +319,7 @@ def fetch_bundle(
             path = directory / ("fetch-" + county["member"])
             result, issue, rejected_sha, quarantine_path = None, None, None, None
             try:
-                remaining = settings.max_download_seconds - (time.monotonic() - started)
-                if remaining <= 0:
-                    raise CollectionDeferred("County collection cycle exhausted its time budget")
-                with budget_lock:
-                    allowance = min(8_000_000, budget[0])
-                    if allowance <= 0:
-                        raise CollectionDeferred("County cycle byte budget exhausted")
-                    budget[0] -= allowance
-                limits = replace(
-                    settings,
-                    timeout_seconds=min(12, settings.timeout_seconds, remaining),
-                    max_download_seconds=min(15, remaining),
-                    max_download_bytes=allowance,
-                )
-                try:
-                    result = fetch_file(source, limits, path, conditions, url=county["url"])
-                finally:
-                    used = min(allowance, path.stat().st_size if path.exists() else 0)
-                    with budget_lock:
-                        budget[0] += allowance - used
+                result = request(county["url"], path, conditions)
                 if result.status == 304:
                     if not cached or not conditions:
                         raise ValueError(
@@ -237,16 +405,17 @@ def fetch_bundle(
                 "rejected_sha256": rejected_sha,
                 "quarantine_path": quarantine_path,
             }
-            return key, record, accepted_path, component
+            return key, record, [accepted_path], [component]
 
         with ThreadPoolExecutor(max_workers=max(1, min(3, len(configured)))) as pool:
             futures = (
                 [] if offline else [pool.submit(county_fetch, county) for county in configured]
             )
             for future in as_completed(futures):
-                key, record, path, component = future.result()
-                records[key], paths[path.name] = record, path
-                components.append(component)
+                key, record, accepted, unit_components = future.result()
+                records[key] = record
+                paths.update({path.name: path for path in accepted})
+                components.extend(unit_components)
         if not any(r["status"] in {"current", "stale"} for r in records.values()):
             raise FetchFailure(
                 "No validated county reports; inspect quarantined files and source accessibility",

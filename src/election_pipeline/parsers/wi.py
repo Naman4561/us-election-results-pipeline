@@ -36,19 +36,18 @@ time.
 import hashlib
 import io
 import json
-import logging
 import re
 import zipfile
 from datetime import datetime
+from functools import lru_cache
 from html import unescape
 
-from pypdf import PdfReader
-
-from election_pipeline import elections, parse_report, reviews
+from election_pipeline import parse_report, reviews
+from election_pipeline.parsers.local import ballot, pdf
+from election_pipeline.parsers.readers import formatted_count, row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.rosters import ROSTERS
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import count, row
 
 WRITE_IN = ("write-in", "Write-in")
 MAX_BYTES = 30_000_000
@@ -60,7 +59,6 @@ GOVERNOR = re.compile(r"(?i)^governor\b")
 CONGRESS = re.compile(
     r"(?i)^rep(?:resentative|\.)? in congress\W*(?:dist(?:rict|\.)?\s*#?|d)\s*([1-8])\b"
 )
-WRITTEN = re.compile(r"(?i)write[- ]?in|scattering")
 REPORTS = ("canvassed", "unofficial")
 FORMATS = (
     "summary_report",
@@ -72,23 +70,9 @@ FORMATS = (
 )
 
 
-def table():
-    raw = elections.table("wi-contests.json").decode("utf-8")
-    return json.loads(raw)
-
-
-def key(name):
-    """A spelling's comparison key: a trailing party or note in parentheses and party
-    marks dropped (a wrapped name may print its party mid-name), letters only, upper case."""
-    name = re.sub(r"\s*\([^)]*\)$", "", " ".join(str(name).split()))
-    name = re.sub(r"(?:^|\s)(?:REP|DEM|IND|LIB|GRN|WGR|CON|NP|Rep\.|Dem\.|Ind\.)(?=\s|$)", "", name)
-    return re.sub(r"[^A-Z]", "", name.upper())
-
-
-def number(text, label):
-    if not re.fullmatch(COUNT, text):
-        raise ValueError(f"Wisconsin results: invalid {label} {text!r}")
-    return count(int(text.replace(",", "")))
+@lru_cache
+def rules():
+    return ballot.Rules(ballot.table("wi-contests.json")["names"])
 
 
 def race_of(title):
@@ -100,51 +84,9 @@ def race_of(title):
     return f"WI-0{match[1]}" if match else None
 
 
-class Race:
-    """One race's ballot candidates: {spelling key: (name, party)}."""
-
-    def __init__(self, race, entry):
-        self.race, self.names = race, {}
-        for candidate in entry["candidates"]:
-            for spelling in [candidate["name"], *candidate.get("spellings", [])]:
-                if self.names.get(key(spelling), (candidate["name"],))[0] != candidate["name"]:
-                    raise ValueError(f"{race}: spelling {spelling!r} names two candidates")
-                self.names[key(spelling)] = (candidate["name"], candidate["party"])
-        self.ballot = {name for name, _ in self.names.values()}
-        self.party = dict(self.names.values())
-
-    def split(self, lines, label):
-        """{name: votes} for the ballot candidates and the write-in total from a
-        contest's (printed name, votes) lines, each ballot candidate found once."""
-        found, write_in = {}, 0
-        for printed, votes in lines:
-            candidate = None if WRITTEN.search(printed) else self.names.get(key(printed))
-            if candidate is None:
-                write_in += votes
-                continue
-            if candidate[0] in found:
-                raise ValueError(f"{self.race} {label}: {candidate[0]} printed twice")
-            found[candidate[0]] = votes
-        if set(found) != self.ballot:
-            missing = sorted(self.ballot - set(found))
-            raise ValueError(f"{self.race} {label}: ballot candidate missing: {missing}")
-        return found, write_in
-
-
 def pdf_lines(raw, label):
     """The PDF's lines (layout text, spaces collapsed, blank lines dropped)."""
-    reader = PdfReader(io.BytesIO(raw))
-    if reader.is_encrypted or not 1 <= len(reader.pages) <= MAX_PAGES:
-        raise ValueError(f"{label}: PDF is encrypted or has an unexpected page count")
-    logger = logging.getLogger("pypdf")
-    level = logger.level
-    logger.setLevel(logging.ERROR)
-    try:
-        pages = [page.extract_text(extraction_mode="layout") or "" for page in reader.pages]
-    finally:
-        logger.setLevel(level)
-    lines = [" ".join(line.split()) for page in pages for line in page.splitlines()]
-    return [line for line in lines if line]
+    return pdf.lines(raw, label, max_pages=MAX_PAGES, max_chars=MAX_BYTES, layout=True)
 
 
 def once(found, race, lines, label):
@@ -177,24 +119,24 @@ def summary_report(raw, label):
         for index in range(index + 1, len(lines)):
             line = lines[index]
             if line.startswith("Total Votes "):
-                total = number(line.removeprefix("Total Votes "), "total")
+                total = formatted_count(line.removeprefix("Total Votes "), "total")
                 break
             match = re.fullmatch(rf"(.+?)\s+({COUNT})(?:\s+[0-9.]+%)?", line)
             if match:
-                block.append([match[1], number(match[2], "votes")])
+                block.append([match[1], formatted_count(match[2], "votes")])
             elif block and not re.search(r"[0-9]", line):
                 block[-1][0] += " " + line
             else:
                 raise ValueError(f"{label} {race}: unreadable line {line!r}")
         rest = lines[index + 1 : index + 3]
         unresolved = [
-            number(m[1], "write-ins")
+            formatted_count(m[1], "write-ins")
             for m in (re.fullmatch(rf"Unresolved Write-In ({COUNT})", x) for x in rest)
             if m
         ]
-        named = sum(v for n, v in block if not WRITTEN.search(n))
-        written = sum(v for n, v in block if WRITTEN.search(n))
-        if any(WRITTEN.search(n) for n, _ in block):
+        named = sum(v for n, v in block if not rules().is_write_in(n))
+        written = sum(v for n, v in block if rules().is_write_in(n))
+        if any(rules().is_write_in(n) for n, _ in block):
             # A contest that lists its write-ins (in its Total Votes or not: Washington,
             # Walworth) restates them after as "Unresolved Write-In", counted once.
             if total not in (named + written, named) or unresolved not in ([], [written]):
@@ -238,7 +180,7 @@ def summary_list(raw, label):
             following = lines[at + 1] if at + 1 < len(lines) else ""
             if not match or following.startswith("Precincts:"):
                 break
-            block.append((match[1], number(match[2], "votes")))
+            block.append((match[1], formatted_count(match[2], "votes")))
         found[race] = block
     return found
 
@@ -264,7 +206,7 @@ def ess_summary(raw, label):
             if line == "Day":
                 continue
             if line.startswith("Total Votes Cast"):
-                total = number(re.search(COUNT, line[16:])[0], "total")
+                total = formatted_count(re.search(COUNT, line[16:])[0], "total")
                 continue
             reporting = re.fullmatch(r"Precincts Reporting (\d+) of (\d+)", line)
             if reporting and reporting[1] != reporting[2]:
@@ -276,7 +218,7 @@ def ess_summary(raw, label):
             match = re.fullmatch(rf"(.+?) ({COUNT})(?: [0-9.]+%)?(?: .*)?", line)
             if not match or match[1] == "Not Assigned":
                 raise ValueError(f"{label} {race}: unreadable line {line!r}")
-            block.append((match[1], number(match[2], "votes")))
+            block.append((match[1], formatted_count(match[2], "votes")))
             written = match[1] == "Write-In Totals"
         if not written or (total is not None and sum(v for _, v in block) != total):
             raise ValueError(f"{label} {race}: lines do not add up to Total Votes Cast")
@@ -302,8 +244,8 @@ def canvass_statement(raw, label):
         for line in statement[match.end() :].splitlines():
             received = re.fullmatch(rf"(?:of which )?(.+?) received ({COUNT})", line.strip())
             if received:
-                block.append((received[1], number(received[2], "votes")))
-        if not block or sum(v for _, v in block) != number(match[2], "total"):
+                block.append((received[1], formatted_count(received[2], "votes")))
+        if not block or sum(v for _, v in block) != formatted_count(match[2], "total"):
             raise ValueError(f"{label} {race}: lines do not add up to the votes cast")
         once(found, race, block, label)
     return found
@@ -324,8 +266,8 @@ def table_page(raw, label):
         race = race_of(re.sub(r"^\d+\)\s*", "", cells[2]))
         if race is None:
             continue
-        total = number(cells[1], "total")
-        if sum(number(c, "unit votes") for c in cells[3:]) != total:
+        total = formatted_count(cells[1], "total")
+        if sum(formatted_count(c, "unit votes") for c in cells[3:]) != total:
             raise ValueError(f"{label} {race}: reporting units do not add up to {cells[0]}")
         found.setdefault(race, []).append((cells[0], total))
     return found
@@ -352,12 +294,16 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         raise ValueError("Unsupported Wisconsin source/election")
     with zipfile.ZipFile(archive_path) as archive:
         raw = archive.read(source.primary_filename)
-    reviewed = table()
+    reviewed = ballot.table("wi-contests.json")
     adapter = state_adapter("WI")
     if set(reviewed["races"]) != set(adapter.races):
         raise ValueError("Wisconsin's reviewed table does not cover its races")
     # A race whose ballot is not reviewed yet takes no county.
-    races = {race: Race(race, e) for race, e in reviewed["races"].items() if e["candidates"]}
+    races = {
+        race: ballot.Race(race, e, rules())
+        for race, e in reviewed["races"].items()
+        if e["candidates"]
+    }
     roster = ROSTERS["WI"]
     with zipfile.ZipFile(io.BytesIO(raw)) as bundle:
         entries = bundle.infolist()

@@ -11,17 +11,15 @@ candidate) are kept as one "Write-in" line per district.
 The page prints its report time ("as of 11/18/2026 10:53:42 PM"), in Central time.
 """
 
-import io
 import re
 import zipfile
 from datetime import datetime, timedelta, timezone
 
-from pypdf import PdfReader
-
 from election_pipeline import parse_report
+from election_pipeline.parsers.local import pdf
+from election_pipeline.parsers.readers import row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import row
 from election_pipeline.platforms import party_names
 
 ELECTION = "State of Missouri - General Election, November 03, 2026"
@@ -45,13 +43,9 @@ def number(value):
 
 
 def page_text(raw, settings):
-    reader = PdfReader(io.BytesIO(raw))
-    if reader.is_encrypted or not 1 <= len(reader.pages) <= MAX_PAGES:
-        raise ValueError("Missouri results PDF is encrypted or has an unexpected page count")
-    text = "\n".join(page.extract_text() or "" for page in reader.pages)
-    if len(text) > settings.max_uncompressed_bytes:
-        raise ValueError("Missouri results text is too large")
-    return [" ".join(line.split()) for line in text.splitlines() if line.strip()]
+    return pdf.lines(
+        raw, "Missouri results", max_pages=MAX_PAGES, max_chars=settings.max_uncompressed_bytes
+    )
 
 
 def parse(archive_path, source, settings, output, stats, reference=None):

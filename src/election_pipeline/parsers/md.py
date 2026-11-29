@@ -24,10 +24,10 @@ import zipfile
 
 from election_pipeline import parse_report
 from election_pipeline.parsers.html import Node, Tree
+from election_pipeline.parsers.readers import formatted_count, row, text
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
 from election_pipeline.parsers.status import results_status
-from election_pipeline.parsers.structured import formatted_count, row, text
 
 MEMBERS = {"MD-GOV": "governor.html", **{f"MD-0{n}": f"house-0{n}.html" for n in range(1, 9)}}
 HEADINGS = {

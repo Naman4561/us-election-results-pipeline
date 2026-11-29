@@ -43,8 +43,8 @@ class PublicationArtifactTests(unittest.TestCase):
                         "name": "release_completeness",
                         "depends_on": {"nodes": ["model.a"]},
                     },
-                    # Mississippi's models are not built for other states.
-                    "model.ms": {"resource_type": "model", "tags": ["ms"]},
+                    # The unit status models are not built for a state collected as one file.
+                    "model.unit_status": {"resource_type": "model", "tags": ["unit_status"]},
                 },
                 "unit_tests": {"unit_test.a": {"depends_on": {"nodes": ["model.a"]}}},
             }

@@ -13,6 +13,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from loading import copies, migrated, requires_database
+from psycopg import errors
 
 from election_pipeline import accuracy, publication
 from election_pipeline.collect import FetchFailure, FetchResponse
@@ -234,8 +235,15 @@ class MississippiTests(unittest.TestCase):
         windows = raw.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
         with patch.object(ms.elections, "table", return_value=windows):
             self.assertEqual(ms.policy(), self.policy)
+        # An edited table is a different contract: its fingerprint changes (so bundles written
+        # under the old one read only if it is listed as compatible), and a damaged one is refused.
+        fingerprint = ms.POLICY_SHA256
         with patch.object(ms.elections, "table", return_value=raw.replace(b"28103", b"28104")):
-            with self.assertRaisesRegex(ValueError, "fingerprint changed"):
+            self.assertNotEqual(ms.POLICY_SHA256, fingerprint)
+        damaged = json.loads(raw)
+        damaged["counties"].pop()
+        with patch.object(ms.elections, "table", return_value=json.dumps(damaged).encode()):
+            with self.assertRaisesRegex(ValueError, "Invalid Mississippi county"):
                 ms.policy()
 
     def test_collection_parse_load_contract_and_replay_preserve_unknown_coverage(self):
@@ -262,7 +270,7 @@ class MississippiTests(unittest.TestCase):
         self.assertEqual(feeds["MONROE"]["absentee_scope"], "excluded")
         self.assertEqual(feeds["NESHOBA"]["precincts_total"], "")
         loaded = copies(self.source, self.settings, self.store, report["output_dir"], 99)
-        values = loaded[("ms", "county_feeds")]
+        values = loaded[("landing", "unit_status")]
         self.assertEqual(len(values), 82)
         self.assertEqual(values[0][:2], (99, 2))
         self.assertEqual(len(loaded[("landing", "results")]), 39)
@@ -417,7 +425,7 @@ class MississippiTests(unittest.TestCase):
             {
                 ("serving", "county_results"),
                 ("serving", "contest_results"),
-                ("ms", "county_feed_status"),
+                ("serving", "unit_status"),
             },
         )
         geo = json.loads((STATIC / "ms-map.json").read_text())
@@ -432,7 +440,7 @@ class MississippiTests(unittest.TestCase):
         conn.__enter__.return_value = conn
         conn.execute.return_value.fetchone.side_effect = [
             {"state": "MS", "dataset": "election_results"},
-            {"n": 10},
+            {"n": 10, "units": 82},
         ]
         reference = self.root / "reference.csv"
         reference.write_text("election_date,contest_id,choice,total_votes\n")
@@ -507,7 +515,7 @@ class MississippiDatabaseTests(unittest.TestCase):
         self.assertEqual(published["outcome"], "published", published)
         with connect(db) as conn:
             self.assertEqual(
-                conn.execute("SELECT count(*) AS n FROM ms.county_feed_status").fetchone()["n"], 82
+                conn.execute("SELECT count(*) AS n FROM serving.unit_status").fetchone()["n"], 82
             )
             self.assertEqual(
                 conn.execute(
@@ -516,16 +524,13 @@ class MississippiDatabaseTests(unittest.TestCase):
                 39,
             )
             conn.execute("SET ROLE election_dashboard")
-            conn.execute("SELECT * FROM ms.county_feed_status").fetchall()
+            conn.execute("SELECT * FROM serving.unit_status").fetchall()
+            # The loaded tables are not the dashboard's to read.
+            with self.assertRaises(errors.InsufficientPrivilege), conn.transaction():
+                conn.execute("SELECT count(*) FROM landing.unit_status")
             self.assertFalse(
                 conn.execute(
-                    "SELECT has_table_privilege(current_user,'ms.county_feeds','SELECT') AS ok"
-                ).fetchone()["ok"]
-            )
-            self.assertFalse(
-                conn.execute(
-                    "SELECT has_table_privilege(current_user,"
-                    "'ms.county_feed_status','UPDATE') AS ok"
+                    "SELECT has_table_privilege(current_user,'serving.unit_status','UPDATE') AS ok"
                 ).fetchone()["ok"]
             )
             conn.execute("RESET ROLE")
@@ -572,7 +577,7 @@ class MississippiDatabaseTests(unittest.TestCase):
                 conn.execute("SELECT count(*) AS n FROM serving.publications").fetchone()["n"], 1
             )
             rows = conn.execute(
-                "SELECT county, last_attempt_at FROM ms.county_feed_status "
+                "SELECT county, last_attempt_at FROM serving.unit_status "
                 "WHERE publication_id=%s AND last_attempt_at IS NOT NULL",
                 (published["publication_id"],),
             ).fetchall()
@@ -613,7 +618,7 @@ class MississippiDatabaseTests(unittest.TestCase):
             )
             self.assertEqual(
                 conn.execute(
-                    "SELECT count(*) AS n FROM ms.county_feed_status "
+                    "SELECT count(*) AS n FROM serving.unit_status "
                     "WHERE publication_id=%s AND issue='manual_snapshot'",
                     (published["publication_id"],),
                 ).fetchone()["n"],

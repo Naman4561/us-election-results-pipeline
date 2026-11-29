@@ -10,8 +10,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from election_pipeline import elections
+from election_pipeline.parsers.readers import row
 from election_pipeline.parsers.results import finish
-from election_pipeline.parsers.structured import row
 from election_pipeline.settings import load_config
 from election_pipeline.states import STATES
 

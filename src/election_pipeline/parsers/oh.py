@@ -3,10 +3,9 @@
 import re
 import zipfile
 
-from election_pipeline.parsers.common import integer
+from election_pipeline.parsers.readers import integer, party, row, text, xml
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import party, row, text, xml
 from election_pipeline.states import state_adapter
 
 

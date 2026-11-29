@@ -1,4 +1,5 @@
-"""County-specific format parsing and explicit review of otherwise unsupported originals."""
+"""Mississippi's county report formats (Hart and Sunflower pages) and the review of the
+originals no reader takes: the county intake's ``read_reviewed`` for this state (R-025)."""
 
 import hashlib
 import re

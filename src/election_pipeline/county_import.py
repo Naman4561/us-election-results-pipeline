@@ -1,4 +1,13 @@
-"""Review-bound county imports; never make HTTP requests or publish to PostgreSQL."""
+"""Review-bound county imports; never make HTTP requests or publish to PostgreSQL.
+
+Any state whose results are collected county by county can take a county's report by hand, with
+a signed review, when its site refuses the collector. The state's parser module supplies what
+only it knows: ``validate_source`` (the county contract), ``read_reviewed`` and
+``review_template`` (its review format), ``stamp``, ``previous_counties`` and ``read_bundle``,
+``CERTIFIED_BYTES``, ``COUNTY_CERTIFIED`` (a county's final certified report, which only
+another can replace), ``OBSERVED_AFTER`` (the earliest observation time) and, for the options
+an operator may set, ``check_option``.
+"""
 
 import hashlib
 import json
@@ -8,10 +17,16 @@ from pathlib import Path
 
 from election_pipeline.checks import validate_payload
 from election_pipeline.collectors import county_files
-from election_pipeline.parsers import ms
-from election_pipeline.parsers.county_reports import reviewed_file
 from election_pipeline.pipeline import collector_code_hash
-from election_pipeline.storage import ArchiveStore, file_hash, utc_now
+from election_pipeline.states import state_adapter
+from election_pipeline.storage import ArchiveStore, utc_now
+
+
+def parser_of(source):
+    parser = state_adapter(source.state).parser
+    if not hasattr(parser, "read_reviewed"):
+        raise ValueError(f"{source.state} has no county intake")
+    return parser
 
 
 def selected(source, county_key):
@@ -20,46 +35,22 @@ def selected(source, county_key):
     at its configured URL, and polling continues: an accepted automatic response replaces
     the manual snapshot.
 
-    Any county may instead take its certified Official Recapitulation (a review with
-    ``certified: true``), from wherever it is posted. That is its final count: it replaces
-    an automatic feed's results, the county is no longer polled, and only another certified
-    recap can replace it."""
-    contract = ms.validate_source(source)
+    Any county may instead take its certified recapitulation (a review with ``certified: true``),
+    from wherever it is posted. That is its final count: it replaces an automatic feed's results,
+    the county is no longer polled, and only another certified recap can replace it."""
+    contract = parser_of(source).validate_source(source)
     county = next((c for c in contract["counties"] if c["key"] == county_key), None)
     if not county:
-        raise ValueError("Select a configured Mississippi county")
+        raise ValueError(f"Select a configured {state_adapter(source.state).name} county")
     return contract, county
 
 
 def write_template(source, county_key, file, output):
     contract, county = selected(source, county_key)
-    if Path(file).stat().st_size > ms.CERTIFIED_BYTES:
+    parser = parser_of(source)
+    if Path(file).stat().st_size > parser.CERTIFIED_BYTES:
         raise ValueError("Report exceeds file limit")
-    review = dict(
-        state=source.state,
-        county=county_key,
-        election_date=source.election_date,
-        contest_id=contract["contest_id"],
-        raw_sha256=file_hash(Path(file)),
-        source_url=county.get("url"),
-        official_page_url=None,
-        observed_at=None,
-        reviewed_by=None,
-        countywide_report_confirmed=False,
-        report_generated_at=None,
-        report_date=None,
-        report_time_note=None,
-        certified=False,
-        certified_on=None,
-        counts={n: None for n in contract["candidates"]},
-        write_in_votes=None,
-        write_in_label=None,
-        reported_candidate_vote_total=None,
-        precincts_reporting=None,
-        precincts_total=None,
-        absentee_scope="unspecified",
-        affidavit_scope="unspecified",
-    )
+    review = parser.review_template(source, contract, county, file)
     with Path(output).open("x", encoding="utf-8", newline="\n") as f:
         json.dump(review, f, indent=2)
         f.write("\n")
@@ -68,17 +59,18 @@ def write_template(source, county_key, file, output):
 
 def import_county(source, settings, data_dir, county_key, file, review_file):
     contract, county = selected(source, county_key)
+    parser = parser_of(source)
     if Path(review_file).stat().st_size > 100_000:
         raise ValueError("Report/review exceeds limit")
     review = json.loads(Path(review_file).read_text(encoding="utf-8-sig"))
     certified = isinstance(review, dict) and review.get("certified") is True
-    if Path(file).stat().st_size > (ms.CERTIFIED_BYTES if certified else 8_000_000):
+    if Path(file).stat().st_size > (parser.CERTIFIED_BYTES if certified else 8_000_000):
         raise ValueError("Report/review exceeds limit")
     raw = Path(file).read_bytes()
-    parsed = reviewed_file(raw, county, contract, review)
-    observed = ms.stamp(review["observed_at"])
-    if observed > datetime.now(timezone.utc) + timedelta(minutes=5) or observed < ms.stamp(
-        "2026-11-03T00:00:00-06:00"
+    parsed = parser.read_reviewed(raw, county, contract, review)
+    observed = parser.stamp(review["observed_at"])
+    if observed > datetime.now(timezone.utc) + timedelta(minutes=5) or observed < parser.stamp(
+        parser.OBSERVED_AFTER
     ):
         raise ValueError("Unsupported observation time")
     store = ArchiveStore(Path(data_dir), source)
@@ -87,18 +79,18 @@ def import_county(source, settings, data_dir, county_key, file, review_file):
         previous = store.cached_archive(state)
         if previous is None:
             raise ValueError("Collect the source once before importing county files")
-        accepted = ms.previous_counties(previous, source)
+        accepted = parser.previous_counties(previous, source)
         if not accepted:
             raise ValueError("No validated prior county bundle")
         prior = accepted.get(county_key)
-        if prior and prior[1].get("issue") == ms.COUNTY_CERTIFIED and not certified:
+        if prior and prior[1].get("issue") == parser.COUNTY_CERTIFIED and not certified:
             raise ValueError("Only another certified recap can replace a certified county")
         if county.get("url") and not certified:
             if review["source_url"] != county["url"]:
                 raise ValueError("An automatic county's review must name its configured URL")
             if prior and not prior[1].get("review"):
                 raise ValueError("The automatic county feed already has accepted results")
-        if prior and certified and prior[1].get("issue") != ms.COUNTY_CERTIFIED:
+        if prior and certified and prior[1].get("issue") != parser.COUNTY_CERTIFIED:
             # The certified recap supersedes the earlier snapshot, whatever its times.
             prior = None
         if prior:
@@ -127,18 +119,18 @@ def import_county(source, settings, data_dir, county_key, file, review_file):
                     )
                 # A later check that found the same file confirms the snapshot is still
                 # current: it refreshes the observation time, never the report time.
-                if observed <= ms.stamp(prior[1]["last_success_at"]):
+                if observed <= parser.stamp(prior[1]["last_success_at"]):
                     return dict(
                         outcome="already_imported",
                         source_id=source.source_id,
                         county=county_key,
                         sha256=state["sha256"],
                     )
-            if observed < ms.stamp(prior[1]["last_success_at"]) or (
+            if observed < parser.stamp(prior[1]["last_success_at"]) or (
                 parsed["report_generated_at"]
                 and prior[2]["report_generated_at"]
-                and ms.stamp(parsed["report_generated_at"])
-                < ms.stamp(prior[2]["report_generated_at"])
+                and parser.stamp(parsed["report_generated_at"])
+                < parser.stamp(prior[2]["report_generated_at"])
             ):
                 raise ValueError("Report/observation time regressed")
         record = dict(
@@ -147,7 +139,7 @@ def import_county(source, settings, data_dir, county_key, file, review_file):
             raw_sha256=hashlib.sha256(raw).hexdigest(),
             last_attempt_at=review["observed_at"],
             last_success_at=review["observed_at"],
-            issue=ms.COUNTY_CERTIFIED if certified else "ManualSnapshot",
+            issue=parser.COUNTY_CERTIFIED if certified else "ManualSnapshot",
             headers={},
             review=review,
         )
@@ -191,7 +183,7 @@ def import_county(source, settings, data_dir, county_key, file, review_file):
 def commit_offline(store, state, source, settings, temporary, fetched, **details):
     """Validate and keep an offline rebuild of the county bundle, with its receipt."""
     validate_payload(temporary, source, settings)
-    ms.read_bundle(temporary, source)
+    parser_of(source).read_bundle(temporary, source)
     archive, created = store.commit_download(temporary, fetched.sha256)
     now = utc_now()
     receipt = dict(
@@ -232,39 +224,30 @@ def commit_offline(store, state, source, settings, temporary, fetched, **details
 
 
 def set_house(source, settings, data_dir, enabled, allow_missing=()):
-    """Turn Mississippi's House races on (or off) in the county bundle.
+    """Turn Mississippi's House races on (or off): the ``house`` option (see ``set_option``)."""
+    return set_option(source, settings, data_dir, "house", enabled, allow_missing)
 
-    Turning them on requires a certified House count for every county but those named in
-    ``allow_missing``, so each district is complete or knowingly partial. The next run
-    publishes the districts; the setting is carried forward on every poll after that.
+
+def set_option(source, settings, data_dir, option, enabled, allow_missing=()):
+    """Turn one of the state's bundle options on (or off) in its county bundle.
+
+    Turning one on requires the state's own check (``parser.check_option``), which says what
+    must be collected first and which counties ``allow_missing`` may name. The next run
+    publishes what the option adds; the setting is carried forward on every poll after that.
     """
+    parser = parser_of(source)
     allow_missing = set(allow_missing)
     store = ArchiveStore(Path(data_dir), source)
     with store.lock():
         state = store.read_state()
         previous = store.cached_archive(state)
         if previous is None:
-            raise ValueError("Collect the source once before changing its House setting")
-        contract, manifest, accepted = ms.read_bundle(previous, source)
-        if manifest.get("options", {}).get("house", False) is enabled:
-            return dict(outcome="unchanged", source_id=source.source_id, house=enabled)
+            raise ValueError(f"Collect the source once before changing its {option} setting")
+        contract, manifest, accepted = parser.read_bundle(previous, source)
+        if manifest.get("options", {}).get(option, False) is enabled:
+            return dict(outcome="unchanged", source_id=source.source_id, **{option: enabled})
         if enabled:
-            keys = {c["key"] for c in contract["counties"]}
-            if not allow_missing <= keys:
-                raise ValueError("Name configured Mississippi counties to allow missing")
-            certified = {
-                key
-                for key, (_, record, parsed, _) in accepted.items()
-                if record.get("issue") == ms.COUNTY_CERTIFIED and parsed.get("house")
-            }
-            missing = sorted(keys - certified - allow_missing)
-            if missing:
-                raise ValueError(
-                    "These counties have no certified House count: " + ", ".join(missing)
-                )
-            districts = {contest for key in certified for contest in accepted[key][2]["house"]}
-            if districts != set(ms.house_policy()["districts"]):
-                raise ValueError("Every House district needs at least one certified county")
+            parser.check_option(option, contract, accepted, allow_missing)
         temporary = store.temporary_download()
         try:
             fetched = county_files.fetch_bundle(
@@ -274,7 +257,7 @@ def set_house(source, settings, data_dir, enabled, allow_missing=()):
                 previous=previous,
                 store=store,
                 offline=True,
-                options={**manifest.get("options", {}), "house": enabled},
+                options={**manifest.get("options", {}), option: enabled},
             )
             archive = commit_offline(
                 store,
@@ -292,7 +275,7 @@ def set_house(source, settings, data_dir, enabled, allow_missing=()):
         finally:
             temporary.unlink(missing_ok=True)
     return dict(
-        outcome="house_enabled" if enabled else "house_disabled",
+        outcome=f"{option}_enabled" if enabled else f"{option}_disabled",
         source_id=source.source_id,
         allowed_missing=sorted(allow_missing),
         sha256=fetched.sha256,

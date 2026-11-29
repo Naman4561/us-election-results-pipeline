@@ -17,9 +17,11 @@ from pathlib import Path
 
 from election_pipeline.dashboard.server import STATIC
 from election_pipeline.manual import import_file
-from election_pipeline.parsers import nj
+from election_pipeline.parsers.local import ballot
 from election_pipeline.parsing import parse_source
 from election_pipeline.settings import load_config
+
+KEY = ballot.Rules(ballot.table("nj-contests.json")["names"]).key
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests/fixtures/new_jersey"
@@ -148,9 +150,9 @@ class NewJerseyTests(unittest.TestCase):
 
     def test_spellings_and_marks_meet_one_key(self):
         for spelling in ("REP Justin MURPHY", "Justin Murphy (R)", "NMC Veronica FERNANDEZ"):
-            self.assertIn(nj.key(spelling), ("JUSTINMURPHY", "VERONICAFERNANDEZ"))
-        self.assertEqual(nj.key("Thomas H. KEAN, JR."), nj.key("THOMAS H. KEAN JR."))
-        self.assertNotEqual(nj.key("ROB MENENDEZ"), "MENENDEZ")
+            self.assertIn(KEY(spelling), ("JUSTINMURPHY", "VERONICAFERNANDEZ"))
+        self.assertEqual(KEY("Thomas H. KEAN, JR."), KEY("THOMAS H. KEAN JR."))
+        self.assertNotEqual(KEY("ROB MENENDEZ"), "MENENDEZ")
 
 
 if __name__ == "__main__":

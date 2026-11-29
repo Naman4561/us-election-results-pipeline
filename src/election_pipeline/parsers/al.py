@@ -15,9 +15,9 @@ import zipfile
 
 from election_pipeline import parse_report
 from election_pipeline.parsers.enr_platform import page_text
+from election_pipeline.parsers.readers import count, row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import count, row
 from election_pipeline.parsers.workbook import Workbook
 
 HEADER = [
