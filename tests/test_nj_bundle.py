@@ -54,6 +54,8 @@ class BundleTests(unittest.TestCase):
             expected_members=tuple(sorted(members)),
             files=tuple(sorted(urls.items())),
             supplemental_members=tuple(sorted(members - set(urls) - {nj.BUNDLE})),
+            # A bundle of 52 members: a source's own limit, as Mississippi's is.
+            collector_overrides=(("max_zip_members", 100),),
         )
         self.legacy_source = sources["nj_2026_general"]
 

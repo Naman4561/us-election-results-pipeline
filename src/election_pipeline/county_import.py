@@ -64,7 +64,8 @@ def import_county(source, settings, data_dir, county_key, file, review_file):
         raise ValueError("Report/review exceeds limit")
     review = json.loads(Path(review_file).read_text(encoding="utf-8-sig"))
     certified = isinstance(review, dict) and review.get("certified") is True
-    if Path(file).stat().st_size > (parser.CERTIFIED_BYTES if certified else 8_000_000):
+    limit = parser.CERTIFIED_BYTES if certified else county.get("max_bytes", 8_000_000)
+    if Path(file).stat().st_size > limit:
         raise ValueError("Report/review exceeds limit")
     raw = Path(file).read_bytes()
     parsed = parser.read_reviewed(raw, county, contract, review)

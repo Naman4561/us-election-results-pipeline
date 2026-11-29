@@ -27,6 +27,7 @@ import re
 import sys
 import zipfile
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from election_pipeline import county_bundle, elections, parse_report
 from election_pipeline.parsers import clarity
@@ -34,6 +35,7 @@ from election_pipeline.parsers.local import ballot, pdf
 from election_pipeline.parsers.readers import count, formatted_count, row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
+from election_pipeline.storage import file_hash
 
 WRITE_IN = ("write-in", "Write-in")
 EASTERN = timezone(timedelta(hours=-5))
@@ -300,6 +302,72 @@ def read_county(raw, county, contract=None):
 
 
 def read_snapshot(raw, county, contract, record):
+    review = record.get("review")
+    if review is None:
+        return read_county(raw, county, contract)
+    parsed = read_reviewed(raw, county, contract, review)
+    if (
+        record.get("url") != review["source_url"]
+        or record.get("status") != "stale"
+        or record.get("issue") != "ManualSnapshot"
+        or stamp(record.get("last_success_at")) != stamp(review["observed_at"])
+    ):
+        raise ValueError("An imported county must keep its saved-original label")
+    return parsed
+
+
+# What the generic intake (county_import) asks for. A county whose site refuses the collector has
+# its original file saved by the operator; the "review" is only a receipt of where it came from,
+# because the county's own reader reads the original (nothing is transcribed).
+OBSERVED_AFTER = "2026-11-03T00:00:00-05:00"
+RECEIPT = {
+    "state",
+    "county",
+    "election_date",
+    "raw_sha256",
+    "source_url",
+    "observed_at",
+    "saved_by",
+    "how",
+}
+
+
+def review_template(source, contract, county, file):
+    """The receipt an operator completes for ``file``: where it came from, when and by whom."""
+    return {
+        "state": source.state,
+        "county": county["key"],
+        "election_date": source.election_date,
+        "raw_sha256": file_hash(Path(file)),
+        "source_url": county.get("url"),
+        "observed_at": None,
+        "saved_by": None,
+        "how": None,
+    }
+
+
+def read_reviewed(raw, county, contract, review):
+    """A county's original, saved by the operator, read by the county's own reader once its receipt
+    is checked: it names this county, state and election, the file's SHA-256, the page it came from
+    (or none), when it was saved, and who saved it and how."""
+    if "files" in county:
+        raise ValueError(f"{county['key']}: only a unit of one file can be saved by hand")
+    if not isinstance(review, dict) or set(review) != RECEIPT:
+        raise ValueError("A saved original's receipt has exactly: " + ", ".join(sorted(RECEIPT)))
+    if (
+        review["state"] != "NJ"
+        or review["county"] != county["key"]
+        or review["election_date"] != contract["election_date"]
+        or review["raw_sha256"] != hashlib.sha256(raw).hexdigest()
+    ):
+        raise ValueError("The receipt is for another county, election or file")
+    url = review["source_url"]
+    if url is not None and not (isinstance(url, str) and url.startswith("https://")):
+        raise ValueError("A receipt's address is an https page, or none")
+    for field in ("saved_by", "how"):
+        if not isinstance(review[field], str) or not review[field].strip():
+            raise ValueError(f"The receipt does not say {field.replace('_', ' ')}")
+    county_bundle.stamp(review["observed_at"])
     return read_county(raw, county, contract)
 
 
