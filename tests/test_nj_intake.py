@@ -5,10 +5,12 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from test_nj_bundle import BundleTests
+from loading import copies
+from test_nj_bundle import BundleTests, results_only
 
 from election_pipeline.county_import import import_county, write_template
 from election_pipeline.parsers import nj
+from election_pipeline.parsing import parse_source
 from election_pipeline.storage import ArchiveStore
 
 HAND_SAVED = ("bergen", "hunterdon", "warren")
@@ -76,7 +78,7 @@ class IntakeTests(unittest.TestCase):
             self.assertEqual(record["review"]["saved_by"], "Naman")
         new, _ = self.f.parse(self.f.source, self.latest())
         old, _ = self.f.parse(self.f.legacy_source, self.f.legacy_archive())
-        self.assertEqual(new, old)
+        self.assertEqual(results_only(new), old)
 
     def test_a_receipt_must_be_this_counties_this_files_and_say_who_saved_it(self):
         future = (datetime.now(timezone.utc) + timedelta(days=2)).isoformat()
@@ -110,6 +112,39 @@ class IntakeTests(unittest.TestCase):
         self.assertEqual(again["outcome"], "manual_confirmed", again)
         _, manifest, _ = nj.read_bundle(self.latest(), self.f.source)
         self.assertEqual(manifest["counties"]["bergen"]["last_success_at"][:10], "2026-11-21")
+
+    def test_the_bundles_unit_status_loads_as_one_row_per_county(self):
+        for key in HAND_SAVED:
+            self.take(key)
+        report = parse_source(
+            self.f.source,
+            self.f.settings,
+            self.root,
+            sha256=self.store.read_state()["sha256"],
+        )
+        self.assertEqual(report["outcome"], "parsed", report)
+        self.assertEqual(report["county_feed_rows"], 21)
+        loaded = copies(self.f.source, self.f.settings, self.store, report["output_dir"], 99)
+        rows = loaded[("landing", "unit_status")]
+        self.assertEqual(len(rows), 21)
+        # (release, source_line, state, county, county_fips, collection_status, ...)
+        self.assertEqual({row[2] for row in rows}, {"NJ"})
+        self.assertEqual({row[4] for row in rows if row[3] == "Atlantic"}, {"34001"})
+        by_status = {}
+        for row in rows:
+            by_status[row[5]] = by_status.get(row[5], 0) + 1
+        self.assertEqual(by_status, {"current": 18, "stale": 3})
+        # The old import zip of the same source has no such file and no such plan.
+        self.assertNotIn(("landing", "unit_status"), copies_for_old(self))
+
+
+def copies_for_old(case):
+    from election_pipeline import database
+
+    return {
+        relation
+        for _, relation, _, _ in database.load_plan(case.f.legacy_source, {"output_rows": 1})
+    }
 
 
 if __name__ == "__main__":

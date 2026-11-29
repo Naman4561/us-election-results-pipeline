@@ -20,27 +20,7 @@ from election_pipeline.platforms import party_names
 from election_pipeline.storage import file_hash
 
 NUMBER = r"(?:0|[1-9][0-9]*|[1-9][0-9]{0,2}(?:,[0-9]{3})+)"
-FEED_FIELDS = (
-    "source_line",
-    "election_date",
-    "state",
-    "county",
-    "county_fips",
-    "collection_status",
-    "source_url",
-    "raw_sha256",
-    "last_attempt_at",
-    "last_success_at",
-    "report_generated_at",
-    "report_date",
-    "precincts_reporting",
-    "precincts_total",
-    "absentee_scope",
-    "affidavit_scope",
-    "write_in_votes",
-    "write_in_label",
-    "issue",
-)
+FEED_FIELDS = county_bundle.STATUS_FIELDS
 
 
 class ReviewRequired(ValueError):
@@ -577,24 +557,7 @@ def check_option(option, contract, accepted, allow_missing):
 
 
 # Per-county collection health, loaded into landing.unit_status beside the shared results.
-AUXILIARY = {
-    "county_feeds.csv": (
-        ("landing", "unit_status"),
-        {
-            **{name: "optional" for name in FEED_FIELDS},
-            "county": "text",
-            "collection_status": "text",
-            "source_line": "int",
-            "precincts_reporting": "int",
-            "precincts_total": "int",
-            "write_in_votes": "int",
-            "last_attempt_at": "time",
-            "last_success_at": "time",
-            "report_generated_at": "time",
-        },
-        "county_feed_rows",
-    )
-}
+AUXILIARY = county_bundle.STATUS_AUXILIARY
 
 
 def parse(archive_path, source, settings, output, stats, reference=None):

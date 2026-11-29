@@ -27,6 +27,11 @@ FIXTURE = ROOT / "tests/fixtures/new_jersey/results.zip"
 VERSION = b"123456"
 
 
+def results_only(files):
+    """A parse's output files without the unit status a county bundle adds (county_feeds.csv)."""
+    return {name: digest for name, digest in files.items() if name != "county_feeds.csv"}
+
+
 def outputs(directory):
     return {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(directory.iterdir())}
 
@@ -133,7 +138,11 @@ class BundleTests(unittest.TestCase):
         )
         new, new_stats = self.parse(self.source, bundle)
         old, old_stats = self.parse(self.legacy_source, self.legacy_archive())
-        self.assertEqual(new, old)
+        # The bundle also writes the unit status of its 21 counties; the old zip has none.
+        self.assertIn("county_feeds.csv", new)
+        self.assertNotIn("county_feeds.csv", old)
+        self.assertEqual(results_only(new), old)
+        self.assertEqual(new_stats["county_feed_rows"], 21)
         self.assertEqual(new_stats["source_generated_at"], old_stats["source_generated_at"])
         self.assertEqual(new_stats["source_update_text"], old_stats["source_update_text"])
 
@@ -161,7 +170,9 @@ class BundleTests(unittest.TestCase):
         # Parsed from the kept files, the outputs are unchanged.
         again, _ = self.parse(self.source, second)
         first_out, _ = self.parse(self.source, first)
-        self.assertEqual(again, first_out)
+        self.assertEqual(results_only(again), results_only(first_out))
+        # ... but its status says Camden's check failed and its files are the last good ones.
+        self.assertNotEqual(again["county_feeds.csv"], first_out["county_feeds.csv"])
         # Without a prior accepted file, the county is unavailable and parsing refuses.
         third = self.dir / "third.zip"
         self.collect(site, third, imports={})

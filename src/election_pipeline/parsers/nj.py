@@ -29,7 +29,7 @@ import zipfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from election_pipeline import county_bundle, elections, parse_report
+from election_pipeline import counties, county_bundle, elections, parse_report
 from election_pipeline.parsers import clarity
 from election_pipeline.parsers.local import ballot, pdf
 from election_pipeline.parsers.readers import count, formatted_count, row
@@ -290,6 +290,53 @@ def validate_source(source):
     return contract
 
 
+def auxiliary(source):
+    """The unit status file a county bundle's parse writes; an old import zip's has none."""
+    return county_bundle.STATUS_AUXILIARY if source.primary_filename == BUNDLE else {}
+
+
+def unit_status(source, contract, manifest, accepted):
+    """One row per county for county_feeds.csv: how its collection stands and what it reported."""
+    table = counties.table("NJ")
+    rows = []
+    for unit in contract["counties"]:
+        record, parsed = manifest["counties"][unit["key"]], accepted[unit["key"]][2]
+        name = ballot.table("nj-contests.json")["counties"][unit["key"]]["name"]
+        issue = record.get("issue")
+        files = record.get("files") or {}
+        when = parsed.get("report_generated_at")
+        rows.append(
+            {
+                "source_line": len(rows) + 2,
+                "election_date": source.election_date,
+                "state": "NJ",
+                "county": name,
+                "county_fips": table.resolve(name),
+                "collection_status": record["status"],
+                "source_url": record.get("url") or (files.get("summary") or {}).get("url"),
+                "raw_sha256": record.get("raw_sha256"),
+                "last_attempt_at": record.get("last_attempt_at"),
+                "last_success_at": record.get("last_success_at"),
+                "report_generated_at": when,
+                "report_date": when[:10] if when else None,
+                "precincts_reporting": None,
+                "precincts_total": None,
+                "absentee_scope": "unspecified",
+                "affidavit_scope": "unspecified",
+                "write_in_votes": None,
+                "write_in_label": None,
+                "issue": (
+                    "manual_snapshot"
+                    if issue == "ManualSnapshot"
+                    else "source_check_failed"
+                    if issue
+                    else None
+                ),
+            }
+        )
+    return rows
+
+
 def read_county(raw, county, contract=None):
     """A county unit's accepted files ({role: bytes}, or the report's bytes for a unit of one
     file) as {"by_race": {race: lines}, "report_generated_at": ISO time or None}."""
@@ -393,7 +440,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
     results, times = {}, []
     if source.primary_filename == BUNDLE:
         # A county bundle: every county's accepted files, read as they were collected.
-        _, _, accepted = read_bundle(archive_path, source)
+        contract, manifest, accepted = read_bundle(archive_path, source)
         if set(accepted) != set(counties):
             missing = ", ".join(sorted(set(counties) - set(accepted)))
             raise ValueError(f"No accepted results for: {missing}")
@@ -463,3 +510,12 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         **parse_report.fields(parse_report.NOT_STATED),
         contest_total_reconciliation="passed",
     )
+    if source.primary_filename == BUNDLE:
+        status = unit_status(source, contract, manifest, accepted)
+        county_bundle.write_status(output, status)
+        stats.update(
+            county_feed_rows=len(status),
+            expected_counties=len(counties),
+            counties_with_counts=len(accepted),
+            coverage_complete=all(r["collection_status"] == "current" for r in status),
+        )

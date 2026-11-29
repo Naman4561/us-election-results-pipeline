@@ -14,6 +14,7 @@ limit) and ``read_snapshot(raw, county, contract, record)``, which reads a count
 bytes back under its record.
 """
 
+import csv
 import hashlib
 import json
 import re
@@ -24,6 +25,57 @@ from pathlib import Path
 from election_pipeline.storage import member_path
 
 REPORT_BYTES = 8_000_000
+
+# The columns of county_feeds.csv, the unit status a county bundle's parse writes beside its results
+# (loaded into landing.unit_status).
+STATUS_FIELDS = (
+    "source_line",
+    "election_date",
+    "state",
+    "county",
+    "county_fips",
+    "collection_status",
+    "source_url",
+    "raw_sha256",
+    "last_attempt_at",
+    "last_success_at",
+    "report_generated_at",
+    "report_date",
+    "precincts_reporting",
+    "precincts_total",
+    "absentee_scope",
+    "affidavit_scope",
+    "write_in_votes",
+    "write_in_label",
+    "issue",
+)
+
+STATUS_AUXILIARY = {
+    "county_feeds.csv": (
+        ("landing", "unit_status"),
+        {
+            **{name: "optional" for name in STATUS_FIELDS},
+            "county": "text",
+            "collection_status": "text",
+            "source_line": "int",
+            "precincts_reporting": "int",
+            "precincts_total": "int",
+            "write_in_votes": "int",
+            "last_attempt_at": "time",
+            "last_success_at": "time",
+            "report_generated_at": "time",
+        },
+        "county_feed_rows",
+    )
+}
+
+
+def write_status(output, rows):
+    """county_feeds.csv: one row of unit status per county, in STATUS_FIELDS."""
+    with (Path(output) / "county_feeds.csv").open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, STATUS_FIELDS)
+        writer.writeheader()
+        writer.writerows(rows)
 
 
 def stamp(value):
