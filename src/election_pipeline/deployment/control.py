@@ -32,8 +32,17 @@ from election_pipeline.states import publication_lock
 from election_pipeline.storage import atomic_json, utc_now
 from election_pipeline.workflow import NO_SNAPSHOT
 
-# A locked source is held by another run or a backup; it is not a failure.
-GOOD = {"succeeded", "already_current", "not_due", "awaiting_publication", "locked", "paused"}
+# A locked source is held by another run or a backup; it is not a failure. A deferred one
+# had no time left in the cycle for its whole timeout and is first in line for the next.
+GOOD = {
+    "succeeded",
+    "already_current",
+    "not_due",
+    "awaiting_publication",
+    "deferred",
+    "locked",
+    "paused",
+}
 # A release check of a locked source is retried this often until CHECK_LOCK_WAIT_SECONDS.
 LOCK_RETRY_SECONDS = 15
 # After a release: the most recent other releases kept beside the current and previous.
@@ -254,6 +263,16 @@ def idle(name, entry, image, prod, ledger, settings, sources, now):
     return now < next_collection(source, datetime.fromisoformat(state["last_checked_at"]), now)
 
 
+def has_time(config, deadline):
+    """Whether a job can run for its whole timeout before the cycle's deadline.
+
+    A job started with less time left than its timeout would be killed at the deadline (the
+    timeout was once cut to the time left), and a kill fails the cycle and closes the run
+    as interrupted. It waits for the next cycle instead, so CYCLE_SECONDS must exceed
+    JOB_TIMEOUT for any job to start."""
+    return deadline - time.monotonic() >= int(config.get("JOB_TIMEOUT", "240"))
+
+
 def republish_held(value, prod, config, ledger, deadline):
     """Publish again each source the worker does not collect whose live publication was made
     by code older than this release's, within the cycle's budget.
@@ -272,16 +291,11 @@ def republish_held(value, prod, config, ledger, deadline):
         marker = {"image": image, "status": entry["status"], "raw_sha256": live[name][1]}
         if ledger.get(name) == marker:
             return {"source_id": name, "outcome": "not_due", "skipped": "idle"}
-        if time.monotonic() >= deadline:
+        if not has_time(config, deadline):
             return {"source_id": name, "outcome": "awaiting_publication", "skipped": "budget"}
         started = datetime.now(timezone.utc)
-        remaining = max(1, int(deadline - time.monotonic()))
-        budget = {
-            **config,
-            "JOB_TIMEOUT": str(min(int(config.get("JOB_TIMEOUT", "240")), remaining)),
-        }
         try:
-            result = run_republish(image, name, prod, budget)
+            result = run_republish(image, name, prod, config)
         except containers.JobTimeout as error:
             close_interrupted(prod, name, started)
             result = {"source_id": name, "outcome": "failed", "error": str(error)}
@@ -319,7 +333,7 @@ def run_enabled(path, prod, config):
         return latest.stat().st_mtime if latest.exists() else 0
 
     def job(name):
-        if time.monotonic() >= deadline:
+        if not has_time(config, deadline):
             return {"source_id": name, "outcome": "deferred", "error": "Cycle budget reached"}
         try:
             current = catalog.read(path)
@@ -336,13 +350,8 @@ def run_enabled(path, prod, config):
                 skip = False  # unsure: run it
             if skip:
                 return {"source_id": name, "outcome": "not_due", "skipped": "idle"}
-            remaining = max(1, int(deadline - time.monotonic()))
-            budget = {
-                **config,
-                "JOB_TIMEOUT": str(min(int(config.get("JOB_TIMEOUT", "240")), remaining)),
-            }
             try:
-                result = run_one(image, name, entry["status"], prod, budget)
+                result = run_one(image, name, entry["status"], prod, config)
             except containers.JobTimeout:
                 close_interrupted(prod, name, now)
                 raise

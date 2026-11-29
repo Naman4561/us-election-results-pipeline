@@ -803,6 +803,24 @@ class DeploymentTests(unittest.TestCase):
         )
 
     @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
+    def test_a_job_that_would_outlast_the_cycle_is_not_started_to_be_killed(self):
+        self.value["sources"][KY].update(acquisition="manual")
+        self.save()
+        config = {**self.config, "CYCLE_SECONDS": "100", "JOB_TIMEOUT": "240"}
+        with (
+            patch.object(control, "live_results", return_value={KY: ("p2", "b" * 64)}),
+            patch.object(control, "run_one") as collected,
+            patch.object(control, "run_republish") as republish,
+        ):
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(control.run_enabled(self.path, self.prod, config), 0)
+        collected.assert_not_called()
+        republish.assert_not_called()
+        results = json.loads((self.root / "worker-latest.json").read_text())["results"]
+        outcomes = {r["outcome"] for r in results} - {"paused"}
+        self.assertEqual(outcomes, {"deferred", "awaiting_publication"})
+
+    @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
     def test_manual_and_disabled_sources_are_never_polled(self):
         self.value["sources"][KY].update(acquisition="manual")
         self.save()
