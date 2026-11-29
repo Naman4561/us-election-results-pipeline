@@ -41,7 +41,7 @@ def selected(source, county_key):
     contract = parser_of(source).validate_source(source)
     county = next((c for c in contract["counties"] if c["key"] == county_key), None)
     if not county:
-        raise ValueError(f"Select a configured {source.state} county")
+        raise ValueError(f"Select a configured {state_adapter(source.state).name} county")
     return contract, county
 
 

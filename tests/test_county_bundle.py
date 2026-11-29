@@ -35,11 +35,13 @@ class IntakeTests(unittest.TestCase):
         )
         source = SimpleNamespace(state="XX")
         with patch.object(
-            county_import, "state_adapter", lambda code: SimpleNamespace(parser=parser)
+            county_import,
+            "state_adapter",
+            lambda code: SimpleNamespace(parser=parser, name="Xenon"),
         ):
             contract, county = county_import.selected(source, "TWO")
             self.assertEqual(county, {"key": "TWO"})
-            with self.assertRaisesRegex(ValueError, "Select a configured XX county"):
+            with self.assertRaisesRegex(ValueError, "Select a configured Xenon county"):
                 county_import.selected(source, "THREE")
 
     def test_mississippis_hooks_are_what_the_intake_asks_for(self):
