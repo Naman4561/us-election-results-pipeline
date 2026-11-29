@@ -17,6 +17,7 @@ from pathlib import Path
 
 from election_pipeline.dashboard.server import STATIC, make_payload
 from election_pipeline.manual import import_file
+from election_pipeline.parsers import wi
 from election_pipeline.parsers.scope import verify_scope
 from election_pipeline.parsing import parse_source
 from election_pipeline.settings import load_config
@@ -79,7 +80,7 @@ class WisconsinTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         self.settings, sources = load_config(ROOT / "config")
-        self.source = sources["wi_2026_general"]
+        self.source = wi.legacy_source(sources["wi_2026_general"])
 
     def imported(self, raw):
         path = self.root / "inbox" / "results.zip"

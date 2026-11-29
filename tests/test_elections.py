@@ -29,7 +29,6 @@ MANUAL = {
     "ok_2026_general",
     "pa_2026_general",
     "tn_2026_general",
-    "wi_2026_general",
     "wy_2026_general",
 }
 

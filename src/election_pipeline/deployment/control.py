@@ -1216,20 +1216,43 @@ def mark_unofficial(path, name):
     return {"outcome": "marked_unofficial", "source_id": name}
 
 
-def import_county(path, county, report, review, prod, config):
+def import_county(path, county, report, review, prod, config, name=None):
+    """Take a county's saved report (``report``: a file, or {role: file} for a county that posts
+    several) into its state's bundle: Mississippi's unless ``name`` is another source."""
     from election_pipeline.county_import import selected
     from election_pipeline.states import STATES
 
-    name = STATES["MS"].source_id
+    name = name or STATES["MS"].source_id
     with catalog.locked(path):
         value = catalog.read(path)
         entry = value["sources"][name]
         if not entry["enabled"] or not entry["public"]:
-            raise ValueError("Mississippi must be enabled and public")
+            raise ValueError(f"{name} must be enabled and public")
         selected(catalog.configured()[name], county)
         return json.loads(
             containers.import_county(
                 value["release"]["image_id"], name, prod, config, county, report, review
+            )
+        )
+
+
+def convert_import(path, name, prod, config):
+    """Build a source's county bundle from the import zip it holds, offline in the release image.
+
+    The source must be paused, so the worker cannot collect while its first bundle is made, and
+    must be an HTTP source (``deploy set-acquisition`` first). Nothing is published: the next run
+    parses the bundle, which must give the results the zip did."""
+    with catalog.locked(path):
+        value = catalog.read(path)
+        entry = value["sources"][name]
+        if not entry["enabled"] or entry["acquisition"] != "http" or not entry.get("paused"):
+            raise ValueError("Convert a paused HTTP source (deploy set-acquisition, then pause)")
+        return json.loads(
+            containers.offline_command(
+                value["release"]["image_id"],
+                prod,
+                config,
+                ["convert-import", "--source", name],
             )
         )
 

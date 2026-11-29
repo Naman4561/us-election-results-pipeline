@@ -332,6 +332,44 @@ class UnitTests(unittest.TestCase):
         self.assertEqual(record["counties"]["ONE"]["status"], "current")
         self.assertEqual(len(accepted["ONE"][3]), 9_000_000)
 
+    def test_a_unit_read_once_is_kept_and_never_fetched_again(self):
+        once = {**ONE, "poll": "once"}
+        parser = Parser((once, TWO))
+        pages = {"one": b"ONE", "two/settings": b"SET", "two/summary": b"SUM"}
+        first = self.dir / "first.zip"
+        collect(Site(**pages), first, parser=parser)
+        _, record, accepted = self.read(first, parser)
+        # Accepted, and marked final: stale by status, like a certified recap, and said why.
+        self.assertEqual(
+            (record["counties"]["ONE"]["status"], record["counties"]["ONE"]["issue"]),
+            ("stale", county_bundle.POLLED_ONCE),
+        )
+        self.assertEqual(record["counties"]["TWO"]["status"], "current")
+        self.assertIn("ONE", accepted)
+        # The next cycle fetches the other unit only, and keeps the unit's report unchanged.
+        later = Site(**{**pages, "one": b"CHANGED"})
+        second = self.dir / "second.zip"
+        collect(later, second, previous=first, parser=parser)
+        self.assertNotIn("https://example.org/one", later.asked)
+        _, again, accepted = self.read(second, parser)
+        self.assertEqual(again["counties"]["ONE"], record["counties"]["ONE"])
+        self.assertEqual(accepted["ONE"][3], b"ONE")
+
+    def test_a_unit_read_once_that_fails_is_tried_again(self):
+        once = {**ONE, "poll": "once"}
+        parser = Parser((once, TWO))
+        site = Site(**{"one": b"bad", "two/settings": b"SET", "two/summary": b"SUM"})
+        first = self.dir / "first.zip"
+        collect(site, first, parser=parser)
+        _, record, _ = self.read(first, parser)
+        self.assertEqual(record["counties"]["ONE"]["status"], "unavailable")
+        better = Site(**{"one": b"ONE", "two/settings": b"SET", "two/summary": b"SUM"})
+        second = self.dir / "second.zip"
+        collect(better, second, previous=first, parser=parser)
+        self.assertIn("https://example.org/one", better.asked)
+        _, record, _ = self.read(second, parser)
+        self.assertEqual(record["counties"]["ONE"]["issue"], county_bundle.POLLED_ONCE)
+
 
 if __name__ == "__main__":
     unittest.main()

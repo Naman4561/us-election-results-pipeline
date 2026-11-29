@@ -25,6 +25,10 @@ from pathlib import Path
 from election_pipeline.storage import member_path
 
 REPORT_BYTES = 8_000_000
+# The issue of a polled unit that asks to be read once (``"poll": "once"`` in its contract: a
+# canvass is final): its first accepted report is kept and the collector never fetches it
+# again. It is stale by status, as a certified recap is, because nothing refreshes it.
+POLLED_ONCE = "PolledOnce"
 
 # The columns of county_feeds.csv, the unit status a county bundle's parse writes beside its results
 # (loaded into landing.unit_status).

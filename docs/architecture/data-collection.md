@@ -81,9 +81,8 @@ sequenceDiagram
 
 ## County bundles
 
-A state whose results come from many independent county reports (Mississippi today; Illinois,
-New Jersey and Wisconsin are assembled by hand until step 4.4) is collected as one **county
-bundle**: a zip of a manifest and one member per county, rebuilt on every poll by
+A state whose results come from many independent county reports (Mississippi, New Jersey and
+Wisconsin; Illinois is still assembled by hand) is collected as one **county bundle**: a zip of a manifest and one member per county, rebuilt on every poll by
 `collectors/county_files.py` and read back by `county_bundle.py`. The state's parser module
 supplies what only it knows: its county contract (`validate_source`: each unit's key, member,
 URL and format), `read_county`, `stamp`, `POLICY_SHA256` and the options an operator may set.
@@ -107,8 +106,20 @@ URL and format), `read_county`, `stamp`, `POLICY_SHA256` and the options an oper
   (rows keyed by state and unit, refreshed in place on the live publication when only the health
   changed). `ms.county_feeds` and `ms.county_feed_status` are Mississippi's rows from before
   migration 033, which copied them; nothing writes them now.
-- A county whose site refuses the collector can take a report by hand with a signed review
-  (`county_import.py`, for any state whose parser has `read_reviewed`).
+- A county whose site refuses the collector can take a report by hand (`county_import.py`, for any
+  state whose parser has `read_reviewed`): Mississippi's with a signed review of its counts, New
+  Jersey's and Wisconsin's with a **receipt** of where the file came from (the address, when and by
+  whom, and the report's own time), and for a Wisconsin scan no reader takes, also the signed
+  review. A county that posts several files is saved with a file for each (`--part ROLE=PATH`).
+- A unit may be read **once** (`"poll": "once"` in its contract): its first accepted report is kept
+  as final (status `stale`, issue `PolledOnce`) and the collector never fetches it again. Wisconsin
+  reads each county's canvass this way; a county's unofficial page is polled for as long as the
+  county may replace it. A failed first poll leaves the unit as it was, to be tried again.
+- A state collected by hand into one **import zip** (Wisconsin) moves to a bundle without losing a
+  county: `deploy convert-import` builds the bundle's first version offline from the zip the source
+  holds (the parser's `legacy_imports`), and the same parse of the zip and of the bundle must give
+  the same output files. The zip stays replayable: a stored archive is checked and read as the
+  definition it was collected under (`stored_source`), whatever the source says now.
 
 ## What is stored
 

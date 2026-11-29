@@ -55,7 +55,7 @@ this page explains them.
 | Virginia | Enhanced Voting | Senate, House 1–11 (12) | All 133 localities | Early, Election Day, mail, provisional, post-election |
 | Washington | Enhanced Voting | House 1–10 (10) | All 39 counties | Total only |
 | West Virginia | Clarity | Senate, House 1–2 (3) | All 55 counties | Total only |
-| Wisconsin | Each county's own results report, saved or transcribed by hand | Governor, House 1–8 (9) | Collected counties | Total only |
+| Wisconsin | Each county's own results report: 12 polled, 5 saved, 55 scans with a signed review (county bundle) | Governor, House 1–8 (9) | Collected counties | Total only |
 | Wyoming | Secretary of State certified results (State Canvassing Board) | Senate, Governor, House at-large (3) | All 23 counties | Total only |
 
 A state without a Senate or Governor race in 2026 has none listed. Seventeen states'

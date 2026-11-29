@@ -1,8 +1,8 @@
 {
  "file": "registry_2026.json",
- "sha256": "1a80c91d017552a5860971bed3f8ff716e08dc9964580d8cf5548b7798eedfe9",
- "bytes": 98129,
- "made": "written for the tests: every State and Source field of the 2026 general election, the collector's limits and how each source is acquired, dumped by election_pipeline.elections.describe; step 3.6 added the field specials (races held beside the regular ones), [] for every state; step 3.8 added the fields runoffs (Louisiana's two December 12 runoffs, which the dashboard server held) and uncontested (Florida's District 10), [] for every other state; step 4.4 made New Jersey a county bundle (county_files backend, 52 members, county unit status), keeping its id nj_2026_general",
+ "sha256": "bc338000d8af3dd7dea7a987dc89a4c8617e86b0f0852438f7018fe0a8f7c41d",
+ "bytes": 102415,
+ "made": "written for the tests: every State and Source field of the 2026 general election, the collector's limits and how each source is acquired, dumped by election_pipeline.elections.describe; step 3.6 added the field specials (races held beside the regular ones), [] for every state; step 3.8 added the fields runoffs (Louisiana's two December 12 runoffs, which the dashboard server held) and uncontested (Florida's District 10), [] for every other state; step 4.4 made New Jersey a county bundle (county_files backend, 52 members, county unit status), keeping its id nj_2026_general; step 4.4 did the same for Wisconsin (72 counties, wi_2026_general)",
  "from": "states.STATES and config/sources.toml at af2ee88 (before the election definition existed); acquisition from production's catalog on 2026-11-25 (17 manual sources, with their final flags and 21600 s freshness limits)",
  "purpose": "the golden record the definition in config/elections/2026-general must reproduce exactly (tests/test_elections.py)",
  "parse_outputs": {

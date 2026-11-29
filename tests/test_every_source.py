@@ -43,6 +43,7 @@ GOLDEN_OUTPUTS = json.loads(
 TIMED = {
     ("ms_2026_general_all", "county_feeds.csv"),
     ("nj_2026_general", "county_feeds.csv"),
+    ("wi_2026_general", "county_feeds.csv"),
 }
 # The same files with the county_fips column (step 3.5): pinned byte for byte, and, with that
 # column dropped again, the old hashes above: nothing but the new column changed.

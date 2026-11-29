@@ -204,6 +204,13 @@ zip, then its counties polled). To `http` the entry must be enabled and is left 
 release collects nothing until `deploy resume`; the last publication stays served. To `manual` it
 must be paused or disabled. It edits nothing else.
 
+A source whose counties were imported by hand as one zip (Wisconsin) is moved to its county
+bundle with `deploy convert-import --source` once it is paused and HTTP: the first bundle is
+built offline from the zip, with every county, and nothing is published until the next run
+parses it. `deploy import-county --source XX --county KEY --file F --review-json R` (or
+`--part ROLE=PATH` for each file of a county that posts several) takes a county's saved report
+into any county-bundle state; Mississippi's is the default source.
+
 `deploy pause --source` stops collecting a source while its last publication stays
 public, such as a site that is down for days; `deploy resume --source` starts it again.
 The worker records a paused source as `paused`, and the monitor shows a reminder in

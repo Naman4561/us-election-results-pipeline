@@ -103,7 +103,7 @@ class IntakeTests(unittest.TestCase):
             self.f.parse(self.f.source, self.latest())
 
     def test_only_a_unit_of_one_file_whose_feed_has_no_results_can_be_saved_by_hand(self):
-        with self.assertRaisesRegex(ValueError, "only a unit of one file"):
+        with self.assertRaisesRegex(ValueError, "give a file for each of"):
             self.take("atlantic")
         # Camden's feed has accepted results: a saved file does not replace them.
         with self.assertRaisesRegex(ValueError, "already has accepted results"):

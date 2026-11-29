@@ -291,6 +291,7 @@ def validate_source(source):
     return contract
 
 
+STATUS_OPTIONAL = True  # a publication from an old import zip has no unit status
 MANUAL_COMPLETE = True  # a county saved by hand is complete coverage, not a stale feed
 COUNTY_BASIS = "collected_county_reports"  # how the dashboard words the coverage of its counties
 

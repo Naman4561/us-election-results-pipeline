@@ -18,7 +18,7 @@ from threading import Lock
 
 from election_pipeline.collect import FetchFailure, FetchResponse, fetch_file
 from election_pipeline.collectors.clarity import version_base
-from election_pipeline.county_bundle import REPORT_BYTES, unit_files, unit_sha256
+from election_pipeline.county_bundle import POLLED_ONCE, REPORT_BYTES, unit_files, unit_sha256
 from election_pipeline.states import state_adapter
 from election_pipeline.storage import file_hash, utc_now
 
@@ -76,11 +76,12 @@ def fetch_bundle(
     old.update(imports or {})
     if not any(has_url(c) for c in contract["counties"]):
         raise FetchFailure("No county feeds configured", retryable=False)
-    # A county whose accepted record is final (a certified recap) is never polled again.
+    # A county whose accepted record is final (a certified recap, or a report read once) is never
+    # polled again.
     final = {
         key
         for key, cached in old.items()
-        if cached[1].get("issue") in getattr(parser, "FINAL_ISSUES", set())
+        if cached[1].get("issue") in {POLLED_ONCE, *getattr(parser, "FINAL_ISSUES", set())}
     }
     configured = [c for c in contract["counties"] if has_url(c) and c["key"] not in final]
     configured.sort(
@@ -399,6 +400,8 @@ def fetch_bundle(
                     "issue": issue,
                     "headers": prior.get("headers", {}) if cached else {},
                 }
+            if not issue and county.get("poll") == "once":
+                record.update(status="stale", issue=POLLED_ONCE)
             if issue and cached and prior.get("review"):
                 # A failed poll keeps the reviewed manual snapshot as it was imported.
                 record = {**prior, "last_attempt_at": finished, "poll_issue": issue}

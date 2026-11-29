@@ -183,6 +183,33 @@ class MonitorTests(unittest.TestCase):
         )
         self.assertEqual(set(self.assess(dashboard=payload("MN", MS=ms))), {"county/MS/HINDS"})
 
+    def test_a_canvass_read_once_and_a_county_saved_by_hand_are_never_due_in_wisconsin(self):
+        wi = "wi_2026_general"
+        _, configured = load_config(ROOT / "config")
+        self.sources[wi] = configured[wi]
+        self.catalog["sources"][wi] = {
+            "enabled": True,
+            "public": True,
+            "status": "unofficial",
+            "acquisition": "http",
+        }
+        self.healthy(wi)
+        self.catalog["sources"][NC].update(enabled=False, public=False)
+        old = (self.now - timedelta(days=3)).isoformat()
+        feeds = {
+            "DANE": dict(collection_status="stale", issue="manual_snapshot", last_success_at=old),
+            "PORTAGE": dict(collection_status="stale", issue="polled_once", last_success_at=old),
+            "DOOR": dict(collection_status="stale", issue="source_check_failed"),
+        }
+        state = dict(
+            availability="available",
+            races={"WI-GOV": {}},
+            publication={"id": "county"},
+            county_feeds=feeds,
+        )
+        # Only the county whose poll failed is a problem; Mississippi's manual snapshots are due.
+        self.assertEqual(set(self.assess(dashboard=payload("MN", WI=state))), {"county/WI/DOOR"})
+
     def test_enabling_a_source_adds_its_checks_and_private_ones_stay_off_the_dashboard(self):
         (self.root / "data/runs" / MS / "latest.json").unlink()
         (self.root / "data/state" / (MS + ".json")).unlink()

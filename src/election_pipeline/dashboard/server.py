@@ -291,10 +291,19 @@ def make_payload(
         # House seats nobody opposed: no votes were cast, so no race above, but listed.
         **({"uncontested": adapter.uncontested_races} if adapter.uncontested else {}),
     }
-    if collected and not certified_file(metadata):
+    # A collected-counties state with a status of its own for each county (Wisconsin's bundle)
+    # takes its coverage from that status below, not from its publication alone.
+    # A parser may say its unit status is optional: a publication made before the state was
+    # collected by county (its stored import zip) has none, and is shown from its results alone.
+    optional = getattr(adapter.parser, "STATUS_OPTIONAL", False)
+    if (
+        collected
+        and not certified_file(metadata)
+        and (not adapter.county_feed_status or (county_feeds is None and optional))
+    ):
         return with_collected_counties(payload, geography)
     if adapter.county_feed_status and metadata is not None and not certified_file(metadata):
-        if county_feeds is None and not demo:
+        if county_feeds is None and not demo and not optional:
             raise ValueError("County collection provenance is required for this state")
         if county_feeds is not None:
             return with_county_feeds(payload, geography, county_feeds)
@@ -369,6 +378,8 @@ def with_county_feeds(payload, geography, rows, now=None):
         row["acquisition"] = (
             "certified"
             if row.get("issue") == "certified"
+            else "final"
+            if row.get("issue") == "polled_once"
             else "manual"
             if row.get("issue") == "manual_snapshot"
             else "automatic"
@@ -431,6 +442,8 @@ def with_county_feeds(payload, geography, rows, now=None):
         for s in ("current", "stale", "unavailable", "not_collected")
     }
     certified = sum(r["acquisition"] == "certified" for r in records.values())
+    # A report read once (a county's canvass) is final too: nothing refreshes it.
+    final = sum(r["acquisition"] == "final" for r in records.values())
     # A county whose original the operator saved by hand is stale by design (nothing polls it);
     # a parser may say that is complete coverage (New Jersey), as a certified recap is.
     manual = sum(
@@ -449,7 +462,7 @@ def with_county_feeds(payload, geography, rows, now=None):
             # A certified recap is final, so it counts as complete coverage, not stale.
             "complete": len(accepted) == len(names)
             and counts["stale"]
-            == certified + (manual if getattr(parser, "MANUAL_COMPLETE", False) else 0),
+            == certified + final + (manual if getattr(parser, "MANUAL_COMPLETE", False) else 0),
             "basis": getattr(parser, "COUNTY_BASIS", "named_candidates_from_collected_counties"),
         },
     }
@@ -503,9 +516,12 @@ def demo_payload(geography, state="NC"):
                 )
     feeds = None
     if state_adapter(state).county_feed_status:
-        configured = {
-            c["key"] for c in state_adapter(state).parser.policy()["counties"] if c.get("url")
-        }
+        parser = state_adapter(state).parser
+        configured = (
+            {c["key"] for c in parser.policy()["counties"] if c.get("url")}
+            if hasattr(parser, "policy")
+            else {county_key(c["name"]) for c in parser.units()["counties"]}
+        )
         rows = [r for r in rows if county_key(r["county"]) in configured]
         now = "2026-11-03T18:00:00+00:00"  # Fixed synthetic checks keep demo ETags stable.
         feeds = [
@@ -753,6 +769,8 @@ class PublishedResults:
                 if self.state.county_feed_status
                 else None
             )
+            if not feeds and getattr(self.state.parser, "STATUS_OPTIONAL", False):
+                feeds = None
             if identity not in self.cache:
                 methods = self.state.methods[1:]
                 counties = (
@@ -784,7 +802,7 @@ class PublishedResults:
                 self.cache = {identity: payload}
             self.feed_cache = feeds
             payload = {**self.cache[identity], "publication": metadata}
-            if self.state.county_feed_status and not certified_file(metadata):
+            if self.state.county_feed_status and not certified_file(metadata) and feeds is not None:
                 payload = with_county_feeds(payload, self.geography, feeds)
             return payload
 

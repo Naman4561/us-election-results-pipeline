@@ -279,7 +279,9 @@ function statusFor(code, race, county = null) {
     status: stats.status === "tie" ? "tie" : stats.leader || "UNKNOWN",
     stats,
     staleCounty:
-      feed?.collection_status === "stale" && feed.acquisition !== "certified",
+      feed?.collection_status === "stale" &&
+      feed.acquisition !== "certified" &&
+      feed.acquisition !== "final",
   };
 }
 async function loadGeometry(code) {
@@ -786,11 +788,13 @@ function renderStatePanel() {
         "p",
         (feed.acquisition === "certified"
           ? "CERTIFIED · The county election commission's Official Recapitulation, filed with the Secretary of State. "
-          : feed.acquisition === "manual"
-            ? "MANUAL SNAPSHOT · A new reviewed import is required to update these counts. "
-            : feed.collection_status === "stale"
-              ? "STALE SOURCE · Last accepted counts retained. "
-              : "") +
+          : feed.acquisition === "final"
+            ? "FINAL · The county's canvass, read once; it is not checked again. "
+            : feed.acquisition === "manual"
+              ? "MANUAL SNAPSHOT · A new reviewed import is required to update these counts. "
+              : feed.collection_status === "stale"
+                ? "STALE SOURCE · Last accepted counts retained. "
+                : "") +
           (feed.acquisition === "certified" || feed.acquisition === "manual"
             ? "Imported report observed: "
             : "Last successful check: ") +
