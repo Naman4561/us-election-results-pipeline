@@ -24,10 +24,11 @@ import html
 import io
 import json
 import re
+import sys
 import zipfile
 from datetime import datetime, timedelta, timezone
 
-from election_pipeline import parse_report
+from election_pipeline import county_bundle, elections, parse_report
 from election_pipeline.parsers import clarity
 from election_pipeline.parsers.local import ballot, pdf
 from election_pipeline.parsers.readers import count, formatted_count, row
@@ -218,57 +219,153 @@ def salem_county(raw, titles):
     return found, when
 
 
+def read_files(key, entry, get, settings):
+    """One county's {race: lines} and its report time (None where its report prints none), read
+    from its files by role: ``get("settings")`` and ``get("summary")`` for a Clarity county, else
+    ``get("report")``. Both the old import zips and the county bundles read through this."""
+    titles = {" ".join(t.split()): race for t, race in entry["contests"].items()}
+    kind, when = entry["format"], None
+    if kind == "clarity":
+        found, when = clarity.site_summary(
+            get("settings"),
+            get("summary"),
+            label=key,
+            parents={"nj"},
+            zones=("EST", "EDT"),
+            titles=titles,
+            settings=settings,
+        )
+        by_race = {race: lines for race, (lines, _) in found.items()}
+    elif kind == "ess":
+        by_race = ess_county(get("report"), key, titles)
+    elif kind == "bergen":
+        by_race, when = bergen_county(get("report"), titles)
+    elif kind == "salem":
+        by_race, when = salem_county(get("report"), titles)
+    else:
+        raise ValueError(f"{key}: unknown New Jersey results format {kind!r}")
+    if set(by_race) != set(titles.values()):
+        raise ValueError(f"{key}: a selected contest is missing")
+    return by_race, when
+
+
+# The county bundle's interface (collectors.county_files and county_bundle ask the state's
+# parser for these).
+BUNDLE = "county-status.json"
+OPTIONS = set()
+COUNTY_CERTIFIED = "CertifiedRecap"  # New Jersey takes none; the bundle module asks every parser
+CERTIFIED_BYTES = MAX_BYTES  # the largest member a bundle may hold
+FINAL_ISSUES = set()
+stamp = county_bundle.stamp
+
+
+def policy_bytes():
+    return elections.table("nj-units.json").replace(b"\r\n", b"\n")
+
+
+def __getattr__(name):
+    """``POLICY_SHA256``: the fingerprint of the county contract, which a bundle records."""
+    if name == "POLICY_SHA256":
+        return hashlib.sha256(policy_bytes()).hexdigest()
+    raise AttributeError(name)
+
+
+def validate_source(source):
+    """The county contract, if ``source`` is the New Jersey county bundle it describes."""
+    contract = units()
+    members = {BUNDLE}
+    for unit in contract["counties"]:
+        members.update(f["member"] for f in unit.get("files") or [unit])
+    if (
+        source.state != "NJ"
+        or source.election_date != contract["election_date"]
+        or source.dataset != "election_results"
+        or source.format != "bundle"
+        or source.primary_filename != BUNDLE
+        or set(source.expected_members) != members
+    ):
+        raise ValueError("Source differs from the reviewed New Jersey county contract")
+    return contract
+
+
+def read_county(raw, county, contract=None):
+    """A county unit's accepted files ({role: bytes}, or the report's bytes for a unit of one
+    file) as {"by_race": {race: lines}, "report_generated_at": ISO time or None}."""
+    from election_pipeline.settings import CollectorSettings
+
+    entry = ballot.table("nj-contests.json")["counties"][county["key"]]
+    files = raw if isinstance(raw, dict) else {"report": raw}
+    by_race, when = read_files(county["key"], entry, files.__getitem__, CollectorSettings())
+    return {"by_race": by_race, "report_generated_at": when.isoformat() if when else None}
+
+
+def read_snapshot(raw, county, contract, record):
+    return read_county(raw, county, contract)
+
+
+def previous_counties(archive_path, source):
+    return county_bundle.previous_counties(sys.modules[__name__], archive_path, source)
+
+
+def read_bundle(archive_path, source):
+    return county_bundle.read_bundle(sys.modules[__name__], archive_path, source)
+
+
 def parse(archive_path, source, settings, output, stats, reference=None):
     from election_pipeline.states import state_adapter
 
     if source.election_date != "2026-11-03" or source.state != "NJ":
         raise ValueError("Unsupported New Jersey source/election")
-    with zipfile.ZipFile(archive_path) as archive:
-        raw = archive.read(source.primary_filename)
     reviewed = ballot.table("nj-contests.json")
     rules = ballot.Rules(reviewed["names"])
     races = {race: ballot.Race(race, e, rules) for race, e in reviewed["races"].items()}
     if set(races) != set(state_adapter("NJ").races):
         raise ValueError("New Jersey's reviewed table does not cover its races")
     counties = reviewed["counties"]
-    with zipfile.ZipFile(io.BytesIO(raw)) as bundle:
-        entries = bundle.infolist()
-        if len(entries) > 60 or any(e.file_size > MAX_BYTES or e.flag_bits & 1 for e in entries):
-            raise ValueError("New Jersey import has too many, too large or encrypted files")
-        listing = json.loads(bundle.read("sources.json"))
-        for name, entry in listing.items():
-            if hashlib.sha256(bundle.read(name)).hexdigest() != entry["sha256"]:
-                raise ValueError(f"New Jersey {name} differs from its listed SHA-256")
-        if set(listing) != {e.filename for e in entries} - {"sources.json"}:
-            raise ValueError("New Jersey import's listing does not match its files")
-        results, times = {}, []
-        for county, entry in sorted(counties.items()):
-            titles = {" ".join(t.split()): race for t, race in entry["contests"].items()}
-            kind = entry["format"]
-            if kind == "clarity":
-                found, when = clarity.site_summary(
-                    bundle.read(f"clarity/{county}.settings.json"),
-                    bundle.read(f"clarity/{county}.summary.json"),
-                    label=county,
-                    parents={"nj"},
-                    zones=("EST", "EDT"),
-                    titles=titles,
-                    settings=settings,
+    results, times = {}, []
+    if source.primary_filename == BUNDLE:
+        # A county bundle: every county's accepted files, read as they were collected.
+        _, _, accepted = read_bundle(archive_path, source)
+        if set(accepted) != set(counties):
+            missing = ", ".join(sorted(set(counties) - set(accepted)))
+            raise ValueError(f"No accepted results for: {missing}")
+        for county, (_, _, parsed, _) in sorted(accepted.items()):
+            results[county] = parsed["by_race"]
+            if parsed["report_generated_at"]:
+                times.append(datetime.fromisoformat(parsed["report_generated_at"]))
+    else:
+        # An import zip assembled by hand (scripts/nj_bundle.py), kept as it was imported.
+        with zipfile.ZipFile(archive_path) as archive:
+            raw = archive.read(source.primary_filename)
+        # The old zip names a Clarity county's files clarity/<county>.settings.json and
+        # .summary.json; every other unit's member is the unit table's.
+        members = {
+            unit["key"]: (
+                {r: f"clarity/{unit['key']}.{r}.json" for r in ("settings", "summary")}
+                if "files" in unit
+                else {"report": unit["member"]}
+            )
+            for unit in units()["counties"]
+        }
+        with zipfile.ZipFile(io.BytesIO(raw)) as bundle:
+            entries = bundle.infolist()
+            if len(entries) > 60 or any(
+                e.file_size > MAX_BYTES or e.flag_bits & 1 for e in entries
+            ):
+                raise ValueError("New Jersey import has too many, too large or encrypted files")
+            listing = json.loads(bundle.read("sources.json"))
+            for name, entry in listing.items():
+                if hashlib.sha256(bundle.read(name)).hexdigest() != entry["sha256"]:
+                    raise ValueError(f"New Jersey {name} differs from its listed SHA-256")
+            if set(listing) != {e.filename for e in entries} - {"sources.json"}:
+                raise ValueError("New Jersey import's listing does not match its files")
+            for county, entry in sorted(counties.items()):
+                names = members[county]
+                results[county], when = read_files(
+                    county, entry, lambda role, names=names: bundle.read(names[role]), settings
                 )
-                results[county] = {race: lines for race, (lines, _) in found.items()}
-                times.append(when)
-            elif kind == "ess":
-                results[county] = ess_county(bundle.read(f"{county}.pdf"), county, titles)
-            elif kind == "bergen":
-                results[county], when = bergen_county(bundle.read("bergen.pdf"), titles)
-                times.append(when)
-            elif kind == "salem":
-                results[county], when = salem_county(bundle.read("salem.html"), titles)
-                times.append(when)
-            else:
-                raise ValueError(f"{county}: unknown New Jersey results format {kind!r}")
-            if set(results[county]) != set(titles.values()):
-                raise ValueError(f"{county}: a selected contest is missing")
+                if when:
+                    times.append(when)
     rows, statewide, places = [], {}, {}
     for county, by_race in sorted(results.items()):
         name = counties[county]["name"]

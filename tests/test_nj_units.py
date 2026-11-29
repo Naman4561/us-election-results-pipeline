@@ -31,9 +31,10 @@ class UnitTests(unittest.TestCase):
             self.assertTrue(
                 version_base(roles["pointer"]["url"], b"123456").endswith("/123456/"), unit["key"]
             )
-            # What the parser reads: the same member names the manual imports used.
-            self.assertEqual(roles["settings"]["member"], f"clarity/{unit['key']}.settings.json")
-            self.assertEqual(roles["summary"]["member"], f"clarity/{unit['key']}.summary.json")
+            # Bundle members are flat lowercase names (a source's member rule).
+            self.assertEqual(roles["pointer"]["member"], f"{unit['key']}.version")
+            self.assertEqual(roles["settings"]["member"], f"{unit['key']}.settings.json")
+            self.assertEqual(roles["summary"]["member"], f"{unit['key']}.summary.json")
 
     def test_the_other_counties_are_fixed_addresses_or_saved_by_hand(self):
         fixed = {k for k, u in self.units.items() if "url" in u}
