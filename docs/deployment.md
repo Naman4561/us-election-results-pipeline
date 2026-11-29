@@ -198,6 +198,12 @@ Only the active and previous dashboards are kept running. `start-dashboard` remo
 older candidates before starting its own, so at most three run while one is checked,
 and `activate` removes every dashboard but the new active one and the one it replaced.
 
+`deploy set-acquisition --source` moves a source's catalog entry to the mode the election
+definition declares, for a release that changes how a source is acquired (New Jersey: a hand-imported
+zip, then its counties polled). To `http` the entry must be enabled and is left **paused**, so the
+release collects nothing until `deploy resume`; the last publication stays served. To `manual` it
+must be paused or disabled. It edits nothing else.
+
 `deploy pause --source` stops collecting a source while its last publication stays
 public, such as a site that is down for days; `deploy resume --source` starts it again.
 The worker records a paused source as `paused`, and the monitor shows a reminder in

@@ -52,6 +52,7 @@ def main():
         "resume",
         "final",
         "mark-unofficial",
+        "set-acquisition",
     ):
         sub.add_parser(name).add_argument("--source", required=True)
     certify = sub.add_parser("certify", help="Publish a source's certified results")
@@ -166,6 +167,8 @@ def main():
             result = control.pause(path, args.source, action == "pause")
         elif action == "final":
             result = control.mark_final(path, args.source)
+        elif action == "set-acquisition":
+            result = control.set_acquisition(path, args.source)
         elif action == "mark-unofficial":
             result = control.mark_unofficial(path, args.source)
         elif action == "certify":

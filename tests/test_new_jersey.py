@@ -17,6 +17,7 @@ from pathlib import Path
 
 from election_pipeline.dashboard.server import STATIC
 from election_pipeline.manual import import_file
+from election_pipeline.parsers import nj
 from election_pipeline.parsers.local import ballot
 from election_pipeline.parsing import parse_source
 from election_pipeline.settings import load_config
@@ -69,7 +70,7 @@ class NewJerseyTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         self.settings, sources = load_config(ROOT / "config")
-        self.source = sources["nj_2026_general"]
+        self.source = nj.legacy_source(sources["nj_2026_general"])
 
     def imported(self, raw):
         path = self.root / "inbox" / "results.zip"

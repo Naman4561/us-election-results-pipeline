@@ -45,24 +45,8 @@ class BundleTests(unittest.TestCase):
         with zipfile.ZipFile(FIXTURE) as archive:
             self.members = {n: archive.read(n) for n in archive.namelist()}
         self.units = nj.units()["counties"]
-        members = {nj.BUNDLE}
-        urls = {}
-        for unit in self.units:
-            for f in unit.get("files") or [unit]:
-                members.add(f["member"])
-                if f.get("url"):
-                    urls[f["member"]] = f["url"]
-        self.source = replace(
-            sources["nj_2026_general"],
-            source_id="nj_2026_general_all",
-            primary_filename=nj.BUNDLE,
-            expected_members=tuple(sorted(members)),
-            files=tuple(sorted(urls.items())),
-            supplemental_members=tuple(sorted(members - set(urls) - {nj.BUNDLE})),
-            # A bundle of 52 members: a source's own limit, as Mississippi's is.
-            collector_overrides=(("max_zip_members", 100),),
-        )
-        self.legacy_source = sources["nj_2026_general"]
+        self.source = sources["nj_2026_general"]
+        self.legacy_source = nj.legacy_source(self.source)
 
     def site(self):
         """Every address the unit table names, serving the fixture's file for it."""
@@ -114,7 +98,7 @@ class BundleTests(unittest.TestCase):
             )
 
     def parse(self, source, archive):
-        output = self.dir / ("out-" + source.source_id + "-" + archive.stem)
+        output = self.dir / f"out-{len(list(self.dir.glob('out-*')))}-{archive.stem}"
         output.mkdir()
         stats = {}
         nj.parse(archive, source, self.settings, output, stats)
@@ -145,6 +129,14 @@ class BundleTests(unittest.TestCase):
         self.assertEqual(new_stats["county_feed_rows"], 21)
         self.assertEqual(new_stats["source_generated_at"], old_stats["source_generated_at"])
         self.assertEqual(new_stats["source_update_text"], old_stats["source_update_text"])
+
+    def test_the_definition_still_reproduces_an_import_zip_an_earlier_release_stored(self):
+        # The nightly reproduction parses each live publication's stored archive with the current
+        # code and definition: New Jersey's stored archive is the old zip until it is polled.
+        old, _ = self.parse(self.legacy_source, self.legacy_archive())
+        same, _ = self.parse(self.source, self.legacy_archive())
+        self.assertEqual(same, old)
+        self.assertNotIn("county_feeds.csv", same)
 
     def test_every_county_unit_was_fetched_from_its_address_and_version(self):
         site = self.site()

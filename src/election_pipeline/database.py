@@ -121,10 +121,10 @@ def load_plan(source, report):
                 UNIT_TYPES,
                 "reporting_unit_rows",
             )
-        # A parser names its auxiliary files by source (auxiliary), or for all (AUXILIARY): New
-        # Jersey's county bundle has a status file and its old import zips do not.
+        # A parser names its auxiliary files by what a parse wrote (auxiliary), or for all
+        # (AUXILIARY): New Jersey's county bundle has a status file and its old import zips do not.
         auxiliary = getattr(adapter.parser, "auxiliary", None)
-        files.update(auxiliary(source) if auxiliary else getattr(adapter.parser, "AUXILIARY", {}))
+        files.update(auxiliary(report) if auxiliary else getattr(adapter.parser, "AUXILIARY", {}))
     plan = []
     for name, (relation, types, count_key) in files.items():
         expected = report.get(count_key)

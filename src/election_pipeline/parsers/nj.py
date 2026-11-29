@@ -19,6 +19,7 @@ their votes, and Salem's precincts add up to its countywide table. Statewide tot
 the 21 counties' sums. The newest county update time is the report time.
 """
 
+import dataclasses
 import hashlib
 import html
 import io
@@ -290,6 +291,7 @@ def validate_source(source):
     return contract
 
 
+MANUAL_COMPLETE = True  # a county saved by hand is complete coverage, not a stale feed
 COUNTY_BASIS = "collected_county_reports"  # how the dashboard words the coverage of its counties
 
 
@@ -298,9 +300,36 @@ def source_notes():
     return {}
 
 
-def auxiliary(source):
+def legacy_source(source):
+    """The definition New Jersey had before its counties were polled (one import zip
+    from scripts/nj_bundle.py): the same state, read by this parser's legacy path."""
+    return dataclasses.replace(
+        source,
+        primary_filename="results.zip",
+        expected_members=("results.zip",),
+        supplemental_members=(),
+        files=(),
+        collector_overrides=(),
+    )
+
+
+LEGACY = "results.zip"  # the member of an import zip: the zip scripts/nj_bundle.py assembled
+
+
+def is_bundle(archive_path):
+    """Whether a stored archive is a county bundle (it has the county status), not an import zip."""
+    with zipfile.ZipFile(archive_path) as archive:
+        return BUNDLE in archive.namelist()
+
+
+def stored_source(archive_path, source):
+    """The definition a stored archive is checked against: the bundle's, or an import zip's."""
+    return source if is_bundle(archive_path) else legacy_source(source)
+
+
+def auxiliary(report):
     """The unit status file a county bundle's parse writes; an old import zip's has none."""
-    return county_bundle.STATUS_AUXILIARY if source.primary_filename == BUNDLE else {}
+    return county_bundle.STATUS_AUXILIARY if "county_feed_rows" in report else {}
 
 
 def unit_status(source, contract, manifest, accepted):
@@ -446,7 +475,10 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         raise ValueError("New Jersey's reviewed table does not cover its races")
     counties = reviewed["counties"]
     results, times = {}, []
-    if source.primary_filename == BUNDLE:
+    # The archive says what it is: a county bundle, or the import zip an earlier release stored
+    # (the nightly reproduction parses those with the current code, whatever the source says).
+    polled = is_bundle(archive_path)
+    if polled:
         # A county bundle: every county's accepted files, read as they were collected.
         contract, manifest, accepted = read_bundle(archive_path, source)
         if set(accepted) != set(counties):
@@ -459,7 +491,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
     else:
         # An import zip assembled by hand (scripts/nj_bundle.py), kept as it was imported.
         with zipfile.ZipFile(archive_path) as archive:
-            raw = archive.read(source.primary_filename)
+            raw = archive.read(LEGACY)
         # The old zip names a Clarity county's files clarity/<county>.settings.json and
         # .summary.json; every other unit's member is the unit table's.
         members = {
@@ -518,7 +550,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         **parse_report.fields(parse_report.NOT_STATED),
         contest_total_reconciliation="passed",
     )
-    if source.primary_filename == BUNDLE:
+    if polled:
         status = unit_status(source, contract, manifest, accepted)
         county_bundle.write_status(output, status)
         stats.update(

@@ -1,5 +1,7 @@
 """A county's original saved by hand goes into New Jersey's bundle through the generic intake."""
 
+import csv
+import hashlib
 import json
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -9,6 +11,7 @@ from loading import copies
 from test_nj_bundle import BundleTests, results_only
 
 from election_pipeline.county_import import import_county, write_template
+from election_pipeline.dashboard.server import STATIC, make_payload
 from election_pipeline.parsers import nj
 from election_pipeline.parsing import parse_source
 from election_pipeline.storage import ArchiveStore
@@ -136,6 +139,62 @@ class IntakeTests(unittest.TestCase):
         self.assertEqual(by_status, {"current": 18, "stale": 3})
         # The old import zip of the same source has no such file and no such plan.
         self.assertNotIn(("landing", "unit_status"), copies_for_old(self))
+
+    def test_a_county_saved_by_hand_is_complete_coverage_on_the_dashboard(self):
+        for key in HAND_SAVED:
+            self.take(key)
+        report = parse_source(
+            self.f.source, self.f.settings, self.root, sha256=self.store.read_state()["sha256"]
+        )
+
+        def table(name):
+            with (Path(report["output_dir"]) / name).open(encoding="utf-8", newline="") as handle:
+                rows = list(csv.DictReader(handle))
+            for row in rows:
+                if "total_votes" in row:
+                    row["total_votes"] = int(row["total_votes"]) if row["total_votes"] else None
+            return rows
+
+        feeds = table("county_feeds.csv")
+        for row in feeds:
+            row.update({k: v or None for k, v in row.items()})
+            for name in ("precincts_reporting", "precincts_total", "write_in_votes"):
+                row[name] = int(row[name]) if row[name] is not None else None
+        geography = json.loads((STATIC / "nj-map.json").read_text(encoding="utf-8"))
+        payload = make_payload(
+            geography,
+            {"status": "unofficial"},
+            table("county_results.csv"),
+            table("contest_results.csv"),
+            state="NJ",
+            county_feeds=feeds,
+        )
+        collection = payload["county_collection"]
+        self.assertEqual((collection["with_results"], collection["stale"]), (21, 3))
+        self.assertTrue(collection["complete"], collection)
+        self.assertEqual(
+            {k for k, v in payload["county_feeds"].items() if v["acquisition"] == "manual"},
+            {"BERGEN", "HUNTERDON", "WARREN"},
+        )
+        # A district lists the counties of its roster that have no count yet.
+        self.assertTrue(
+            all("missing_counties" in r for k, r in payload["races"].items() if k != "NJ-SEN")
+        )
+
+    def test_the_stored_import_zip_still_parses_and_loads_under_the_polled_definition(self):
+        # What the nightly reproduction does with New Jersey's live publication until it is
+        # polled: its stored archive is the old import zip, the source is the bundle's.
+        legacy = self.f.legacy_archive()
+        digest = hashlib.sha256(legacy.read_bytes()).hexdigest()
+        target = self.store.archive_path(digest)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(legacy.read_bytes())
+        report = parse_source(self.f.source, self.f.settings, self.root, sha256=digest)
+        self.assertEqual(report["outcome"], "parsed", report)
+        self.assertNotIn("county_feeds.csv", report["output_sha256"])
+        loaded = copies(self.f.source, self.f.settings, self.store, report["output_dir"], 7)
+        self.assertEqual(len(loaded[("landing", "results")]), report["output_rows"])
+        self.assertEqual(loaded.get(("landing", "unit_status"), []), [])
 
 
 def copies_for_old(case):

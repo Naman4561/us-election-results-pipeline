@@ -1,19 +1,130 @@
 code = "NJ"
 methods = ["total_votes"]
+collection_backend = "county_files"
+county_feed_status = true
 
 [races]
 house = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 
 [acquisition]
-mode = "manual"
-final = false
-max_age_seconds = 21600
+mode = "http"
 
 [source]
 id = "nj_2026_general"
 page = "https://nj.gov/state/elections/election-information-results.shtml"
 url = "https://nj.gov/state/elections/election-information-results.shtml"
 format = "bundle"
-primary_filename = "results.zip"
-expected_members = ["results.zip"]
+primary_filename = "county-status.json"
+expected_members = [
+  "atlantic.settings.json",
+  "atlantic.summary.json",
+  "atlantic.version",
+  "bergen.pdf",
+  "burlington.settings.json",
+  "burlington.summary.json",
+  "burlington.version",
+  "camden.pdf",
+  "cape_may.settings.json",
+  "cape_may.summary.json",
+  "cape_may.version",
+  "county-status.json",
+  "cumberland.settings.json",
+  "cumberland.summary.json",
+  "cumberland.version",
+  "essex.settings.json",
+  "essex.summary.json",
+  "essex.version",
+  "gloucester.settings.json",
+  "gloucester.summary.json",
+  "gloucester.version",
+  "hudson.settings.json",
+  "hudson.summary.json",
+  "hudson.version",
+  "hunterdon.pdf",
+  "mercer.settings.json",
+  "mercer.summary.json",
+  "mercer.version",
+  "middlesex.settings.json",
+  "middlesex.summary.json",
+  "middlesex.version",
+  "monmouth.settings.json",
+  "monmouth.summary.json",
+  "monmouth.version",
+  "morris.settings.json",
+  "morris.summary.json",
+  "morris.version",
+  "ocean.settings.json",
+  "ocean.summary.json",
+  "ocean.version",
+  "passaic.settings.json",
+  "passaic.summary.json",
+  "passaic.version",
+  "salem.html",
+  "somerset.settings.json",
+  "somerset.summary.json",
+  "somerset.version",
+  "sussex.pdf",
+  "union.settings.json",
+  "union.summary.json",
+  "union.version",
+  "warren.pdf",
+]
+supplemental_members = [
+  "atlantic.settings.json",
+  "atlantic.summary.json",
+  "atlantic.version",
+  "bergen.pdf",
+  "burlington.settings.json",
+  "burlington.summary.json",
+  "burlington.version",
+  "cape_may.settings.json",
+  "cape_may.summary.json",
+  "cape_may.version",
+  "cumberland.settings.json",
+  "cumberland.summary.json",
+  "cumberland.version",
+  "essex.settings.json",
+  "essex.summary.json",
+  "essex.version",
+  "gloucester.settings.json",
+  "gloucester.summary.json",
+  "gloucester.version",
+  "hudson.settings.json",
+  "hudson.summary.json",
+  "hudson.version",
+  "hunterdon.pdf",
+  "mercer.settings.json",
+  "mercer.summary.json",
+  "mercer.version",
+  "middlesex.settings.json",
+  "middlesex.summary.json",
+  "middlesex.version",
+  "monmouth.settings.json",
+  "monmouth.summary.json",
+  "monmouth.version",
+  "morris.settings.json",
+  "morris.summary.json",
+  "morris.version",
+  "ocean.settings.json",
+  "ocean.summary.json",
+  "ocean.version",
+  "passaic.settings.json",
+  "passaic.summary.json",
+  "passaic.version",
+  "somerset.settings.json",
+  "somerset.summary.json",
+  "somerset.version",
+  "union.settings.json",
+  "union.summary.json",
+  "union.version",
+  "warren.pdf",
+]
 min_interval_seconds = 600
+
+[source.files]
+"camden.pdf" = "https://www.camdencounty.com/wp-content/elections/general2026/2026_General_Election_Canvasser.pdf"
+"salem.html" = "https://www.livevoterturnout.com/ENR/salemnjenr/13/en/Index_13.html"
+"sussex.pdf" = "https://www.sussexcountyclerk.org/DocumentCenter/View/4874/2026-NOV-3-GE---OFFICIAL-results---countywide-SUPP"
+
+[source.collector_overrides]
+max_zip_members = 100

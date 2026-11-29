@@ -23,7 +23,6 @@ MANUAL = {
     "mi_2026_general",
     "mo_2026_general",
     "nh_2026_general",
-    "nj_2026_general",
     "nv_2026_general",
     "ny_2026_general",
     "oh_2026_general",

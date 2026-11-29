@@ -21,6 +21,7 @@ from fastapi.testclient import TestClient
 from election_pipeline import publication, recovery
 from election_pipeline.dashboard.server import create_app
 from election_pipeline.deployment import catalog, containers, control, dashboard
+from election_pipeline.elections import Acquisition
 from election_pipeline.settings import load_config
 from election_pipeline.workflow import NO_SNAPSHOT
 
@@ -454,6 +455,57 @@ class DeploymentTests(unittest.TestCase):
         )
         entry = catalog.read(self.path)["sources"][NC]
         self.assertEqual((entry["status"], entry["paused"]), ("official", True))
+
+    @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
+    def test_set_acquisition_moves_a_catalog_entry_to_what_the_definition_declares(self):
+        nj = "nj_2026_general"
+        self.value["sources"][nj] = {
+            "acquisition": "manual",
+            "enabled": True,
+            "public": True,
+            "status": "unofficial",
+            "manual_max_age_seconds": 21600,
+            "manual_final": False,
+        }
+        self.save()
+        # The definition says http: the entry follows, paused, without a manual source's keys.
+        result = control.set_acquisition(self.path, nj)
+        self.assertEqual((result["acquisition"], result["paused"]), ("http", True))
+        self.assertEqual(
+            catalog.read(self.path)["sources"][nj],
+            {
+                "acquisition": "http",
+                "enabled": True,
+                "public": True,
+                "status": "unofficial",
+                "paused": True,
+            },
+        )
+        with self.assertRaisesRegex(ValueError, "already http"):
+            control.set_acquisition(self.path, nj)
+        with self.assertRaisesRegex(ValueError, "already http"):
+            control.set_acquisition(self.path, NC)
+        with self.assertRaisesRegex(ValueError, "not in the election definition"):
+            control.set_acquisition(self.path, "zz_2026_general")
+        # Back to manual, as a release that declares it so would: only while paused.
+        manual = Acquisition(mode="manual", final=False, max_age_seconds=21600)
+        with patch.object(catalog, "acquisition", return_value={nj: manual}):
+            control.pause(self.path, nj, False)
+            with self.assertRaisesRegex(ValueError, "Pause the source"):
+                control.set_acquisition(self.path, nj)
+            control.pause(self.path, nj, True)
+            control.set_acquisition(self.path, nj)
+        self.assertEqual(
+            catalog.read(self.path)["sources"][nj],
+            {
+                "acquisition": "manual",
+                "enabled": True,
+                "public": True,
+                "status": "unofficial",
+                "manual_max_age_seconds": 21600,
+                "manual_final": False,
+            },
+        )
 
     @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
     def test_register_adds_a_new_state_disabled_private_and_once(self):

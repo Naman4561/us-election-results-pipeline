@@ -393,7 +393,13 @@ def with_county_feeds(payload, geography, rows, now=None):
     adapter = state_adapter(payload["state"])
     for identity, contest in payload["races"].items():
         counties = set(contest["counties"])
-        if identity in adapter.base_races:
+        # The race every collected county reports: the state's base races, or for a state whose
+        # districts come from the same county reports, its first (the Senate race).
+        if identity in (
+            adapter.base_races
+            if hasattr(adapter.parser, "house_policy")
+            else list(adapter.base_races)[:1]
+        ):
             if counties != accepted:
                 raise ValueError("County result/provenance coverage disagrees")
             continue
@@ -425,6 +431,11 @@ def with_county_feeds(payload, geography, rows, now=None):
         for s in ("current", "stale", "unavailable", "not_collected")
     }
     certified = sum(r["acquisition"] == "certified" for r in records.values())
+    # A county whose original the operator saved by hand is stale by design (nothing polls it);
+    # a parser may say that is complete coverage (New Jersey), as a certified recap is.
+    manual = sum(
+        r["acquisition"] == "manual" and r["collection_status"] == "stale" for r in records.values()
+    )
     return {
         **payload,
         "county_feeds": records,
@@ -436,7 +447,9 @@ def with_county_feeds(payload, geography, rows, now=None):
             "certified": certified,
             **counts,
             # A certified recap is final, so it counts as complete coverage, not stale.
-            "complete": len(accepted) == len(names) and counts["stale"] == certified,
+            "complete": len(accepted) == len(names)
+            and counts["stale"]
+            == certified + (manual if getattr(parser, "MANUAL_COMPLETE", False) else 0),
             "basis": getattr(parser, "COUNTY_BASIS", "named_candidates_from_collected_counties"),
         },
     }

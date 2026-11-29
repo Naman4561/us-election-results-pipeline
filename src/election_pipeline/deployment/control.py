@@ -1128,6 +1128,62 @@ def pause(path, name, paused):
     return {"outcome": "paused" if paused else "resumed", "source_id": name}
 
 
+MANUAL_KEYS = (
+    "manual_max_age_seconds",
+    "manual_final",
+    "manual_final_counties",
+    "manual_candidate",
+)
+
+
+def set_acquisition(path, name):
+    """Move a source's catalog entry to the acquisition mode the election definition declares.
+
+    A release can change how a source is acquired (New Jersey: a hand-imported zip, then its
+    counties polled). The catalog holds what a deployment does and nothing else edits that
+    field, so this does, and only to what the definition says:
+
+    * to ``http``: the entry must be enabled, and it is left **paused**, so the release collects
+      nothing until ``deploy resume``; its last publication stays served, and the keys that
+      belong to manual sources are dropped;
+    * to ``manual``: the entry must be paused or disabled; it gets the definition's freshness
+      limit and final flag, and loses its pause.
+    """
+    declared = catalog.acquisition().get(name)
+    if declared is None:
+        raise ValueError(f"{name} is not in the election definition")
+
+    def change(value):
+        entry = value["sources"][name]
+        if entry["acquisition"] == declared.mode:
+            raise ValueError(f"{name} is already {declared.mode} in the catalog")
+        if declared.mode == "http":
+            if not entry["enabled"]:
+                raise ValueError("A disabled source is configured when it is registered")
+            for key in MANUAL_KEYS:
+                entry.pop(key, None)
+            entry.update(acquisition="http", paused=True)
+        else:
+            if entry["enabled"] and not entry.get("paused"):
+                raise ValueError("Pause the source before it goes back to manual import")
+            entry.pop("paused", None)
+            entry.pop("final", None)
+            entry.update(
+                acquisition="manual",
+                manual_max_age_seconds=declared.max_age_seconds or 21600,
+                manual_final=declared.final is True,
+            )
+
+    catalog.update(path, change)
+    entry = catalog.read(path)["sources"][name]
+    return {
+        "outcome": "acquisition_set",
+        "source_id": name,
+        "acquisition": entry["acquisition"],
+        "paused": entry.get("paused", False),
+    }
+
+
 def mark_final(path, name):
     """Record that a paused collected source's results are final until the state certifies
     (Mississippi, every county certified before the statewide canvass): its pause is then
