@@ -42,7 +42,7 @@ from election_pipeline.publication import (
 from election_pipeline.storage import ArchiveStore, member_path, utc_now
 
 # Refreshed in place on a live publication (publication.refresh_county_feeds).
-NOT_FROZEN = {("ms", "county_feed_status")}
+NOT_FROZEN = {("serving", "unit_status"), ("ms", "county_feed_status")}
 SAMPLE = 5
 DIGEST = re.compile(rb"\b[0-9a-f]{64}\b")
 

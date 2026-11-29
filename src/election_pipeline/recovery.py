@@ -108,8 +108,9 @@ PER_RELEASE = {
 KEYED_BY_LINE = sql.SQL("release_id, source_line")
 
 # A publication's county rows are copied into these once, when it is built, and never
-# changed, so each publication is fingerprinted once the same way. ms.county_feed_status
-# is not one: a live publication's feed health is rewritten in place.
+# changed, so each publication is fingerprinted once the same way. serving.unit_status
+# (and the older ms.county_feed_status) is not one: a live publication's unit status is
+# rewritten in place.
 PER_PUBLICATION = {
     "serving.county_results": sql.SQL(
         'publication_id, county COLLATE "C", contest_id COLLATE "C", choice COLLATE "C"'

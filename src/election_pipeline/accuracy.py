@@ -61,11 +61,11 @@ def compare_publication(
         adapter = state_adapter(metadata["state"])
         if adapter.county_feed_status:
             coverage = conn.execute(
-                "SELECT count(*) AS n FROM ms.county_feed_status WHERE publication_id=%s "
-                "AND collection_status='current'",
+                "SELECT count(*) FILTER (WHERE collection_status='current') AS n, "
+                "count(*) AS units FROM serving.unit_status WHERE publication_id=%s",
                 (publication_id,),
             ).fetchone()
-            if coverage["n"] != 82:
+            if not coverage["units"] or coverage["n"] != coverage["units"]:
                 raise ValueError(
                     "Partial county collection cannot establish statewide independent agreement; "
                     "compare each accepted county against its official report instead"

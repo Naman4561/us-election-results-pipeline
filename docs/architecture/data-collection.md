@@ -102,6 +102,11 @@ URL and format), `read_county`, `stamp`, `POLICY_SHA256` and the options an oper
 - The county contract is data (`tables/<state>-counties.json`); its own hash is the policy
   fingerprint a bundle records, and bundles written under an earlier contract stay readable
   only if its hash is listed as `compatible_policy_sha256`.
+- Each unit's health (status, last attempt and success, report time, issue, precincts) is loaded with
+  every release into `landing.unit_status` and shown by each publication in `serving.unit_status`
+  (rows keyed by state and unit, refreshed in place on the live publication when only the health
+  changed). `ms.county_feeds` and `ms.county_feed_status` are Mississippi's rows from before
+  migration 033, which copied them; nothing writes them now.
 - A county whose site refuses the collector can take a report by hand with a signed review
   (`county_import.py`, for any state whose parser has `read_reviewed`).
 

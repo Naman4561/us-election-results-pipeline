@@ -12,10 +12,7 @@ sources:
   - name: results
   - name: result_methods
   - name: rcv_rounds
-- name: ms
-  schema: ms
-  tables:
-  - name: county_feeds
+  - name: unit_status
 - name: nc
   schema: nc
   tables:

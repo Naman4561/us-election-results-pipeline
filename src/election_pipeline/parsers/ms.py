@@ -576,10 +576,10 @@ def check_option(option, contract, accepted, allow_missing):
         raise ValueError("Every House district needs at least one certified county")
 
 
-# Per-county collection health, loaded into ms.county_feeds beside the shared results.
+# Per-county collection health, loaded into landing.unit_status beside the shared results.
 AUXILIARY = {
     "county_feeds.csv": (
-        ("ms", "county_feeds"),
+        ("landing", "unit_status"),
         {
             **{name: "optional" for name in FEED_FIELDS},
             "county": "text",
