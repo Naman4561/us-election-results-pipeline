@@ -35,6 +35,18 @@ def stamp(value):
     return result
 
 
+def unit_sha256(shas):
+    """The fingerprint of a unit of several files: one hash over each role's own."""
+    return hashlib.sha256(json.dumps(shas, sort_keys=True).encode()).hexdigest()
+
+
+def unit_files(county):
+    """A unit's files, each {role, member, url}; a unit of one file is its own member."""
+    if county.get("files"):
+        return county["files"]
+    return [{"role": None, "member": county["member"], "url": county.get("url")}]
+
+
 def checked_manifest(parser, archive, source, contract):
     entries = archive.infolist()
     if (
@@ -69,16 +81,37 @@ def checked_manifest(parser, archive, source, contract):
 
 
 def county_bytes(parser, archive, county, record, external):
-    """A county report: inline (version 2) or kept once beside the archive (version 3)."""
-    raw = archive.read(county["member"])
+    """A county report: inline (version 2) or kept once beside the archive (version 3). A unit
+    of several files comes back as {role: bytes}, each kept as its own record says."""
+    if county.get("files"):
+        recorded = record.get("files")
+        files = unit_files(county)
+        if not isinstance(recorded, dict) or set(recorded) != {f["role"] for f in files}:
+            raise ValueError("A county's files differ from its contract")
+        return {
+            f["role"]: stored(
+                archive,
+                f["member"],
+                (recorded[f["role"]] or {}).get("raw_sha256"),
+                external,
+                REPORT_BYTES,
+            )
+            for f in files
+        }
+    limit = (
+        parser.CERTIFIED_BYTES if record.get("issue") == parser.COUNTY_CERTIFIED else REPORT_BYTES
+    )
+    return stored(archive, county["member"], record.get("raw_sha256"), external, limit)
+
+
+def stored(archive, member, sha256, external, limit):
+    """One file: inline in the bundle (version 2), or kept once beside it (version 3)."""
+    raw = archive.read(member)
     if not external:
         return raw
     if raw:
         raise ValueError("A version 3 bundle keeps county reports outside the archive")
-    path = member_path(Path(archive.filename).parent, record.get("raw_sha256"))
-    limit = (
-        parser.CERTIFIED_BYTES if record.get("issue") == parser.COUNTY_CERTIFIED else REPORT_BYTES
-    )
+    path = member_path(Path(archive.filename).parent, sha256)
     if path.is_symlink() or not path.is_file() or path.stat().st_size > limit:
         raise ValueError("County report is missing from the member store")
     return path.read_bytes()
@@ -88,7 +121,13 @@ def accepted_county(parser, archive, county, contract, record, checked, external
     if not isinstance(record, dict) or not isinstance(record.get("headers"), dict):
         raise ValueError("Invalid county record")
     raw = county_bytes(parser, archive, county, record, external)
-    if hashlib.sha256(raw).hexdigest() != record.get("raw_sha256"):
+    if county.get("files"):
+        shas = {role: hashlib.sha256(body).hexdigest() for role, body in raw.items()}
+        if any(shas[role] != record["files"][role].get("raw_sha256") for role in shas) or (
+            unit_sha256(shas) != record.get("raw_sha256")
+        ):
+            raise ValueError("County member fingerprint mismatch")
+    elif hashlib.sha256(raw).hexdigest() != record.get("raw_sha256"):
         raise ValueError("County member fingerprint mismatch")
     attempted, succeeded = (
         stamp(record.get("last_attempt_at")),
@@ -148,12 +187,24 @@ def read_bundle(parser, archive_path, source):
             if status not in {"current", "stale", "unavailable", "not_collected"}:
                 raise ValueError("Invalid county status")
             if status == "not_collected":
-                if county.get("url") or r.get("url") or r.get("last_attempt_at") or r.get("issue"):
+                if (
+                    any(f["url"] for f in unit_files(county))
+                    or r.get("url")
+                    or r.get("last_attempt_at")
+                    or r.get("issue")
+                ):
                     raise ValueError("Uncollected county cannot have a source attempt")
             else:
                 if stamp(r.get("last_attempt_at")) > checked:
                     raise ValueError("Attempt follows manifest")
-                if (
+                if county.get("files"):
+                    recorded = r.get("files") or {}
+                    if r.get("status") != "unavailable" and any(
+                        (recorded.get(f["role"]) or {}).get("url") != f["url"]
+                        for f in county["files"]
+                    ):
+                        raise ValueError("County source identity mismatch")
+                elif (
                     county.get("url")
                     and r.get("url") != county["url"]
                     and r.get("issue") != parser.COUNTY_CERTIFIED
@@ -165,7 +216,11 @@ def read_bundle(parser, archive_path, source):
                 accepted[county["key"]] = accepted_county(
                     parser, archive, county, contract, r, checked, manifest["version"] == 3
                 )
-            elif archive.read(county["member"]) or r.get("raw_sha256") or r.get("last_success_at"):
+            elif (
+                any(archive.read(f["member"]) for f in unit_files(county))
+                or r.get("raw_sha256")
+                or r.get("last_success_at")
+            ):
                 raise ValueError("Unknown county must not contain a count snapshot")
     if not accepted:
         raise ValueError("No accepted county reports")
