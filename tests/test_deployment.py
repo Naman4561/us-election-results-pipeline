@@ -85,6 +85,11 @@ class DeploymentTests(unittest.TestCase):
             "CATALOG_FILE": str(self.path),
             "CURRENT_RELEASE": str(self.root / "current"),
         }
+        # No database: the worker's look at the live publications of the sources it does not
+        # collect finds none unless a test says otherwise.
+        live = patch.object(control, "live_results", return_value={})
+        live.start()
+        self.addCleanup(live.stop)
 
     def save(self):
         catalog.write(self.path, self.value)
@@ -599,6 +604,90 @@ class DeploymentTests(unittest.TestCase):
         self.assertEqual(cycle(), [KY])
         latest = json.loads((self.root / "worker-latest.json").read_text())["results"]
         self.assertIn({"source_id": NC, "outcome": "not_due", "skipped": "idle"}, latest)
+
+    @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
+    def test_a_paused_or_manual_source_is_published_again_by_the_cycle_when_older_code_made_it(
+        self,
+    ):
+        self.value["sources"][NC].update(paused=True)
+        self.value["sources"][KY].update(acquisition="manual")
+        self.save()
+        live = {NC: ("p1", "a" * 64), KY: ("p2", "b" * 64)}
+        ran = []
+
+        def republish(image, name, prod, config):
+            ran.append(name)
+            if name == NC:
+                return {"source_id": name, "outcome": "succeeded", "republished": True}
+            return {"source_id": name, "outcome": "already_current"}
+
+        def cycle():
+            ran.clear()
+            with (
+                patch.object(control, "live_results", return_value=live),
+                patch.object(control, "run_one") as collected,
+                patch.object(control, "run_republish", side_effect=republish),
+            ):
+                with redirect_stdout(io.StringIO()):
+                    code = control.run_enabled(self.path, self.prod, self.config)
+            return code, sorted(ran), [c.args[1] for c in collected.call_args_list]
+
+        # Neither is collected; each is looked at, and both are recorded afterwards.
+        self.assertEqual(cycle(), (0, [KY, NC], []))
+        ledger = json.loads((self.root / control.IDLE_LEDGER).read_text())["sources"]
+        self.assertEqual(set(ledger), {NC, KY})
+        self.assertEqual(ledger[NC]["raw_sha256"], "a" * 64)
+        # The next cycle does not look again, until the snapshot (or the release) changes.
+        self.assertEqual(cycle(), (0, [], []))
+        live[KY] = ("p3", "c" * 64)
+        self.assertEqual(cycle(), (0, [KY], []))
+
+    @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
+    def test_a_republish_that_fails_fails_the_cycle_and_is_tried_again(self):
+        self.value["sources"][KY].update(acquisition="manual")
+        self.save()
+        live = {KY: ("p2", "b" * 64)}
+        for error in (RuntimeError("writer-secret broke"), containers.JobTimeout("too long")):
+            with (
+                patch.object(control, "live_results", return_value=live),
+                patch.object(
+                    control,
+                    "run_one",
+                    side_effect=lambda i, n, *a, **k: {"source_id": n, "outcome": "succeeded"},
+                ),
+                patch.object(control, "run_republish", side_effect=error),
+                patch.object(control, "close_interrupted", return_value=0) as close,
+            ):
+                with redirect_stdout(io.StringIO()):
+                    self.assertEqual(control.run_enabled(self.path, self.prod, self.config), 1)
+            latest = (self.root / "worker-latest.json").read_text()
+            self.assertNotIn("writer-secret", latest)
+            by_source = {r["source_id"]: r for r in json.loads(latest)["results"]}
+            self.assertEqual(by_source[KY]["outcome"], "failed")
+            self.assertEqual(close.call_count, int(isinstance(error, containers.JobTimeout)))
+        ledger = self.root / control.IDLE_LEDGER
+        self.assertNotIn(KY, json.loads(ledger.read_text())["sources"])
+
+    @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
+    def test_a_republish_the_cycle_has_no_time_for_waits_for_the_next_one(self):
+        self.value["sources"][KY].update(acquisition="manual")
+        self.save()
+        with (
+            patch.object(control, "live_results", return_value={KY: ("p2", "b" * 64)}),
+            patch.object(
+                control,
+                "run_one",
+                side_effect=lambda i, n, *a, **k: {"source_id": n, "outcome": "succeeded"},
+            ),
+            patch.object(control, "run_republish") as republish,
+        ):
+            with redirect_stdout(io.StringIO()):
+                control.run_enabled(self.path, self.prod, {**self.config, "CYCLE_SECONDS": "0"})
+        republish.assert_not_called()
+        results = json.loads((self.root / "worker-latest.json").read_text())["results"]
+        self.assertIn(
+            {"source_id": KY, "outcome": "awaiting_publication", "skipped": "budget"}, results
+        )
 
     @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
     def test_manual_and_disabled_sources_are_never_polled(self):

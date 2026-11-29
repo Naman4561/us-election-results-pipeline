@@ -305,6 +305,18 @@ directory records what each source's last good run published. A release republis
 only the states whose own registry entry, dbt models or publication code changed
 (`publication.project_hash`), not every state when one is added.
 
+The cycle only runs a source it collects. A paused source (how a certified one is left) and
+a manual one would stay on the code that last published them, and the nightly reproduction
+re-creates each live publication with the current code, so it would report them. After its
+collection pass the cycle therefore also looks at each of those sources
+(`scripts/run_republish.py`, `election_pipeline.republish`): if the parser code or dbt
+project that made its live publication is not the current one, it publishes the same live
+snapshot again, with the publication's own status and attestation, no request and no change
+to the pause or the snapshot. A source that is current is recorded in `worker-idle.json` and
+not looked at again until the release, status or snapshot changes; one the cycle's budget has
+no time for (`awaiting_publication`, `skipped: budget`) is taken in the next cycle, so a
+shared-code release drains over a few cycles.
+
 Raise `JOB_PARALLEL` only after measuring headroom: PostgreSQL and the dashboard share
 the host. Backups pause collection for a few seconds only; see [backups](backups.md).
 
