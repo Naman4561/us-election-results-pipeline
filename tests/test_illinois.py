@@ -15,10 +15,13 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from election_pipeline.parsers import il
+from election_pipeline.parsers import enhanced_voting
+from election_pipeline.parsers.local import ballot, sites
 from election_pipeline.parsing import parse_source
 from election_pipeline.settings import load_config
 from election_pipeline.storage import ArchiveStore
+
+DATE = "2026-11-03"
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests/fixtures/illinois"
@@ -196,7 +199,7 @@ class ChicagoTests(unittest.TestCase):
     def test_citywide_counts_and_their_wards_add_up(self):
         responses = chicago()
         self.assertEqual(len(responses), 11)
-        senate = dict(il.chicago_results(responses["IL-SEN"], "IL-SEN"))
+        senate = dict(sites.chicago_results(responses["IL-SEN"], "IL-SEN"))
         self.assertEqual(
             senate,
             {
@@ -208,7 +211,7 @@ class ChicagoTests(unittest.TestCase):
         )
         for race, body in responses.items():
             with self.subTest(race):
-                self.assertTrue(il.chicago_results(body, race))
+                self.assertTrue(sites.chicago_results(body, race))
 
     def test_a_changed_count_is_refused(self):
         body = chicago()["IL-08"].decode()
@@ -217,7 +220,7 @@ class ChicagoTests(unittest.TestCase):
             with self.subTest(old):
                 self.assertIn(old, body)
                 with self.assertRaises(ValueError):
-                    il.chicago_results(body.replace(old, new, 1).encode(), "IL-08")
+                    sites.chicago_results(body.replace(old, new, 1).encode(), "IL-08")
 
 
 def platinum_henry():
@@ -229,7 +232,7 @@ class PlatinumTests(unittest.TestCase):
     """Henry County's platinumelectionresults race pages, captured November 23, 2026."""
 
     def setUp(self):
-        self.titles = il.table()["titles"]["Henry"]
+        self.titles = ballot.table("il-contests.json")["titles"]["Henry"]
 
     def test_the_fixture_is_the_captured_pages(self):
         ledger = json.loads((FIXTURE / "provenance.json").read_text())["platinum_henry"]
@@ -237,7 +240,9 @@ class PlatinumTests(unittest.TestCase):
             self.assertEqual(hashlib.sha256(body).hexdigest(), ledger[f"races{n}.html"]["sha256"])
 
     def test_races_read_with_their_methods_adding_up(self):
-        found = il.platinum_results(platinum_henry(), self.titles, "unofficial", "Henry")
+        found = sites.platinum_results(
+            platinum_henry(), self.titles, "unofficial", "Henry", date=DATE
+        )
         self.assertEqual(set(found), {"IL-SEN", "IL-GOV", "IL-16", "IL-17"})
         self.assertEqual(
             found["IL-SEN"],
@@ -257,10 +262,10 @@ class PlatinumTests(unittest.TestCase):
         pages = platinum_henry()
         changed = [pages[0].replace(b"<td>9,185</td>", b"<td>9,186</td>", 1), *pages[1:]]
         with self.assertRaises(ValueError):
-            il.platinum_results(changed, self.titles, "unofficial", "Henry")
+            sites.platinum_results(changed, self.titles, "unofficial", "Henry", date=DATE)
         # The pages say "Unofficial Results": they cannot be the county's canvass.
         with self.assertRaises(ValueError):
-            il.platinum_results(pages, self.titles, "canvassed", "Henry")
+            sites.platinum_results(pages, self.titles, "canvassed", "Henry", date=DATE)
 
 
 class LiveVoterTurnoutTests(unittest.TestCase):
@@ -268,14 +273,14 @@ class LiveVoterTurnoutTests(unittest.TestCase):
 
     def setUp(self):
         self.page = (FIXTURE / "lvt_effingham.html").read_bytes()
-        self.titles = il.table()["titles"]["Effingham"]
+        self.titles = ballot.table("il-contests.json")["titles"]["Effingham"]
 
     def test_the_fixture_is_the_captured_page(self):
         ledger = json.loads((FIXTURE / "provenance.json").read_text())["lvt_effingham.html"]
         self.assertEqual(hashlib.sha256(self.page).hexdigest(), ledger["sha256"])
 
     def test_countywide_totals_add_up_by_method_and_by_precinct(self):
-        found, when = il.livevoterturnout_results(self.page, self.titles, "Effingham")
+        found, when = sites.livevoterturnout_results(self.page, self.titles, "Effingham", date=DATE)
         self.assertEqual(set(found), {"IL-SEN", "IL-GOV", "IL-12"})
         self.assertEqual(found["IL-12"][0], [("Julie Fortier", 3054), ("Mike Bost", 12338)])
         self.assertEqual(when.isoformat(), "2026-11-18T14:42:16-06:00")
@@ -284,7 +289,7 @@ class LiveVoterTurnoutTests(unittest.TestCase):
         changed = self.page.replace(b"1634, 31, 3113]", b"1634, 31, 3114]", 1)
         self.assertNotEqual(changed, self.page)
         with self.assertRaises(ValueError):
-            il.livevoterturnout_results(changed, self.titles, "Effingham")
+            sites.livevoterturnout_results(changed, self.titles, "Effingham", date=DATE)
 
 
 class PollResultsTests(unittest.TestCase):
@@ -292,7 +297,7 @@ class PollResultsTests(unittest.TestCase):
 
     def setUp(self):
         self.page = (FIXTURE / "pollresults_stephenson.html").read_bytes()
-        self.titles = il.table()["titles"]["Stephenson"]
+        self.titles = ballot.table("il-contests.json")["titles"]["Stephenson"]
 
     def test_the_fixture_is_the_captured_page(self):
         ledger = json.loads((FIXTURE / "provenance.json").read_text())
@@ -300,7 +305,7 @@ class PollResultsTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(self.page).hexdigest(), entry["sha256"])
 
     def test_races_add_up_and_write_ins_are_the_names_without_a_party(self):
-        found, when = il.pollresults_results(self.page, self.titles, "Stephenson")
+        found, when = sites.pollresults_results(self.page, self.titles, "Stephenson", date=DATE)
         self.assertEqual(set(found), {"IL-SEN", "IL-GOV", "IL-16", "IL-17"})
         self.assertEqual(
             found["IL-SEN"],
@@ -318,7 +323,7 @@ class PollResultsTests(unittest.TestCase):
         )
         self.assertNotEqual(changed, self.page)
         with self.assertRaises(ValueError):
-            il.pollresults_results(changed, self.titles, "Stephenson")
+            sites.pollresults_results(changed, self.titles, "Stephenson", date=DATE)
 
 
 class GbsTests(unittest.TestCase):
@@ -326,14 +331,16 @@ class GbsTests(unittest.TestCase):
 
     def setUp(self):
         self.raw = (FIXTURE / "gbs_cumberland.json").read_bytes()
-        self.titles = il.table()["titles"]["Cumberland"]
+        self.titles = ballot.table("il-contests.json")["titles"]["Cumberland"]
 
     def test_the_fixture_is_the_captured_file(self):
         ledger = json.loads((FIXTURE / "provenance.json").read_text())["gbs_cumberland.json"]
         self.assertEqual(hashlib.sha256(self.raw).hexdigest(), ledger["sha256"])
 
     def test_races_add_up_by_method_and_write_ins_are_named(self):
-        found, when = il.gbs_results(self.raw, self.titles, "unofficial", "Cumberland")
+        found, when = sites.gbs_results(
+            self.raw, self.titles, "unofficial", "Cumberland", date=DATE
+        )
         self.assertEqual(set(found), {"IL-SEN", "IL-GOV", "IL-12"})
         self.assertEqual(found["IL-12"], ([("Mike Bost", 3816), ("Julie Fortier", 909)], (12, 12)))
         self.assertIn(("GRISELDA ROMERO (write-in)", 1), found["IL-GOV"][0])
@@ -343,16 +350,17 @@ class GbsTests(unittest.TestCase):
         changed = self.raw.replace(b'"votes": 3816', b'"votes": 3817', 1)
         self.assertNotEqual(changed, self.raw)
         with self.assertRaises(ValueError):
-            il.gbs_results(changed, self.titles, "unofficial", "Cumberland")
+            sites.gbs_results(changed, self.titles, "unofficial", "Cumberland", date=DATE)
         with self.assertRaises(ValueError):
-            il.gbs_results(self.raw, self.titles, "canvassed", "Cumberland")
+            sites.gbs_results(self.raw, self.titles, "canvassed", "Cumberland", date=DATE)
 
 
 class WriteInTests(unittest.TestCase):
     """Declared write-in candidates printed without saying so (Macoupin's Clarity)."""
 
     def test_declared_write_ins_join_the_write_in_line_and_others_are_refused(self):
-        race = il.Race("IL-GOV", il.table()["races"]["IL-GOV"])
+        reviewed = ballot.table("il-contests.json")
+        race = ballot.Race("IL-GOV", reviewed["races"]["IL-GOV"], ballot.Rules(reviewed["names"]))
         lines = [
             ("(Darren Bailey (Aaron B. Del Mar", 11763),
             ("(JB Pritzker (Christian Mitchell", 5289),
@@ -373,14 +381,19 @@ class EnhancedVotingTests(unittest.TestCase):
 
     def setUp(self):
         self.raw = (FIXTURE / "ev_williamson.json").read_bytes()
-        self.titles = il.table()["titles"]["Williamson"]
+        self.titles = ballot.table("il-contests.json")["titles"]["Williamson"]
+
+    def site(self, raw, canvassed):
+        return enhanced_voting.site_summary(
+            raw, self.titles, date="2026-11-03", canvassed=canvassed, label="Williamson"
+        )
 
     def test_the_fixture_is_the_captured_file(self):
         ledger = json.loads((FIXTURE / "provenance.json").read_text())["ev_williamson.json"]
         self.assertEqual(hashlib.sha256(self.raw).hexdigest(), ledger["sha256"])
 
     def test_races_add_up_to_their_totals(self):
-        found, when = il.enhanced_voting_results(self.raw, self.titles, "canvassed", "Williamson")
+        found, when = self.site(self.raw, True)
         self.assertEqual(set(found), {"IL-SEN", "IL-GOV", "IL-12"})
         self.assertEqual(
             found["IL-12"], ([("Julie Fortier", 8310), ("Mike Bost", 15673)], (56, 56))
@@ -392,12 +405,12 @@ class EnhancedVotingTests(unittest.TestCase):
         changed = self.raw.replace(b'"voteCount":8264', b'"voteCount":8265', 1)
         self.assertNotEqual(changed, self.raw)
         with self.assertRaises(ValueError):
-            il.enhanced_voting_results(changed, self.titles, "canvassed", "Williamson")
+            self.site(changed, True)
         unofficial = self.raw.replace(b'"isOfficialResults":true', b'"isOfficialResults":false')
         self.assertNotEqual(unofficial, self.raw)
         with self.assertRaises(ValueError):
-            il.enhanced_voting_results(unofficial, self.titles, "canvassed", "Williamson")
-        il.enhanced_voting_results(unofficial, self.titles, "unofficial", "Williamson")
+            self.site(unofficial, True)
+        self.site(unofficial, False)
 
 
 if __name__ == "__main__":

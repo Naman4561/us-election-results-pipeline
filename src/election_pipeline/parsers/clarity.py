@@ -12,12 +12,12 @@ import gzip
 import io
 import re
 import zipfile
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from election_pipeline import parse_report
+from election_pipeline.parsers.readers import count, row, text, unique_json, xml
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import count, row, text, unique_json, xml
 
 
 def document(raw, settings):
@@ -50,6 +50,51 @@ def settings_check(raw, source, settings):
     if not first <= when <= datetime(first.year, 12, 31):
         raise ValueError("Clarity update time is outside this election's window")
     return updated
+
+
+# The zone abbreviations a Clarity update time may end in, with their offsets from UTC.
+ZONES = {"EST": -5, "EDT": -4, "CST": -6, "CDT": -5, "MST": -7, "MDT": -6, "PST": -8, "PDT": -7}
+
+
+def site_summary(
+    settings_raw, summary_raw, *, label, parents, zones, titles, settings, entity=None
+):
+    """{race: (lines, (reporting, total))} and the update time from a county's or city's own
+    Clarity site: its ``electionsettings.json`` and ``summary.json`` of one published version.
+
+    The settings must name a parent entity in ``parents`` (and, if given, the site ``entity``)
+    and an update time in one of the ``zones``; each titled contest's candidates must add up to
+    its total and its precincts reporting must be possible. ``titles`` maps the site's contest
+    titles to races; any other contest is skipped.
+    """
+    record = unique_json(document(settings_raw, settings))
+    if (entity is not None and record.get("entityname") != entity) or str(
+        record.get("parententityname")
+    ).lower() not in parents:
+        raise ValueError(f"{label}: Clarity settings belong to another site")
+    updated = text(record.get("websiteupdatedat"), "update time")
+    match = re.fullmatch(r"(.+) ([A-Z]{3})", updated)
+    if not match or match[2] not in zones:
+        raise ValueError(f"{label}: unexpected Clarity update time {updated!r}")
+    when = datetime.strptime(match[1], "%m/%d/%Y %I:%M:%S %p").replace(
+        tzinfo=timezone(timedelta(hours=ZONES[match[2]]))
+    )
+    found = {}
+    for contest in unique_json(document(summary_raw, settings)):
+        race = titles.get(" ".join(str(contest["C"]).split()))
+        if race is None:
+            continue
+        names, votes = contest["CH"], contest["V"]
+        if race in found or contest["VF"] != 1 or not names or len(names) != len(votes):
+            raise ValueError(f"{label} {race}: malformed or repeated Clarity contest")
+        lines = [(text(n, "candidate"), count(v)) for n, v in zip(names, votes)]
+        if contest["T"] != [sum(v for _, v in lines)]:
+            raise ValueError(f"{label} {race}: Clarity candidates disagree with the total")
+        reporting, total = count(contest["PR"]), count(contest["TP"])
+        if reporting > total or total == 0:
+            raise ValueError(f"{label} {race}: unexpected precincts reporting")
+        found[race] = (lines, (reporting, total))
+    return found, when
 
 
 def final_upload(raw, settings):

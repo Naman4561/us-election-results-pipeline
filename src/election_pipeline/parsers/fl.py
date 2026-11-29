@@ -18,10 +18,9 @@ import re
 import zipfile
 from collections import defaultdict
 
-from election_pipeline.parsers.common import integer
+from election_pipeline.parsers.readers import integer, row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import row
 
 HEADER = (
     "ElectionDate\tPartyCode\tPartyName\tRaceCode\tRaceName\tCountyCode\tCountyName\tJuris1num\t"

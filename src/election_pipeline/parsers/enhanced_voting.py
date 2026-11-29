@@ -18,11 +18,12 @@ parse and the previous publication stays live.
 """
 
 import zipfile
+from datetime import datetime
 
 from election_pipeline import parse_report
+from election_pipeline.parsers.readers import count, party, row, text, unique_json
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import count, party, row, text, unique_json
 
 
 def english(values, label="name"):
@@ -94,6 +95,45 @@ def ballot_items(raw, source):
     election(data, site, source)
     wanted = state_adapter(site.state).races
     return [(member(race), text(b["id"])) for race, b in selected(data, site, wanted).items()]
+
+
+def site_summary(raw, titles, *, date, canvassed, label):
+    """{race: (lines, precincts)} from a county's own Enhanced Voting ``data`` document for
+    the general election held on ``date``, and its update time. Each race's candidates must
+    add up to its vote total; results the site does not mark official cannot be the county's
+    canvass (``canvassed``)."""
+    data = unique_json(raw)
+    election = data["election"]
+    if (
+        election["electionDate"] != date
+        or election["isPrimary"] is not False
+        or election["isProduction"] is not True
+    ):
+        raise ValueError(f"{label}: results belong to another election")
+    if canvassed and election.get("isOfficialResults") is not True:
+        raise ValueError(f"{label}: results not marked official are not the county's canvass")
+    found = {}
+    for item in data["ballotItems"]:
+        names = [x["text"] for x in item["name"] if x.get("languageId") == "en"]
+        race = titles.get(" ".join(names[0].split())) if len(names) == 1 else None
+        if race is None:
+            continue
+        if race in found or item["parentId"] is not None:
+            raise ValueError(f"{label} {race}: repeated or nested contest")
+        lines = []
+        for option in item["summaryResults"]["ballotOptions"]:
+            name = [x["text"] for x in option["name"] if x.get("languageId") == "en"]
+            if len(name) != 1:
+                raise ValueError(f"{label} {race}: candidate without one English name")
+            lines.append((text(name[0], "candidate"), count(option["voteCount"])))
+        if sum(v for _, v in lines) != count(item["voteTotal"]):
+            raise ValueError(f"{label} {race}: candidates do not add up to the vote total")
+        status = item["reportingStatus"]
+        reporting, total = count(status["reportingUnits"]), count(status["totalUnits"])
+        if reporting > total or total == 0:
+            raise ValueError(f"{label} {race}: unexpected units reporting")
+        found[race] = (lines, (reporting, total))
+    return found, datetime.fromisoformat(election["asOf"][:26].rstrip("Z") + "+00:00")
 
 
 def methods(option, site, label):

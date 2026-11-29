@@ -23,18 +23,16 @@ import hashlib
 import html
 import io
 import json
-import logging
 import re
 import zipfile
 from datetime import datetime, timedelta, timezone
 
-from pypdf import PdfReader
-
-from election_pipeline import elections, parse_report
+from election_pipeline import parse_report
 from election_pipeline.parsers import clarity
+from election_pipeline.parsers.local import ballot, pdf
+from election_pipeline.parsers.readers import count, formatted_count, row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import count, row, unique_json
 
 WRITE_IN = ("write-in", "Write-in")
 EASTERN = timezone(timedelta(hours=-5))
@@ -50,98 +48,13 @@ ESS = ("camden", "hunterdon", "sussex", "warren")
 COUNT = r"[0-9]{1,3}(?:,[0-9]{3})*"
 
 
-def table():
-    raw = elections.table("nj-contests.json").decode("utf-8")
-    return json.loads(raw)
-
-
-def key(name):
-    """A spelling's comparison key: party marks dropped, letters only, upper case."""
-    return re.sub(r"[^A-Z]", "", MARKS.sub("", " ".join(str(name).split())).upper())
-
-
-def number(text, label):
-    if not re.fullmatch(COUNT, text):
-        raise ValueError(f"New Jersey results: invalid {label} {text!r}")
-    return count(int(text.replace(",", "")))
-
-
-class Race:
-    """One race's ballot candidates: {spelling key: (name, party)}."""
-
-    def __init__(self, race, entry):
-        self.race, self.names = race, {}
-        for candidate in entry["candidates"]:
-            for spelling in [candidate["name"], *candidate.get("spellings", [])]:
-                self.names[key(spelling)] = (candidate["name"], candidate["party"])
-        self.ballot = {name for name, _ in self.names.values()}
-
-    def split(self, lines, label):
-        """{name: votes} for the ballot candidates and the write-in total from a
-        contest's (printed name, votes) lines, each ballot candidate found once."""
-        found, write_in = {}, 0
-        for printed, votes in lines:
-            candidate = self.names.get(key(printed))
-            if candidate is None:
-                write_in += votes
-                continue
-            if candidate[0] in found:
-                raise ValueError(f"{self.race} {label}: {candidate[0]} printed twice")
-            found[candidate[0]] = votes
-        if set(found) != self.ballot:
-            missing = sorted(self.ballot - set(found))
-            raise ValueError(f"{self.race} {label}: ballot candidate missing: {missing}")
-        return found, write_in
-
-
-def clarity_county(bundle, county, titles, races, settings):
-    """{race: lines} from a Clarity county's summary, and its update time."""
-    raw = bundle.read(f"clarity/{county}.settings.json")
-    record = unique_json(clarity.document(raw, settings))
-    if str(record.get("parententityname")).lower() != "nj":
-        raise ValueError(f"{county}: Clarity settings belong to another site")
-    updated = clarity.text(record.get("websiteupdatedat"), "update time")
-    summary = clarity.document(bundle.read(f"clarity/{county}.summary.json"), settings)
-    found = {}
-    for contest in unique_json(summary):
-        race = titles.get(" ".join(str(contest["C"]).split()))
-        if race is None:
-            continue
-        names, votes = contest["CH"], contest["V"]
-        if race in found or contest["VF"] != 1 or len(names) != len(votes):
-            raise ValueError(f"{county} {race}: malformed or repeated Clarity contest")
-        lines = [(str(n), count(v)) for n, v in zip(names, votes)]
-        if contest["T"] != [sum(v for _, v in lines)]:
-            raise ValueError(f"{county} {race}: Clarity candidates disagree with the total")
-        found[race] = lines
-    return found, datetime.strptime(updated[:-4], "%m/%d/%Y %I:%M:%S %p").replace(tzinfo=EASTERN)
-
-
 def pdf_text(raw, label, titles=None):
-    """The PDF's pages as layout text. With ``titles``, pages are read only until every
-    title has been seen and one more page after it (a summary report's precinct pages
-    after its summary, 270 of Camden's 278, are not needed)."""
-    reader = PdfReader(io.BytesIO(raw))
-    if reader.is_encrypted or not 1 <= len(reader.pages) <= MAX_PAGES:
-        raise ValueError(f"{label}: PDF is encrypted or has an unexpected page count")
-    # Camden's precinct pages print rotated headings, which pypdf warns of once a line.
-    logger = logging.getLogger("pypdf")
-    level = logger.level
-    logger.setLevel(logging.ERROR)
-    pages, seen = [], set()
-    try:
-        for page in reader.pages:
-            pages.append(page.extract_text(extraction_mode="layout") or "")
-            if titles is None:
-                continue
-            if seen == set(titles):
-                break
-            seen |= {
-                t for t in titles if t in {" ".join(x.split()) for x in pages[-1].splitlines()}
-            }
-    finally:
-        logger.setLevel(level)
-    return pages
+    """The PDF's pages as layout text. With ``titles``, pages are read only until every title
+    has been seen and one more page after it (a summary report's precinct pages after its
+    summary, 270 of Camden's 278, are not needed)."""
+    return pdf.pages(
+        raw, label, max_pages=MAX_PAGES, max_chars=MAX_BYTES, layout=True, titles=titles
+    )
 
 
 def ess_county(raw, county, titles):
@@ -163,7 +76,7 @@ def ess_county(raw, county, titles):
         block, methods, total, written = [], [], None, False
         for line in lines[starts[0] + 1 :]:
             if line.startswith("Total Votes Cast"):
-                total = number(re.search(COUNT, line[16:])[0], "total")
+                total = formatted_count(re.search(COUNT, line[16:])[0], "total")
                 break
             match = re.fullmatch(rf"(.+?)\s+({COUNT})((?:\s+(?:{COUNT}|[0-9.]+%))*)", line)
             if not match or line.startswith(("Vote For", "TOTAL", "Day", "Voting")):
@@ -176,8 +89,8 @@ def ess_county(raw, county, titles):
             if written:
                 break
             values = re.findall(COUNT + r"(?!\.|%|[0-9])", match[3])
-            block.append((label, number(match[2], "votes")))
-            methods.append([number(v, "votes") for v in values])
+            block.append((label, formatted_count(match[2], "votes")))
+            methods.append([formatted_count(v, "votes") for v in values])
             written = label == "Write-In Totals"
         if not written:
             raise ValueError(f"{county} {race}: contest has no write-in line where expected")
@@ -218,7 +131,7 @@ def bergen_county(raw, titles):
                 if block and line:
                     break
                 continue
-            block.append((match[1], number(match[2], "votes"), float(match[3])))
+            block.append((match[1], formatted_count(match[2], "votes"), float(match[3])))
         found[race] = percent_checked(block, f"bergen {race}")
     when = datetime.strptime(updated[1], "%m/%d/%Y %I:%M:%S %p").replace(tzinfo=EASTERN)
     return found, when
@@ -249,7 +162,7 @@ def salem_county(raw, titles):
             sums = precincts.setdefault(titles[contest], {})
             for name, votes in cells:
                 name = html.unescape(name.strip())
-                sums[name] = sums.get(name, 0) + number(votes.strip(), "votes")
+                sums[name] = sums.get(name, 0) + formatted_count(votes.strip(), "votes")
         elif not place and title in titles:
             race = titles[title]
             start = page.find("[[", match.end())
@@ -274,8 +187,9 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         raise ValueError("Unsupported New Jersey source/election")
     with zipfile.ZipFile(archive_path) as archive:
         raw = archive.read(source.primary_filename)
-    reviewed = table()
-    races = {race: Race(race, entry) for race, entry in reviewed["races"].items()}
+    reviewed = ballot.table("nj-contests.json")
+    rules = ballot.Rules(reviewed["names"])
+    races = {race: ballot.Race(race, e, rules) for race, e in reviewed["races"].items()}
     if set(races) != set(state_adapter("NJ").races):
         raise ValueError("New Jersey's reviewed table does not cover its races")
     counties = reviewed["counties"]
@@ -294,7 +208,16 @@ def parse(archive_path, source, settings, output, stats, reference=None):
             titles = {" ".join(t.split()): race for t, race in entry["contests"].items()}
             kind = entry["format"]
             if kind == "clarity":
-                results[county], when = clarity_county(bundle, county, titles, races, settings)
+                found, when = clarity.site_summary(
+                    bundle.read(f"clarity/{county}.settings.json"),
+                    bundle.read(f"clarity/{county}.summary.json"),
+                    label=county,
+                    parents={"nj"},
+                    zones=("EST", "EDT"),
+                    titles=titles,
+                    settings=settings,
+                )
+                results[county] = {race: lines for race, (lines, _) in found.items()}
                 times.append(when)
             elif kind == "ess":
                 results[county] = ess_county(bundle.read(f"{county}.pdf"), county, titles)

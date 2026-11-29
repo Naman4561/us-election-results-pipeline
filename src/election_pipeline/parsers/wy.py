@@ -15,9 +15,9 @@ import io
 import re
 import zipfile
 
+from election_pipeline.parsers.readers import count, row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import count, row
 from election_pipeline.parsers.workbook import Workbook
 from election_pipeline.platforms import party_names
 

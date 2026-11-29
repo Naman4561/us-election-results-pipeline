@@ -184,7 +184,7 @@ def build_tags(metadata):
     state = state_adapter(metadata["state"])
     return (
         ["results"]
-        + (["ms"] if state.county_feed_status else [])
+        + (["unit_status"] if state.county_feed_status else [])
         + (["ranked_choice"] if state.ranked_choice else [])
     )
 
@@ -592,9 +592,9 @@ def targets(metadata):
         copied.append(
             (
                 "marts",
-                "ms_county_feed_status",
-                ("ms", "county_feed_status"),
-                "county county_fips collection_status source_url raw_sha256 last_attempt_at "
+                "unit_status",
+                ("serving", "unit_status"),
+                "state county county_fips collection_status source_url raw_sha256 last_attempt_at "
                 "last_success_at report_generated_at report_date "
                 "precincts_reporting precincts_total "
                 "absentee_scope affidavit_scope write_in_votes write_in_label issue",
@@ -737,19 +737,22 @@ def same_results(conn, metadata, current):
 
 
 def refresh_county_feeds(conn, release_id, publication_id):
-    """Replace a publication's county feed health with the rows ``release_id`` loaded."""
+    """Replace a publication's unit status with the rows ``release_id`` loaded: the same units,
+    as many as it had."""
     columns = sql.SQL(", ").join(map(sql.Identifier, FEED_COLUMNS))
     with conn.transaction():
-        conn.execute("DELETE FROM ms.county_feed_status WHERE publication_id=%s", (publication_id,))
+        removed = conn.execute(
+            "DELETE FROM serving.unit_status WHERE publication_id=%s", (publication_id,)
+        ).rowcount
         inserted = conn.execute(
             sql.SQL(
-                "INSERT INTO ms.county_feed_status (publication_id, {columns}) "
-                "SELECT %s, {columns} FROM ms.county_feeds WHERE release_id=%s"
+                "INSERT INTO serving.unit_status (publication_id, state, {columns}) "
+                "SELECT %s, state, {columns} FROM landing.unit_status WHERE release_id=%s"
             ).format(columns=columns),
             (publication_id, release_id),
         ).rowcount
-        if inserted != 82:
-            raise ValueError(f"County feed health has {inserted} rows, not 82")
+        if not inserted or inserted != removed:
+            raise ValueError(f"Unit status has {inserted} rows, not the {removed} it replaces")
 
 
 def attestation(value):

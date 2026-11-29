@@ -720,7 +720,7 @@ class PublishedResults:
             # (publication.refresh_county_feeds), so it is read every time.
             feeds = (
                 conn.execute(
-                    "SELECT * FROM ms.county_feed_status WHERE publication_id=%s",
+                    "SELECT * FROM serving.unit_status WHERE publication_id=%s",
                     (identity,),
                 ).fetchall()
                 if self.state.county_feed_status

@@ -21,10 +21,10 @@ from election_pipeline.parsers.enr_platform import (
     statewide_update,
     update_window,
 )
+from election_pipeline.parsers.readers import row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
 from election_pipeline.parsers.status import results_status
-from election_pipeline.parsers.structured import row
 from election_pipeline.parsers.workbook import Workbook
 
 HEADER = (

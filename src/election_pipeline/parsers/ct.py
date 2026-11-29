@@ -17,9 +17,9 @@ import re
 import zipfile
 
 from election_pipeline import parse_report
+from election_pipeline.parsers.readers import count, row, unique_json
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import count, row, unique_json
 from election_pipeline.platforms import party_names
 
 ELECTION = ("108", "11/03/2026", "2026 General Election")

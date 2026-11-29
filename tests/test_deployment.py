@@ -794,7 +794,7 @@ class DeploymentTests(unittest.TestCase):
             # Mississippi's own models and tests republish Mississippi alone.
             for relative in (
                 "tests/ms_county_status.sql",
-                "models/ms/marts/ms_county_feed_status.sql",
+                "models/unit_status/marts/unit_status.sql",
             ):
                 path = tree / "dbt" / relative
                 before = hashes()
@@ -814,7 +814,7 @@ class DeploymentTests(unittest.TestCase):
         self.value["sources"][MS] = {**self.value["sources"][NC]}
         names.append(MS)
         self.assertEqual(changed(ms_test), {MS})
-        self.assertEqual(changed("dbt/models/ms/staging/stg_ms_county_feeds.sql"), {MS})
+        self.assertEqual(changed("dbt/models/unit_status/staging/stg_unit_status.sql"), {MS})
         self.assertEqual(changed("dbt/tests/county_reconciliation.sql"), {NC, KY, MS})
         self.assertEqual(changed("dbt/models/results/marts/contest_results.sql"), {NC, KY, MS})
         self.assertEqual(changed("dbt/tests/demographics_release_completeness.sql"), {NC, KY, MS})
@@ -844,7 +844,7 @@ class DeploymentTests(unittest.TestCase):
             p.relative_to(ROOT).as_posix(): publication.dbt_tags(ROOT, p)
             for p in publication.dbt_files(ROOT)
         }
-        self.assertEqual(tags["dbt/tests/ms_county_status.sql"], {"ms"})
+        self.assertEqual(tags["dbt/tests/ms_county_status.sql"], {"unit_status"})
         self.assertEqual(tags["dbt/tests/demographics_release_completeness.sql"], {"demographics"})
         self.assertEqual(tags["dbt/tests/county_reconciliation.sql"], {"results"})
         self.assertIsNone(tags["dbt/models/sources.yml"])
@@ -852,7 +852,7 @@ class DeploymentTests(unittest.TestCase):
         self.assertEqual(tags["dbt/models/results/schema.yml"], {"results"})
         self.assertEqual(
             publication.build_tags({"dataset": "election_results", "state": "MS"}),
-            ["results", "ms"],
+            ["results", "unit_status"],
         )
 
     def test_the_worker_proves_a_snapshot_only_under_the_live_image_and_status(self):

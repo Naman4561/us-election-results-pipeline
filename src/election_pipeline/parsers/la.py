@@ -17,9 +17,9 @@ import re
 import zipfile
 
 from election_pipeline import parse_report
+from election_pipeline.parsers.readers import count, row, text, unique_json
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import count, row, text, unique_json
 
 ELECTION_ID = "344"
 ORDINALS = {"1st": 1, "2nd": 2, "3rd": 3, "4th": 4, "5th": 5, "6th": 6}

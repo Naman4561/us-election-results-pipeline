@@ -79,6 +79,37 @@ sequenceDiagram
     end
 ```
 
+## County bundles
+
+A state whose results come from many independent county reports (Mississippi today; Illinois,
+New Jersey and Wisconsin are assembled by hand until step 4.4) is collected as one **county
+bundle**: a zip of a manifest and one member per county, rebuilt on every poll by
+`collectors/county_files.py` and read back by `county_bundle.py`. The state's parser module
+supplies what only it knows: its county contract (`validate_source`: each unit's key, member,
+URL and format), `read_county`, `stamp`, `POLICY_SHA256` and the options an operator may set.
+
+- A **unit** is a county or election authority. It is one file (a member and a URL) or several
+  (`files`, each with a role, member and URL: a Clarity site's settings and summary, a county's
+  three results pages). The collector fetches every file within the cycle's time and byte
+  budgets and accepts the unit only if the reader accepts all of them; any failure keeps the
+  unit's last accepted files whole (stale), and what was refused goes to quarantine. A county
+  never refreshes another's results.
+- **Version 3** of the manifest keeps each accepted file once beside the archive
+  (`members/<sha256>.bin`) and records, per unit, its status (`current`, `stale`,
+  `unavailable`, `not_collected`), its attempt and success times, its issue and, for a unit of
+  several files, each file's URL, hash and headers under `files`. Version 2 holds the files
+  inline; both stay readable, so every archived bundle replays.
+- The county contract is data (`tables/<state>-counties.json`); its own hash is the policy
+  fingerprint a bundle records, and bundles written under an earlier contract stay readable
+  only if its hash is listed as `compatible_policy_sha256`.
+- Each unit's health (status, last attempt and success, report time, issue, precincts) is loaded with
+  every release into `landing.unit_status` and shown by each publication in `serving.unit_status`
+  (rows keyed by state and unit, refreshed in place on the live publication when only the health
+  changed). `ms.county_feeds` and `ms.county_feed_status` are Mississippi's rows from before
+  migration 033, which copied them; nothing writes them now.
+- A county whose site refuses the collector can take a report by hand with a signed review
+  (`county_import.py`, for any state whose parser has `read_reviewed`).
+
 ## What is stored
 
 ```mermaid

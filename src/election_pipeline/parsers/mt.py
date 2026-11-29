@@ -18,9 +18,9 @@ from election_pipeline.parsers.enr_platform import (
     export_target as platform_target,
 )
 from election_pipeline.parsers.enr_platform import name_key, page_text, sheet_rows
+from election_pipeline.parsers.readers import row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import row
 from election_pipeline.parsers.workbook import Workbook
 
 EXPORT = "statewide.xlsx"

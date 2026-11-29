@@ -13,10 +13,9 @@ ballots all transfer, and the next round is the previous one plus those transfer
 the elected candidate holds a majority of the continuing ballots in the last round.
 """
 
-import io
 import re
 
-from pypdf import PdfReader
+from election_pipeline.parsers.local import pdf
 
 MAX_PAGES = 20
 PREAMBLE = ("RCV Detailed Report", "State of Alaska", "November 03, 2026", "General Election")
@@ -44,15 +43,9 @@ def count(text):
 
 def lines_of(raw, settings):
     """The report's text lines, without the page header each page repeats."""
-    if not raw.startswith(b"%PDF-"):
-        raise ValueError("Alaska RCV report is not a PDF")
-    reader = PdfReader(io.BytesIO(raw))
-    if reader.is_encrypted or not 1 <= len(reader.pages) <= MAX_PAGES:
-        raise ValueError("Alaska RCV report is encrypted or has an unexpected page count")
-    text = "\n".join(page.extract_text() or "" for page in reader.pages)
-    if len(text) > settings.max_uncompressed_bytes:
-        raise ValueError("Alaska RCV report text is too large")
-    lines = [" ".join(line.split()) for line in text.splitlines() if line.strip()]
+    lines = pdf.lines(
+        raw, "Alaska RCV report", max_pages=MAX_PAGES, max_chars=settings.max_uncompressed_bytes
+    )
     kept, index, printed = [], 0, set()
     while index < len(lines):
         # "11/23/2026 11:07:13", "Page:", "2", "/", "3"

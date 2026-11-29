@@ -8,7 +8,7 @@ import zipfile
 from datetime import datetime
 from pathlib import Path
 
-from election_pipeline.parsers.common import integer, records
+from election_pipeline.parsers.readers import integer, records
 from election_pipeline.parsers.scope import verify_rows
 from election_pipeline.settings import Source
 

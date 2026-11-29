@@ -117,7 +117,7 @@ flowchart LR
         t5["unit tests<br/>derivation rules"]
     end
     m --> tests
-    ms["models/ms (tag ms)<br/>county feed status + test"]
+    ms["models/unit_status (tag unit_status)<br/>unit status + tests"]
     rc["models/ranked_choice (tag ranked_choice)<br/>rcv_rounds + test: same ballots<br/>every round, one majority winner"]
     demo["models/demographics<br/>NC absentee demographics"]
 ```

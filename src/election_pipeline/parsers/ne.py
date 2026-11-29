@@ -6,7 +6,7 @@ import re
 import zipfile
 
 from election_pipeline import parse_report
-from election_pipeline.parsers.common import integer
+from election_pipeline.parsers.readers import integer
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_rows
 from election_pipeline.parsers.status import results_status

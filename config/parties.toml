@@ -181,7 +181,7 @@
 "L" = "LIB"
 "C" = "CON"
 
-[letters]                            # structured.party: a one-letter code to the stored code;
+[letters]                            # readers.party: a one-letter code to the stored code;
 "R" = "REP"                          # any other value is stored as its upper-case self
 "D" = "DEM"
 "L" = "LIB"
