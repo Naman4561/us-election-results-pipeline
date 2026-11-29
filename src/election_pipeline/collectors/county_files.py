@@ -17,6 +17,7 @@ from pathlib import Path
 from threading import Lock
 
 from election_pipeline.collect import FetchFailure, FetchResponse, fetch_file
+from election_pipeline.collectors.clarity import version_base
 from election_pipeline.county_bundle import unit_files, unit_sha256
 from election_pipeline.states import state_adapter
 from election_pipeline.storage import file_hash, utc_now
@@ -33,7 +34,7 @@ def cached_raw(cached, file):
 
 
 def has_url(county):
-    return any(f["url"] for f in unit_files(county))
+    return any(f.get("url") for f in unit_files(county))
 
 
 class CollectionDeferred(ValueError):
@@ -171,10 +172,22 @@ def fetch_bundle(
             prior = cached[1] if cached else scheduling.get(key, {})
             prior_files = prior.get("files", {})
             raws, fetched, issue = {}, {}, None
+            # A file with a ``path`` is found under the version its unit's ``pointer`` file names
+            # (a Clarity site's current_ver.txt), so the pointer is fetched first; every file of
+            # the unit then comes from one publication.
+            urls, base = {f["role"]: f.get("url") for f in files}, None
             try:
-                for file in files:
+                for file in sorted(files, key=lambda f: not f.get("pointer")):
                     role = file["role"]
-                    headers = prior_files.get(role, {}).get("headers", {})
+                    if file.get("path"):
+                        if base is None:
+                            raise ValueError("A versioned file needs its unit's pointer first")
+                        urls[role] = base + file["path"]
+                    prior_file = prior_files.get(role, {})
+                    # Validators belong to the address they came from, not another version's.
+                    headers = (
+                        prior_file.get("headers", {}) if prior_file.get("url") == urls[role] else {}
+                    )
                     conditions = {}
                     if cached and not force_download:
                         if headers.get("etag"):
@@ -183,7 +196,7 @@ def fetch_bundle(
                             conditions["If-Modified-Since"] = headers["last-modified"]
                     path = directory / ("fetch-" + file["member"])
                     fetched[role] = (None, path, conditions)
-                    result = request(file["url"], path, conditions)
+                    result = request(urls[role], path, conditions)
                     fetched[role] = (result, path, conditions)
                     if result.status == 304:
                         if not cached or not conditions:
@@ -197,6 +210,8 @@ def fetch_bundle(
                             raise ValueError("County download fingerprint mismatch")
                     else:
                         raise ValueError(f"County HTTP {result.status}")
+                    if file.get("pointer"):
+                        base = version_base(urls[role], raws[role])
                 parsed = parser.read_county(raws, county, contract)
                 earlier = cached[2].get("report_generated_at") if cached else None
                 generated = parsed.get("report_generated_at")
@@ -217,7 +232,7 @@ def fetch_bundle(
                     "headers": {},
                     "files": {
                         f["role"]: {
-                            "url": f["url"],
+                            "url": urls[f["role"]],
                             "raw_sha256": sha_of(raws[f["role"]]),
                             "headers": {
                                 **(
@@ -263,7 +278,7 @@ def fetch_bundle(
                     "files": (
                         {
                             f["role"]: {
-                                "url": f["url"],
+                                "url": prior_files.get(f["role"], {}).get("url", f.get("url")),
                                 "raw_sha256": sha_of(raws[f["role"]]),
                                 "headers": prior_files.get(f["role"], {}).get("headers", {}),
                             }
@@ -288,8 +303,8 @@ def fetch_bundle(
                     {
                         "name": file["member"],
                         "county": key,
-                        "url": file["url"],
-                        "final_url": result.final_url if result else file["url"],
+                        "url": urls[role],
+                        "final_url": result.final_url if result else urls[role],
                         "http_status": result.status if result else None,
                         "sha256": record["files"].get(role, {}).get("raw_sha256"),
                         "bytes": result.bytes_received if result else 0,

@@ -16,6 +16,7 @@ bytes back under its record.
 
 import hashlib
 import json
+import re
 import zipfile
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -45,6 +46,28 @@ def unit_files(county):
     if county.get("files"):
         return county["files"]
     return [{"role": None, "member": county["member"], "url": county.get("url")}]
+
+
+def files_match(county, recorded):
+    """Whether a multi-file unit's recorded addresses are the contract's. A file with a ``path``
+    is found under the directory of the unit's ``pointer`` file and a version number."""
+    files = county["files"]
+    pointer = next((f for f in files if f.get("pointer")), None)
+    for f in files:
+        url = (recorded.get(f["role"]) or {}).get("url")
+        if f.get("path"):
+            if pointer is None or not url:
+                return False
+            base = pointer["url"].rsplit("/", 1)[0] + "/"
+            tail = "/" + f["path"]
+            version = (
+                url[len(base) : -len(tail)] if url.startswith(base) and url.endswith(tail) else ""
+            )
+            if not re.fullmatch(r"[0-9]{1,9}", version):
+                return False
+        elif url != f.get("url"):
+            return False
+    return True
 
 
 def checked_manifest(parser, archive, source, contract):
@@ -188,7 +211,7 @@ def read_bundle(parser, archive_path, source):
                 raise ValueError("Invalid county status")
             if status == "not_collected":
                 if (
-                    any(f["url"] for f in unit_files(county))
+                    any(f.get("url") for f in unit_files(county))
                     or r.get("url")
                     or r.get("last_attempt_at")
                     or r.get("issue")
@@ -199,10 +222,7 @@ def read_bundle(parser, archive_path, source):
                     raise ValueError("Attempt follows manifest")
                 if county.get("files"):
                     recorded = r.get("files") or {}
-                    if r.get("status") != "unavailable" and any(
-                        (recorded.get(f["role"]) or {}).get("url") != f["url"]
-                        for f in county["files"]
-                    ):
+                    if r.get("status") != "unavailable" and not files_match(county, recorded):
                         raise ValueError("County source identity mismatch")
                 elif (
                     county.get("url")

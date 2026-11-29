@@ -28,10 +28,29 @@ TWO = {
     ],
 }
 MEMBERS = ["one.txt", "two.settings", "two.summary"]
+CLARITY = "https://results.enr.clarityelections.com/XX/Three/100/"
+VERSIONED = {
+    "key": "THREE",
+    "format": "clarity",
+    "files": [
+        {
+            "role": "pointer",
+            "member": "three.version",
+            "url": CLARITY + "current_ver.txt",
+            "pointer": True,
+        },
+        {"role": "settings", "member": "three.settings", "path": "json/en/electionsettings.json"},
+        {"role": "summary", "member": "three.summary", "path": "json/en/summary.json"},
+    ],
+}
+VERSIONED_MEMBERS = ["three.version", "three.settings", "three.summary"]
 
 
 class Parser:
     """The state's side of the collector's interface."""
+
+    def __init__(self, counties=(ONE, TWO)):
+        self.counties = list(counties)
 
     POLICY_SHA256 = "a" * 64
     OPTIONS = set()
@@ -41,7 +60,7 @@ class Parser:
     stamp = staticmethod(county_bundle.stamp)
 
     def validate_source(self, source):
-        return {"counties": [ONE, TWO], "compatible_policy_sha256": []}
+        return {"counties": self.counties, "compatible_policy_sha256": []}
 
     def read_county(self, raw, county, contract=None):
         parts = raw.values() if isinstance(raw, dict) else [raw]
@@ -74,7 +93,9 @@ class Site:
     """What each URL serves, and what it has been asked for."""
 
     def __init__(self, **pages):
-        self.pages = {f"https://example.org/{k}": v for k, v in pages.items()}
+        self.pages = {
+            k if k.startswith("http") else f"https://example.org/{k}": v for k, v in pages.items()
+        }
         self.asked = []
 
     def fetch(self, source, settings, path, conditions, url=None):
@@ -90,14 +111,15 @@ class Site:
         )
 
 
-def collect(site, destination, previous=None, store=None):
-    parser = Parser()
+def collect(site, destination, previous=None, store=None, parser=None, source=None):
+    parser = parser or Parser()
+    source = source or SOURCE
     with (
         patch.object(county_files, "state_adapter", lambda state: SimpleNamespace(parser=parser)),
         patch.object(county_files, "fetch_file", site.fetch),
     ):
         county_files.fetch_bundle(
-            SOURCE, CollectorSettings(), destination, previous=previous, store=store
+            source, CollectorSettings(), destination, previous=previous, store=store
         )
     return parser
 
@@ -114,8 +136,24 @@ class UnitTests(unittest.TestCase):
         self.dir = Path(directory.name)
         self.site = Site(one=b"ONE v1", **{"two/settings": b"SET v1", "two/summary": b"SUM v1"})
 
-    def read(self, path, parser=None):
-        return (parser or Parser()).read_bundle(path, SOURCE)
+    def read(self, path, parser=None, source=None):
+        return (parser or Parser()).read_bundle(path, source or SOURCE)
+
+    def versioned(self, **pages):
+        """The synthetic state with a third unit, whose files live under a pointed-to version."""
+        parser = Parser((ONE, TWO, VERSIONED))
+        source = SimpleNamespace(
+            **{**vars(SOURCE), "expected_members": ["status.json", *MEMBERS, *VERSIONED_MEMBERS]}
+        )
+        base = {
+            "one": b"ONE v1",
+            "two/settings": b"SET v1",
+            "two/summary": b"SUM v1",
+            CLARITY + "current_ver.txt": b"7",
+            CLARITY + "7/json/en/electionsettings.json": b"CSET 7",
+            CLARITY + "7/json/en/summary.json": b"CSUM 7",
+        }
+        return parser, source, Site(**{**base, **pages})
 
     def test_every_file_of_a_unit_is_fetched_kept_and_read_together(self):
         first = self.dir / "first.zip"
@@ -214,6 +252,62 @@ class UnitTests(unittest.TestCase):
             self.assertEqual(json.loads(archive.read("status.json"))["version"], 3)
         _, _, accepted = self.read(path, parser)
         self.assertEqual(accepted["TWO"][3]["summary"], b"SUM v1")
+
+    def test_a_versioned_unit_fetches_every_file_from_the_version_its_pointer_names(self):
+        parser, source, site = self.versioned()
+        first = self.dir / "first.zip"
+        collect(site, first, parser=parser, source=source)
+        _, record, accepted = self.read(first, parser, source)
+        unit = record["counties"]["THREE"]
+        self.assertEqual(unit["status"], "current")
+        self.assertEqual(unit["files"]["summary"]["url"], CLARITY + "7/json/en/summary.json")
+        self.assertEqual(unit["files"]["pointer"]["url"], CLARITY + "current_ver.txt")
+        self.assertEqual(
+            accepted["THREE"][3],
+            {"pointer": b"7", "settings": b"CSET 7", "summary": b"CSUM 7"},
+        )
+        # The pointer is read before the files that depend on it.
+        asked = [u for u in site.asked if u.startswith(CLARITY)]
+        self.assertEqual(asked[0], CLARITY + "current_ver.txt")
+
+    def test_a_new_version_moves_the_whole_unit_and_a_bad_pointer_keeps_the_old_one(self):
+        parser, source, site = self.versioned()
+        first, second, third = (self.dir / f"{n}.zip" for n in ("first", "second", "third"))
+        collect(site, first, parser=parser, source=source)
+        site.pages[CLARITY + "current_ver.txt"] = b"8"
+        site.pages[CLARITY + "8/json/en/electionsettings.json"] = b"CSET 8"
+        site.pages[CLARITY + "8/json/en/summary.json"] = b"CSUM 8"
+        collect(site, second, previous=first, parser=parser, source=source)
+        _, record, accepted = self.read(second, parser, source)
+        self.assertEqual(record["counties"]["THREE"]["status"], "current")
+        self.assertEqual(accepted["THREE"][3]["summary"], b"CSUM 8")
+        self.assertEqual(
+            record["counties"]["THREE"]["files"]["settings"]["url"],
+            CLARITY + "8/json/en/electionsettings.json",
+        )
+        # A pointer that is not a version number is refused, and the unit keeps version 8.
+        site.pages[CLARITY + "current_ver.txt"] = b"latest"
+        collect(site, third, previous=second, parser=parser, source=source)
+        _, record, accepted = self.read(third, parser, source)
+        self.assertEqual(record["counties"]["THREE"]["status"], "stale")
+        self.assertIn("version", record["counties"]["THREE"]["issue"])
+        self.assertEqual(accepted["THREE"][3]["summary"], b"CSUM 8")
+
+    def test_a_versioned_units_recorded_addresses_must_be_under_its_pointer(self):
+        parser, source, site = self.versioned()
+        first = self.dir / "first.zip"
+        collect(site, first, parser=parser, source=source)
+        changed = self.dir / "changed.zip"
+        with zipfile.ZipFile(first) as old, zipfile.ZipFile(changed, "w") as new:
+            members = {n: old.read(n) for n in old.namelist()}
+            document = json.loads(members["status.json"])
+            files = document["counties"]["THREE"]["files"]
+            files["summary"]["url"] = "https://elsewhere.example/7/json/en/summary.json"
+            members["status.json"] = json.dumps(document).encode()
+            for name, body in members.items():
+                new.writestr(name, body)
+        with self.assertRaisesRegex(ValueError, "identity mismatch"):
+            self.read(changed, parser, source)
 
 
 if __name__ == "__main__":
