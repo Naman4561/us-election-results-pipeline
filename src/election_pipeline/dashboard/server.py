@@ -348,10 +348,12 @@ def with_county_feeds(payload, geography, rows, now=None):
     """Attach frozen provenance, deriving operational age without changing vote counts."""
     now = now or datetime.now(timezone.utc)
     names = {f["id"]: f for f in geography["counties"]}
-    notes = {
-        c["key"]: c.get("source_note")
-        for c in state_adapter(payload["state"]).parser.policy()["counties"]
-    }
+    parser = state_adapter(payload["state"]).parser
+    notes = (
+        parser.source_notes()
+        if hasattr(parser, "source_notes")
+        else {c["key"]: c.get("source_note") for c in parser.policy()["counties"]}
+    )
     records = {}
     accepted = set()
     for original in rows:
@@ -395,6 +397,18 @@ def with_county_feeds(payload, geography, rows, now=None):
             if counties != accepted:
                 raise ValueError("County result/provenance coverage disagrees")
             continue
+        if not hasattr(adapter.parser, "house_policy"):
+            # A state whose districts come from the same county reports as its Senate race: a
+            # district's counties are a subset of the accepted ones, and it is partial while a
+            # county of its reviewed roster has no count.
+            if not counties <= accepted:
+                raise ValueError("A county reports a district but not the state's base race")
+            contest["missing_counties"] = sorted(
+                names[key]["name"]
+                for key in map(county_key, ROSTERS[payload["state"]][identity]["counties"])
+                if key not in counties
+            )
+            continue
         # A House district comes from certified county recaps only: a subset of the
         # accepted counties. It is partial while a county mapped to it has no count.
         certified = {k for k, r in records.items() if r.get("issue") == "certified"}
@@ -423,7 +437,7 @@ def with_county_feeds(payload, geography, rows, now=None):
             **counts,
             # A certified recap is final, so it counts as complete coverage, not stale.
             "complete": len(accepted) == len(names) and counts["stale"] == certified,
-            "basis": "named_candidates_from_collected_counties",
+            "basis": getattr(parser, "COUNTY_BASIS", "named_candidates_from_collected_counties"),
         },
     }
 

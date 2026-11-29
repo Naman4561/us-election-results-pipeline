@@ -290,6 +290,14 @@ def validate_source(source):
     return contract
 
 
+COUNTY_BASIS = "collected_county_reports"  # how the dashboard words the coverage of its counties
+
+
+def source_notes():
+    """A note a county's source adds on the dashboard: New Jersey's counties have none."""
+    return {}
+
+
 def auxiliary(source):
     """The unit status file a county bundle's parse writes; an old import zip's has none."""
     return county_bundle.STATUS_AUXILIARY if source.primary_filename == BUNDLE else {}
