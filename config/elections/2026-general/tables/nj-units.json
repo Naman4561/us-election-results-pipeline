@@ -1,0 +1,393 @@
+{
+ "provenance": "New Jersey's 2026 general election county sources, from the addresses scripts/nj_bundle.py fetched the November 19 to 21, 2026 imports from: each Clarity county's election path (its files are under the version its current_ver.txt names), Camden's and Sussex's results files and Salem's livevoterturnout page at fixed addresses. Bergen, Hunterdon and Warren have no address: their sites refuse automated clients, so their files are saved by the operator.",
+ "state": "NJ",
+ "election_date": "2026-11-03",
+ "compatible_policy_sha256": [],
+ "counties": [
+  {
+   "key": "atlantic",
+   "name": "Atlantic",
+   "format": "clarity",
+   "files": [
+    {
+     "role": "pointer",
+     "member": "clarity/atlantic.version",
+     "url": "https://results.enr.clarityelections.com/NJ/Atlantic/127487/current_ver.txt",
+     "pointer": true
+    },
+    {
+     "role": "settings",
+     "member": "clarity/atlantic.settings.json",
+     "path": "json/en/electionsettings.json"
+    },
+    {
+     "role": "summary",
+     "member": "clarity/atlantic.summary.json",
+     "path": "json/en/summary.json"
+    }
+   ]
+  },
+  {
+   "key": "bergen",
+   "name": "Bergen",
+   "format": "bergen",
+   "member": "bergen.pdf"
+  },
+  {
+   "key": "burlington",
+   "name": "Burlington",
+   "format": "clarity",
+   "files": [
+    {
+     "role": "pointer",
+     "member": "clarity/burlington.version",
+     "url": "https://results.enr.clarityelections.com/NJ/Burlington/127582/current_ver.txt",
+     "pointer": true
+    },
+    {
+     "role": "settings",
+     "member": "clarity/burlington.settings.json",
+     "path": "json/en/electionsettings.json"
+    },
+    {
+     "role": "summary",
+     "member": "clarity/burlington.summary.json",
+     "path": "json/en/summary.json"
+    }
+   ]
+  },
+  {
+   "key": "camden",
+   "name": "Camden",
+   "format": "ess",
+   "member": "camden.pdf",
+   "url": "https://www.camdencounty.com/wp-content/elections/general2026/2026_General_Election_Canvasser.pdf"
+  },
+  {
+   "key": "cape_may",
+   "name": "Cape May",
+   "format": "clarity",
+   "files": [
+    {
+     "role": "pointer",
+     "member": "clarity/cape_may.version",
+     "url": "https://results.enr.clarityelections.com/NJ/Cape_May/127585/current_ver.txt",
+     "pointer": true
+    },
+    {
+     "role": "settings",
+     "member": "clarity/cape_may.settings.json",
+     "path": "json/en/electionsettings.json"
+    },
+    {
+     "role": "summary",
+     "member": "clarity/cape_may.summary.json",
+     "path": "json/en/summary.json"
+    }
+   ]
+  },
+  {
+   "key": "cumberland",
+   "name": "Cumberland",
+   "format": "clarity",
+   "files": [
+    {
+     "role": "pointer",
+     "member": "clarity/cumberland.version",
+     "url": "https://results.enr.clarityelections.com/NJ/Cumberland/127562/current_ver.txt",
+     "pointer": true
+    },
+    {
+     "role": "settings",
+     "member": "clarity/cumberland.settings.json",
+     "path": "json/en/electionsettings.json"
+    },
+    {
+     "role": "summary",
+     "member": "clarity/cumberland.summary.json",
+     "path": "json/en/summary.json"
+    }
+   ]
+  },
+  {
+   "key": "essex",
+   "name": "Essex",
+   "format": "clarity",
+   "files": [
+    {
+     "role": "pointer",
+     "member": "clarity/essex.version",
+     "url": "https://results.enr.clarityelections.com/NJ/Essex/127486/current_ver.txt",
+     "pointer": true
+    },
+    {
+     "role": "settings",
+     "member": "clarity/essex.settings.json",
+     "path": "json/en/electionsettings.json"
+    },
+    {
+     "role": "summary",
+     "member": "clarity/essex.summary.json",
+     "path": "json/en/summary.json"
+    }
+   ]
+  },
+  {
+   "key": "gloucester",
+   "name": "Gloucester",
+   "format": "clarity",
+   "files": [
+    {
+     "role": "pointer",
+     "member": "clarity/gloucester.version",
+     "url": "https://results.enr.clarityelections.com/NJ/Gloucester/127298/current_ver.txt",
+     "pointer": true
+    },
+    {
+     "role": "settings",
+     "member": "clarity/gloucester.settings.json",
+     "path": "json/en/electionsettings.json"
+    },
+    {
+     "role": "summary",
+     "member": "clarity/gloucester.summary.json",
+     "path": "json/en/summary.json"
+    }
+   ]
+  },
+  {
+   "key": "hudson",
+   "name": "Hudson",
+   "format": "clarity",
+   "files": [
+    {
+     "role": "pointer",
+     "member": "clarity/hudson.version",
+     "url": "https://results.enr.clarityelections.com/NJ/Hudson/127495/current_ver.txt",
+     "pointer": true
+    },
+    {
+     "role": "settings",
+     "member": "clarity/hudson.settings.json",
+     "path": "json/en/electionsettings.json"
+    },
+    {
+     "role": "summary",
+     "member": "clarity/hudson.summary.json",
+     "path": "json/en/summary.json"
+    }
+   ]
+  },
+  {
+   "key": "hunterdon",
+   "name": "Hunterdon",
+   "format": "ess",
+   "member": "hunterdon.pdf"
+  },
+  {
+   "key": "mercer",
+   "name": "Mercer",
+   "format": "clarity",
+   "files": [
+    {
+     "role": "pointer",
+     "member": "clarity/mercer.version",
+     "url": "https://results.enr.clarityelections.com/NJ/Mercer/127554/current_ver.txt",
+     "pointer": true
+    },
+    {
+     "role": "settings",
+     "member": "clarity/mercer.settings.json",
+     "path": "json/en/electionsettings.json"
+    },
+    {
+     "role": "summary",
+     "member": "clarity/mercer.summary.json",
+     "path": "json/en/summary.json"
+    }
+   ]
+  },
+  {
+   "key": "middlesex",
+   "name": "Middlesex",
+   "format": "clarity",
+   "files": [
+    {
+     "role": "pointer",
+     "member": "clarity/middlesex.version",
+     "url": "https://results.enr.clarityelections.com/NJ/Middlesex/127580/current_ver.txt",
+     "pointer": true
+    },
+    {
+     "role": "settings",
+     "member": "clarity/middlesex.settings.json",
+     "path": "json/en/electionsettings.json"
+    },
+    {
+     "role": "summary",
+     "member": "clarity/middlesex.summary.json",
+     "path": "json/en/summary.json"
+    }
+   ]
+  },
+  {
+   "key": "monmouth",
+   "name": "Monmouth",
+   "format": "clarity",
+   "files": [
+    {
+     "role": "pointer",
+     "member": "clarity/monmouth.version",
+     "url": "https://results.enr.clarityelections.com/NJ/Monmouth/127586/current_ver.txt",
+     "pointer": true
+    },
+    {
+     "role": "settings",
+     "member": "clarity/monmouth.settings.json",
+     "path": "json/en/electionsettings.json"
+    },
+    {
+     "role": "summary",
+     "member": "clarity/monmouth.summary.json",
+     "path": "json/en/summary.json"
+    }
+   ]
+  },
+  {
+   "key": "morris",
+   "name": "Morris",
+   "format": "clarity",
+   "files": [
+    {
+     "role": "pointer",
+     "member": "clarity/morris.version",
+     "url": "https://results.enr.clarityelections.com/NJ/Morris/127576/current_ver.txt",
+     "pointer": true
+    },
+    {
+     "role": "settings",
+     "member": "clarity/morris.settings.json",
+     "path": "json/en/electionsettings.json"
+    },
+    {
+     "role": "summary",
+     "member": "clarity/morris.summary.json",
+     "path": "json/en/summary.json"
+    }
+   ]
+  },
+  {
+   "key": "ocean",
+   "name": "Ocean",
+   "format": "clarity",
+   "files": [
+    {
+     "role": "pointer",
+     "member": "clarity/ocean.version",
+     "url": "https://results.enr.clarityelections.com/NJ/Ocean/127556/current_ver.txt",
+     "pointer": true
+    },
+    {
+     "role": "settings",
+     "member": "clarity/ocean.settings.json",
+     "path": "json/en/electionsettings.json"
+    },
+    {
+     "role": "summary",
+     "member": "clarity/ocean.summary.json",
+     "path": "json/en/summary.json"
+    }
+   ]
+  },
+  {
+   "key": "passaic",
+   "name": "Passaic",
+   "format": "clarity",
+   "files": [
+    {
+     "role": "pointer",
+     "member": "clarity/passaic.version",
+     "url": "https://results.enr.clarityelections.com/NJ/Passaic/127401/current_ver.txt",
+     "pointer": true
+    },
+    {
+     "role": "settings",
+     "member": "clarity/passaic.settings.json",
+     "path": "json/en/electionsettings.json"
+    },
+    {
+     "role": "summary",
+     "member": "clarity/passaic.summary.json",
+     "path": "json/en/summary.json"
+    }
+   ]
+  },
+  {
+   "key": "salem",
+   "name": "Salem",
+   "format": "salem",
+   "member": "salem.html",
+   "url": "https://www.livevoterturnout.com/ENR/salemnjenr/13/en/Index_13.html",
+   "max_bytes": 20000000
+  },
+  {
+   "key": "somerset",
+   "name": "Somerset",
+   "format": "clarity",
+   "files": [
+    {
+     "role": "pointer",
+     "member": "clarity/somerset.version",
+     "url": "https://results.enr.clarityelections.com/NJ/Somerset/127569/current_ver.txt",
+     "pointer": true
+    },
+    {
+     "role": "settings",
+     "member": "clarity/somerset.settings.json",
+     "path": "json/en/electionsettings.json"
+    },
+    {
+     "role": "summary",
+     "member": "clarity/somerset.summary.json",
+     "path": "json/en/summary.json"
+    }
+   ]
+  },
+  {
+   "key": "sussex",
+   "name": "Sussex",
+   "format": "ess",
+   "member": "sussex.pdf",
+   "url": "https://www.sussexcountyclerk.org/DocumentCenter/View/4874/2026-NOV-3-GE---OFFICIAL-results---countywide-SUPP"
+  },
+  {
+   "key": "union",
+   "name": "Union",
+   "format": "clarity",
+   "files": [
+    {
+     "role": "pointer",
+     "member": "clarity/union.version",
+     "url": "https://results.enr.clarityelections.com/NJ/Union/127567/current_ver.txt",
+     "pointer": true
+    },
+    {
+     "role": "settings",
+     "member": "clarity/union.settings.json",
+     "path": "json/en/electionsettings.json"
+    },
+    {
+     "role": "summary",
+     "member": "clarity/union.summary.json",
+     "path": "json/en/summary.json"
+    }
+   ]
+  },
+  {
+   "key": "warren",
+   "name": "Warren",
+   "format": "ess",
+   "member": "warren.pdf"
+  }
+ ]
+}

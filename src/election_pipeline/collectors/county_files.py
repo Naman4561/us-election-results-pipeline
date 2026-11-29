@@ -18,7 +18,7 @@ from threading import Lock
 
 from election_pipeline.collect import FetchFailure, FetchResponse, fetch_file
 from election_pipeline.collectors.clarity import version_base
-from election_pipeline.county_bundle import unit_files, unit_sha256
+from election_pipeline.county_bundle import REPORT_BYTES, unit_files, unit_sha256
 from election_pipeline.states import state_adapter
 from election_pipeline.storage import file_hash, utc_now
 
@@ -108,13 +108,13 @@ def fetch_bundle(
     # leaves its bundle member empty; without a store (offline tests) members stay inline.
     external = store is not None
 
-    def request(url, path, conditions):
-        """One file within this cycle's time and byte budgets."""
+    def request(url, path, conditions, limit=REPORT_BYTES):
+        """One file within this cycle's time and byte budgets (``limit``: its own size limit)."""
         remaining = settings.max_download_seconds - (time.monotonic() - started)
         if remaining <= 0:
             raise CollectionDeferred("County collection cycle exhausted its time budget")
         with budget_lock:
-            allowance = min(8_000_000, budget[0])
+            allowance = min(limit, budget[0])
             if allowance <= 0:
                 raise CollectionDeferred("County cycle byte budget exhausted")
             budget[0] -= allowance
@@ -196,7 +196,9 @@ def fetch_bundle(
                             conditions["If-Modified-Since"] = headers["last-modified"]
                     path = directory / ("fetch-" + file["member"])
                     fetched[role] = (None, path, conditions)
-                    result = request(urls[role], path, conditions)
+                    result = request(
+                        urls[role], path, conditions, file.get("max_bytes", REPORT_BYTES)
+                    )
                     fetched[role] = (result, path, conditions)
                     if result.status == 304:
                         if not cached or not conditions:
@@ -334,7 +336,9 @@ def fetch_bundle(
             path = directory / ("fetch-" + county["member"])
             result, issue, rejected_sha, quarantine_path = None, None, None, None
             try:
-                result = request(county["url"], path, conditions)
+                result = request(
+                    county["url"], path, conditions, county.get("max_bytes", REPORT_BYTES)
+                )
                 if result.status == 304:
                     if not cached or not conditions:
                         raise ValueError(

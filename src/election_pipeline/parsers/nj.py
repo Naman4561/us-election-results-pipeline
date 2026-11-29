@@ -44,6 +44,44 @@ MAX_PAGES = 400
 MARKS = re.compile(
     r"^(?:REP|DEM|IND|NON|NP[A-D]|ETC|SWP|SIG|HSF|N-[A-F]|NM[0-9A-D]|NO[CD])\s+|\s+\([A-Z]\)$"
 )
+
+
+def units():
+    """The county contract (``tables/nj-units.json``): each county's unit, its format and the
+    files its results come from, which must be exactly the counties of the reviewed contest table
+    in the same formats. A unit is one file (a ``member`` and, unless the operator saves it by
+    hand, a ``url``) or several (``files``), where a file with a ``path`` is found under the
+    version its unit's ``pointer`` file names."""
+    value = ballot.table("nj-units.json")
+    contests = ballot.table("nj-contests.json")["counties"]
+    if (value["state"], value["election_date"]) != ("NJ", "2026-11-03"):
+        raise ValueError("New Jersey's units are for another election")
+    keys = [unit["key"] for unit in value["counties"]]
+    if len(set(keys)) != len(keys) or set(keys) != set(contests):
+        raise ValueError("New Jersey's units are not the counties of its contest table")
+    members = []
+    for unit in value["counties"]:
+        if unit["format"] != contests[unit["key"]]["format"]:
+            raise ValueError(f"{unit['key']}: the unit's format differs from the contest table's")
+        if ("files" in unit) == ("member" in unit):
+            raise ValueError(f"{unit['key']}: a unit is one member or a list of files")
+        files = unit.get("files") or [unit]
+        pointers = [f for f in files if f.get("pointer")]
+        if any(f.get("path") for f in files) != (len(pointers) == 1) or len(pointers) > 1:
+            raise ValueError(f"{unit['key']}: versioned files need exactly one pointer")
+        for f in files:
+            members.append(f["member"])
+            if f.get("path") and f.get("url"):
+                raise ValueError(f"{unit['key']}: a versioned file has a path, not an address")
+            if f.get("url") and not f["url"].startswith("https://"):
+                raise ValueError(f"{unit['key']}: addresses are https")
+            if f.get("max_bytes", 1) not in range(1, MAX_BYTES + 1):
+                raise ValueError(f"{unit['key']}: a size limit is up to {MAX_BYTES} bytes")
+    if len(set(members)) != len(members):
+        raise ValueError("New Jersey's units name a member twice")
+    return value
+
+
 ESS = ("camden", "hunterdon", "sussex", "warren")
 COUNT = r"[0-9]{1,3}(?:,[0-9]{3})*"
 

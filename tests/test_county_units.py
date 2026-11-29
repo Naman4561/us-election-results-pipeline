@@ -13,7 +13,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from election_pipeline import county_bundle
-from election_pipeline.collect import FetchResponse
+from election_pipeline.collect import FetchFailure, FetchResponse
 from election_pipeline.collectors import county_files
 from election_pipeline.settings import CollectorSettings
 from election_pipeline.storage import ArchiveStore
@@ -103,6 +103,8 @@ class Site:
         body = self.pages[url]
         if isinstance(body, int):
             return FetchResponse(body, {}, url, 0, "", ())
+        if len(body) > settings.max_download_bytes:
+            raise FetchFailure("The file is larger than its size limit", retryable=False)
         path.write_bytes(body)
         import hashlib
 
@@ -308,6 +310,27 @@ class UnitTests(unittest.TestCase):
                 new.writestr(name, body)
         with self.assertRaisesRegex(ValueError, "identity mismatch"):
             self.read(changed, parser, source)
+
+    def test_a_unit_may_carry_its_own_size_limit(self):
+        big = b"x" * 9_000_000
+        pages = {"one": big, "two/settings": b"SET", "two/summary": b"SUM"}
+        # Over the default limit of 8 MB: the unit of one file is not collected.
+        first = self.dir / "first.zip"
+        collect(Site(**pages), first)
+        _, record, _ = self.read(first)
+        self.assertEqual(record["counties"]["ONE"]["status"], "unavailable")
+        self.assertIn("size limit", record["counties"]["ONE"]["issue"])
+
+        # With a limit of its own it is accepted, and read back under that limit.
+        class Roomy(Parser):
+            CERTIFIED_BYTES = 30_000_000  # the bundle's member limit
+
+        parser = Roomy(({**ONE, "max_bytes": 20_000_000}, TWO))
+        second = self.dir / "second.zip"
+        collect(Site(**pages), second, parser=parser)
+        _, record, accepted = self.read(second, parser)
+        self.assertEqual(record["counties"]["ONE"]["status"], "current")
+        self.assertEqual(len(accepted["ONE"][3]), 9_000_000)
 
 
 if __name__ == "__main__":

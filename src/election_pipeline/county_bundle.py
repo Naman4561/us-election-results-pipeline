@@ -117,13 +117,13 @@ def county_bytes(parser, archive, county, record, external):
                 f["member"],
                 (recorded[f["role"]] or {}).get("raw_sha256"),
                 external,
-                REPORT_BYTES,
+                f.get("max_bytes", REPORT_BYTES),
             )
             for f in files
         }
-    limit = (
-        parser.CERTIFIED_BYTES if record.get("issue") == parser.COUNTY_CERTIFIED else REPORT_BYTES
-    )
+    limit = county.get("max_bytes", REPORT_BYTES)
+    if record.get("issue") == parser.COUNTY_CERTIFIED:
+        limit = parser.CERTIFIED_BYTES
     return stored(archive, county["member"], record.get("raw_sha256"), external, limit)
 
 
