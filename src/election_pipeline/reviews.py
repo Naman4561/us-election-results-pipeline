@@ -19,7 +19,7 @@ that takes reviews (Illinois by authority, Wisconsin by county).
 Reviews written before this format (Illinois's ``authority``, Wisconsin's ``county``,
 both ``reviewed_by`` and ``reviewed_on``) stay readable unchanged, so every archived
 import parses as it did. Mississippi's county reviews and the certified-results CSV
-carry their own contracts and keep their readers (parsers/county_reports.py,
+carry their own contracts and keep their readers (parsers/ms_reports.py,
 parsers/certified.py).
 """
 

@@ -16,7 +16,7 @@ from election_pipeline.county_import import import_county, set_house, write_temp
 from election_pipeline.database import import_fetches
 from election_pipeline.deployment import containers
 from election_pipeline.parsers import ms
-from election_pipeline.parsers.county_reports import reviewed_file
+from election_pipeline.parsers.ms_reports import reviewed_file
 from election_pipeline.pipeline import collect_source
 
 

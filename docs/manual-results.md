@@ -116,7 +116,7 @@ with one tool for every state that takes reviews (`scripts/review.py write`, `si
 it through one validator, which refuses an unsigned review, one for other files, or
 counts that do not add up to the totals the report prints. Reviews written before the
 format (`reviewed_by`) stay readable. Mississippi's county reviews and the certified
-CSV keep their own contracts (`parsers/county_reports.py`, `parsers/certified.py`).
+CSV keep their own contracts (`parsers/ms_reports.py`, `parsers/certified.py`).
 
 Every release replays each published manual source's last import under its new image
 before it goes live, so a code change that breaks one of these parsers stops the

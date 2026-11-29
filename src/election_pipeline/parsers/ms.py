@@ -9,6 +9,7 @@ import sys
 import zipfile
 from datetime import datetime, timedelta, timezone
 from html.parser import HTMLParser
+from pathlib import Path
 
 from election_pipeline import county_bundle, elections
 from election_pipeline.county_bundle import stamp
@@ -16,6 +17,7 @@ from election_pipeline.parsers.html import Tree
 from election_pipeline.parsers.local import pdf
 from election_pipeline.parsers.results import finish
 from election_pipeline.platforms import party_names
+from election_pipeline.storage import file_hash
 
 NUMBER = r"(?:0|[1-9][0-9]*|[1-9][0-9]{0,2}(?:,[0-9]{3})+)"
 FEED_FIELDS = (
@@ -464,7 +466,7 @@ def read_county(raw, county, contract=None):
     elif county["format"] == "html_hart_cumulative":
         result = hart_html(raw, county, contract)
     elif county["format"] == "html_hart_sunflower":
-        from election_pipeline.parsers.county_reports import sunflower_hart
+        from election_pipeline.parsers.ms_reports import sunflower_hart
 
         result = sunflower_hart(raw, county, contract)
     elif county["format"] == "html_county_news":
@@ -490,7 +492,7 @@ def read_snapshot(raw, county, contract, record):
         if not record.get("review"):
             return read_county(raw, county, contract)
         # A reviewed copy of the configured report, imported while the feed is refused.
-    from election_pipeline.parsers.county_reports import reviewed_file
+    from election_pipeline.parsers.ms_reports import reviewed_file
 
     review = record.get("review")
     parsed = reviewed_file(raw, county, contract, review)
@@ -511,6 +513,67 @@ def previous_counties(archive_path, source):
 
 def read_bundle(archive_path, source):
     return county_bundle.read_bundle(sys.modules[__name__], archive_path, source)
+
+
+# The county intake (county_import) asks the state's parser for what only it knows.
+OBSERVED_AFTER = "2026-11-03T00:00:00-06:00"  # no report was observed before the election
+
+
+def read_reviewed(raw, county, contract, review):
+    """A county's original report read under its signed review (certified recaps included)."""
+    from election_pipeline.parsers.ms_reports import reviewed_file
+
+    return reviewed_file(raw, county, contract, review)
+
+
+def review_template(source, contract, county, file):
+    """The review an operator completes for ``file``: every field the review must state."""
+    return dict(
+        state=source.state,
+        county=county["key"],
+        election_date=source.election_date,
+        contest_id=contract["contest_id"],
+        raw_sha256=file_hash(Path(file)),
+        source_url=county.get("url"),
+        official_page_url=None,
+        observed_at=None,
+        reviewed_by=None,
+        countywide_report_confirmed=False,
+        report_generated_at=None,
+        report_date=None,
+        report_time_note=None,
+        certified=False,
+        certified_on=None,
+        counts={n: None for n in contract["candidates"]},
+        write_in_votes=None,
+        write_in_label=None,
+        reported_candidate_vote_total=None,
+        precincts_reporting=None,
+        precincts_total=None,
+        absentee_scope="unspecified",
+        affidavit_scope="unspecified",
+    )
+
+
+def check_option(option, contract, accepted, allow_missing):
+    """Whether an operator may turn ``option`` on. House counts need a certified House count for
+    every county but those named in ``allow_missing``, and every district at least one."""
+    if option != "house":
+        raise ValueError(f"Mississippi has no option {option!r}")
+    keys = {c["key"] for c in contract["counties"]}
+    if not allow_missing <= keys:
+        raise ValueError("Name configured Mississippi counties to allow missing")
+    certified = {
+        key
+        for key, (_, record, parsed, _) in accepted.items()
+        if record.get("issue") == COUNTY_CERTIFIED and parsed.get("house")
+    }
+    missing = sorted(keys - certified - allow_missing)
+    if missing:
+        raise ValueError("These counties have no certified House count: " + ", ".join(missing))
+    districts = {contest for key in certified for contest in accepted[key][2]["house"]}
+    if districts != set(house_policy()["districts"]):
+        raise ValueError("Every House district needs at least one certified county")
 
 
 # Per-county collection health, loaded into ms.county_feeds beside the shared results.
