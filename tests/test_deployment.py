@@ -538,6 +538,17 @@ class DeploymentTests(unittest.TestCase):
             result = control.convert_import(self.path, wi, self.prod, self.config)
         self.assertEqual(result["counties"], 72)
         self.assertEqual(run.call_args.args[3], ["convert-import", "--source", wi])
+        # The live publication's snapshot names the zip of a source with no collector state.
+        with (
+            patch.object(control, "live_results", return_value={wi: ("p1", "f" * 64)}),
+            patch.object(
+                containers, "offline_command", return_value='{"outcome": "converted"}'
+            ) as run,
+        ):
+            control.convert_import(self.path, wi, self.prod, self.config)
+        self.assertEqual(
+            run.call_args.args[3], ["convert-import", "--source", wi, "--raw-sha256", "f" * 64]
+        )
 
     @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
     def test_import_county_names_its_source_and_passes_each_part_of_a_county_that_posts_several(

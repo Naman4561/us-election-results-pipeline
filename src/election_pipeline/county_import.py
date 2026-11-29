@@ -271,14 +271,18 @@ def commit_offline(store, state, source, settings, temporary, fetched, **details
     return archive
 
 
-def convert_import(source, settings, data_dir):
+def convert_import(source, settings, data_dir, raw_sha256=None):
     """The county bundle's first version, built offline from the import zip the source holds.
 
     A state collected by hand into one import zip moves to a county bundle without losing a
     county: the parser reads each county's file and receipt out of the zip (``legacy_imports``),
     each is checked by the same reader the intake uses, and every county enters the bundle as an
     operator's saved report. Nothing is fetched; the next polls replace the counties that have an
-    address. The source's state must hold an import zip, not a bundle already."""
+    address. The source's state must hold an import zip, not a bundle already.
+
+    The zip is the one the collector state names. A zip imported by hand before the source had
+    any state has none, so ``raw_sha256`` (the live publication's snapshot) names it instead, and
+    the stored archive must match that hash."""
     parser = parser_of(source)
     if not hasattr(parser, "legacy_imports"):
         raise ValueError(f"{source.state}'s import zip cannot be converted; collect it instead")
@@ -287,6 +291,8 @@ def convert_import(source, settings, data_dir):
     with store.lock():
         state = store.read_state()
         previous = store.cached_archive(state)
+        if previous is None and raw_sha256:
+            previous = store.cached_archive({"sha256": raw_sha256})
         if previous is None:
             raise ValueError("The source holds no archive to convert")
         if parser.is_bundle(previous):

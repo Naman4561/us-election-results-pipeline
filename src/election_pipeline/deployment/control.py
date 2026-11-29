@@ -1330,12 +1330,15 @@ def convert_import(path, name, prod, config):
         entry = value["sources"][name]
         if not entry["enabled"] or entry["acquisition"] != "http" or not entry.get("paused"):
             raise ValueError("Convert a paused HTTP source (deploy set-acquisition, then pause)")
+        # A zip imported by hand has no collector state: the live publication names its snapshot.
+        live = live_results(prod).get(name)
+        named = ["--raw-sha256", live[1]] if live and live[1] else []
         return json.loads(
             containers.offline_command(
                 value["release"]["image_id"],
                 prod,
                 config,
-                ["convert-import", "--source", name],
+                ["convert-import", "--source", name, *named],
             )
         )
 

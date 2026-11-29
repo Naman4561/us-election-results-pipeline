@@ -238,6 +238,23 @@ class IntakeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "holds no archive"):
             convert_import(self.f.source, self.f.settings, self.f.dir / "nowhere")
 
+    def test_a_zip_imported_before_the_source_had_state_is_named_by_its_hash(self):
+        root = self.f.dir / "data-stateless"
+        store = ArchiveStore(root, self.f.source)
+        legacy = self.f.legacy_archive()
+        digest = hashlib.sha256(legacy.read_bytes()).hexdigest()
+        target = store.archive_path(digest)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(legacy.read_bytes())
+        with self.assertRaisesRegex(ValueError, "holds no archive"):
+            convert_import(self.f.source, self.f.settings, root)
+        with self.assertRaisesRegex(ValueError, "holds no archive"):
+            convert_import(self.f.source, self.f.settings, root, "0" * 64)
+        result = convert_import(self.f.source, self.f.settings, root, digest)
+        self.assertEqual((result["outcome"], result["counties"]), ("converted", 6))
+        archive = store.archive_path(store.read_state()["sha256"])
+        self.assertEqual(len(wi.read_bundle(archive, self.f.source)[2]), 6)
+
 
 if __name__ == "__main__":
     unittest.main()

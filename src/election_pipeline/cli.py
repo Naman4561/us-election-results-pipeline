@@ -127,6 +127,7 @@ def main(argv: list[str] | None = None) -> int:
     convert.add_argument("--config", type=Path, default=Path("config"))
     convert.add_argument("--source", required=True)
     convert.add_argument("--data-dir", type=Path, default=Path("data"))
+    convert.add_argument("--raw-sha256", help="The zip's hash, for a source with no state")
 
     house = commands.add_parser("ms-house", help="Turn Mississippi's House districts on or off")
     house.add_argument("--config", type=Path, default=Path("config"))
@@ -179,7 +180,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "convert-import":
             from election_pipeline.county_import import convert_import
 
-            result = convert_import(sources[args.source], settings, args.data_dir)
+            result = convert_import(sources[args.source], settings, args.data_dir, args.raw_sha256)
             print(json.dumps(result, sort_keys=True))
             return 0
         if args.command == "ms-house":
