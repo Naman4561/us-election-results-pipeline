@@ -117,6 +117,33 @@ def run_one(image, name, status, prod, config, *, mode=None, extra=()):
     return result
 
 
+def run_republish(image, name, prod, config):
+    """Publish ``name``'s live snapshot again if older code made it (``scripts/run_republish.py``).
+
+    Only for a source the worker does not collect, a paused or a manual one; it changes
+    neither its pause nor its snapshot."""
+    output = containers.run_job(
+        image,
+        prod,
+        config,
+        ["scripts/run_republish.py", "--source", name],
+        timeout=int(config.get("JOB_TIMEOUT", "240")),
+    )
+    result = [json.loads(line) for line in output.splitlines() if line.startswith("{")][-1]
+    if result.get("source_id") != name:
+        raise ValueError("Worker returned the wrong source identity")
+    return result
+
+
+def held(value):
+    """The enabled sources the worker does not collect: paused ones and manual ones."""
+    return sorted(
+        name
+        for name, entry in value["sources"].items()
+        if entry["enabled"] and (entry.get("paused") or entry["acquisition"] == "manual")
+    )
+
+
 INTERRUPTED = "The worker stopped this job at its timeout before the publication finished"
 LOCK_TRIES = 5
 
@@ -227,6 +254,52 @@ def idle(name, entry, image, prod, ledger, settings, sources, now):
     return now < next_collection(source, datetime.fromisoformat(state["last_checked_at"]), now)
 
 
+def republish_held(value, prod, config, ledger, deadline):
+    """Publish again each source the worker does not collect whose live publication was made
+    by code older than this release's, within the cycle's budget.
+
+    A paused source (which is how a certified one is left) and a manual one are never run
+    by the cycle, so a release that changes what the parser writes would leave them on the
+    old code, and the nightly reproduction would rightly report them. Each is published
+    again from the snapshot it already publishes, with its status and attestation; one that
+    is current is recorded in the idle ledger and not looked at again until the release,
+    its status or its snapshot changes."""
+    image = value["release"]["image_id"]
+    live = live_results(prod)
+
+    def refresh(name):
+        entry = value["sources"][name]
+        marker = {"image": image, "status": entry["status"], "raw_sha256": live[name][1]}
+        if ledger.get(name) == marker:
+            return {"source_id": name, "outcome": "not_due", "skipped": "idle"}
+        if time.monotonic() >= deadline:
+            return {"source_id": name, "outcome": "awaiting_publication", "skipped": "budget"}
+        started = datetime.now(timezone.utc)
+        remaining = max(1, int(deadline - time.monotonic()))
+        budget = {
+            **config,
+            "JOB_TIMEOUT": str(min(int(config.get("JOB_TIMEOUT", "240")), remaining)),
+        }
+        try:
+            result = run_republish(image, name, prod, budget)
+        except containers.JobTimeout as error:
+            close_interrupted(prod, name, started)
+            result = {"source_id": name, "outcome": "failed", "error": str(error)}
+        except Exception as error:
+            result = {"source_id": name, "outcome": "failed", "error": str(error)}
+        if result["outcome"] in ("already_current", "succeeded"):
+            ledger[name] = marker
+        elif result["outcome"] != "locked":
+            ledger.pop(name, None)
+        encoded = redacted(json.dumps(result), prod)
+        print(encoded, flush=True)
+        return json.loads(encoded)
+
+    names = [n for n in held(value) if n in live and n in catalog.configured()]
+    with ThreadPoolExecutor(max_workers=parallel_jobs(config)) as pool:
+        return list(pool.map(refresh, names))
+
+
 def run_enabled(path, prod, config):
     """One bounded cycle over every enabled HTTP source, least recently run first."""
     from election_pipeline.settings import load_config
@@ -300,6 +373,7 @@ def run_enabled(path, prod, config):
         elif r["outcome"] not in ("deferred", "paused") and r.get("skipped") != "idle":
             # Only a run that did not publish its snapshot clears the record.
             ledger.pop(name, None)
+    results += republish_held(value, prod, config, ledger, deadline)
     atomic_json(ledger_path, {"schema_version": 1, "sources": ledger})
     ok = all(r["outcome"] in GOOD for r in results)
     atomic_json(
