@@ -204,7 +204,7 @@ zip, then its counties polled). To `http` the entry must be enabled and is left 
 release collects nothing until `deploy resume`; the last publication stays served. To `manual` it
 must be paused or disabled. It edits nothing else.
 
-A source whose counties were imported by hand as one zip (Wisconsin) is moved to its county
+A source whose counties were imported by hand as one zip (Wisconsin, Illinois) is moved to its county
 bundle with `deploy convert-import --source` once it is paused and HTTP: the first bundle is
 built offline from the zip, with every county, and nothing is published until the next run
 parses it. `deploy import-county --source XX --county KEY --file F --review-json R` (or
@@ -219,6 +219,18 @@ RAW_ARCHIVE --out-dir DATA_DIR/county-intake/nj --saved-by NAME` (it checks each
 the zip's recorded SHA-256 and writes each file's receipt), run the `import-county` commands it
 prints, and the next cycle publishes. Wisconsin's `convert-import` also works for a source with
 no collector state, as a hand import leaves: the live publication's snapshot names the zip.
+
+Illinois's cutover is Wisconsin's: release, `set-acquisition --source il_2026_general` (left
+paused), `convert-import --source il_2026_general` (the 98 authorities of the last import zip, each
+a saved report with its receipt; a Clarity site's `current_ver.txt`, which the zip did not keep, is
+made from the version its files' addresses name), `resume`. The first collection polls the 54
+authorities that have an address (replacing their snapshots) and leaves the 54 reviewed ones as
+saved; a poll that fails keeps its snapshot. The 10 authorities the import lacks (Alexander,
+Edwards, Ford, Galesburg, Henderson, Massac, Piatt, Pope, Saline, Wabash) are reviewed units
+that wait for `import-county` with a receipt and a signed review. A county publishes only when
+every authority in it is in (Knox waits for Galesburg), so a new report never takes a county
+out. Chicago's results are the page's own form posted back, once per race, with the page's token
+(the collector fetches the page first, as a browser does).
 
 `deploy pause --source` stops collecting a source while its last publication stays
 public, such as a site that is down for days; `deploy resume --source` starts it again.

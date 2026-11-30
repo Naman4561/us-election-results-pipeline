@@ -7,14 +7,18 @@ refreshes its last-success time or discards another county's accepted results.
 
 import hashlib
 import json
+import re
 import tempfile
 import time
 import zipfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import replace
 from datetime import timedelta
+from html import unescape
+from http.cookiejar import CookieJar
 from pathlib import Path
 from threading import Lock
+from urllib.parse import urlencode
 
 from election_pipeline.collect import FetchFailure, FetchResponse, fetch_file
 from election_pipeline.collectors.clarity import version_base
@@ -35,6 +39,16 @@ def cached_raw(cached, file):
 
 def has_url(county):
     return any(f.get("url") for f in unit_files(county))
+
+
+def form_token(raw, name):
+    """{name: value} of the hidden input a page's form carries under ``name``: the token that
+    ties a posted form to the page that showed it (Drupal's ``form_build_id``)."""
+    for tag in re.findall(r"<input\b[^>]*>", raw.decode("utf-8", errors="replace")):
+        attributes = dict(re.findall(r'([\w-]+)="([^"]*)"', tag))
+        if attributes.get("name") == name and attributes.get("value"):
+            return {name: unescape(attributes["value"])}
+    raise ValueError(f"The page's form has no {name}")
 
 
 class CollectionDeferred(ValueError):
@@ -109,8 +123,9 @@ def fetch_bundle(
     # leaves its bundle member empty; without a store (offline tests) members stay inline.
     external = store is not None
 
-    def request(url, path, conditions, limit=REPORT_BYTES):
-        """One file within this cycle's time and byte budgets (``limit``: its own size limit)."""
+    def request(url, path, conditions, limit=REPORT_BYTES, form=None, cookies=None):
+        """One file within this cycle's time and byte budgets (``limit``: its own size limit).
+        ``form`` posts an official page's own form back to it (see ``form_session``)."""
         remaining = settings.max_download_seconds - (time.monotonic() - started)
         if remaining <= 0:
             raise CollectionDeferred("County collection cycle exhausted its time budget")
@@ -126,7 +141,12 @@ def fetch_bundle(
             max_download_bytes=allowance,
         )
         try:
-            return fetch_file(source, limits, path, conditions, url=url)
+            posted = {
+                name: value
+                for name, value in (("form", form), ("cookies", cookies))
+                if value is not None
+            }
+            return fetch_file(source, limits, path, conditions, url=url, **posted)
         finally:
             used = min(allowance, path.stat().st_size if path.exists() else 0)
             with budget_lock:
@@ -177,7 +197,17 @@ def fetch_bundle(
             # (a Clarity site's current_ver.txt), so the pointer is fetched first; every file of
             # the unit then comes from one publication.
             urls, base = {f["role"]: f.get("url") for f in files}, None
+            form, jar = county.get("form"), CookieJar()
             try:
+                if form:
+                    # A unit whose files are one official form's answers: the page is fetched
+                    # first, as a browser does, and each file is that form posted back with
+                    # the page's own token and the file's field.
+                    page = directory / ("fetch-" + county["key"] + ".page")
+                    shown = request(form["page"], page, {}, cookies=jar)
+                    if shown.status != 200:
+                        raise ValueError(f"County HTTP {shown.status}")
+                    token = form_token(page.read_bytes(), form["token"])
                 for file in sorted(files, key=lambda f: not f.get("pointer")):
                     role = file["role"]
                     if file.get("path"):
@@ -190,15 +220,25 @@ def fetch_bundle(
                         prior_file.get("headers", {}) if prior_file.get("url") == urls[role] else {}
                     )
                     conditions = {}
-                    if cached and not force_download:
+                    if cached and not force_download and not form:
                         if headers.get("etag"):
                             conditions["If-None-Match"] = headers["etag"]
                         elif headers.get("last-modified"):
                             conditions["If-Modified-Since"] = headers["last-modified"]
                     path = directory / ("fetch-" + file["member"])
                     fetched[role] = (None, path, conditions)
+                    answer = (
+                        {
+                            "form": urlencode(
+                                {**form["fields"], form["field"]: file[form["field"]], **token}
+                            ).encode("ascii"),
+                            "cookies": jar,
+                        }
+                        if form
+                        else {}
+                    )
                     result = request(
-                        urls[role], path, conditions, file.get("max_bytes", REPORT_BYTES)
+                        urls[role], path, conditions, file.get("max_bytes", REPORT_BYTES), **answer
                     )
                     fetched[role] = (result, path, conditions)
                     if result.status == 304:
@@ -291,6 +331,11 @@ def fetch_bundle(
                         else {}
                     ),
                 }
+            if not issue and county.get("poll") == "once":
+                record.update(status="stale", issue=POLLED_ONCE)
+            if issue and cached and prior.get("review"):
+                # A failed poll keeps the reviewed manual snapshot as it was imported.
+                record = {**prior, "last_attempt_at": finished, "poll_issue": issue}
             if issue and issue.startswith("CollectionDeferred:"):
                 record["retry_priority_at"] = (
                     prior.get("retry_priority_at") or prior.get("last_attempt_at") or "1970"

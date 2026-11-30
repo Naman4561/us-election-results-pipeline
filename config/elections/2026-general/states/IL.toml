@@ -1,5 +1,7 @@
 code = "IL"
 methods = ["total_votes"]
+collection_backend = "county_files"
+county_feed_status = true
 collected_counties = true
 vote_basis = "collected_county_reports"
 
@@ -8,15 +10,334 @@ governor = true
 house = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
 
 [acquisition]
-mode = "manual"
-final = false
-max_age_seconds = 21600
+mode = "http"
 
 [source]
 id = "il_2026_general"
 page = "https://www.elections.il.gov/ElectionOperations/ElectionAuthorities.aspx"
 url = "https://www.elections.il.gov/ElectionOperations/ElectionAuthorities.aspx"
 format = "bundle"
-primary_filename = "results.zip"
-expected_members = ["results.zip"]
+primary_filename = "county-status.json"
+expected_members = [
+  "adams.pdf",
+  "alexander.pdf",
+  "bloomington.settings.json",
+  "bloomington.summary.json",
+  "bloomington.version",
+  "bond.html",
+  "boone.html",
+  "brown.pdf",
+  "bureau.html",
+  "calhoun.bin",
+  "carroll.html",
+  "cass.json",
+  "champaign.txt",
+  "chicago.il-01.json",
+  "chicago.il-02.json",
+  "chicago.il-03.json",
+  "chicago.il-04.json",
+  "chicago.il-05.json",
+  "chicago.il-06.json",
+  "chicago.il-07.json",
+  "chicago.il-08.json",
+  "chicago.il-09.json",
+  "chicago.il-gov.json",
+  "chicago.il-sen.json",
+  "christian.html",
+  "clark.html",
+  "clay.bin",
+  "clinton.races1.html",
+  "clinton.races2.html",
+  "clinton.races3.html",
+  "coles.html",
+  "cook.pdf",
+  "county-status.json",
+  "crawford.bin",
+  "cumberland.json",
+  "danville.htm",
+  "de_witt.html",
+  "dekalb.races1.html",
+  "dekalb.races2.html",
+  "dekalb.races3.html",
+  "douglas.html",
+  "dupage.settings.json",
+  "dupage.summary.json",
+  "dupage.version",
+  "east_st_louis.part1.html",
+  "east_st_louis.part2.html",
+  "east_st_louis.part3.html",
+  "edgar.html",
+  "edwards.pdf",
+  "effingham.html",
+  "fayette.html",
+  "ford.pdf",
+  "franklin.races1.html",
+  "franklin.races2.html",
+  "franklin.races3.html",
+  "fulton.bin",
+  "galesburg.pdf",
+  "gallatin.pdf",
+  "greene.json",
+  "grundy.bin",
+  "hamilton.bin",
+  "hancock.pdf",
+  "hardin.html",
+  "henderson.pdf",
+  "henry.races1.html",
+  "henry.races2.html",
+  "henry.races3.html",
+  "iroquois.bin",
+  "jackson.bin",
+  "jasper.bin",
+  "jefferson.pdf",
+  "jersey.bin",
+  "jo_daviess.bin",
+  "johnson.json",
+  "kane.html",
+  "kankakee.html",
+  "kendall.csv",
+  "knox.pdf",
+  "lake.settings.json",
+  "lake.summary.json",
+  "lake.version",
+  "lasalle.bin",
+  "lawrence.bin",
+  "lee.html",
+  "livingston.html",
+  "logan.html",
+  "macon.html",
+  "macoupin.settings.json",
+  "macoupin.summary.json",
+  "macoupin.version",
+  "madison.settings.json",
+  "madison.summary.json",
+  "madison.version",
+  "marion.races1.html",
+  "marion.races2.html",
+  "marion.races3.html",
+  "marshall.pdf",
+  "mason.html",
+  "massac.pdf",
+  "mcdonough.pdf",
+  "mchenry.csv",
+  "mclean.settings.json",
+  "mclean.summary.json",
+  "mclean.version",
+  "menard.bin",
+  "mercer.html",
+  "monroe.bin",
+  "montgomery.bin",
+  "morgan.json",
+  "moultrie.html",
+  "ogle.html",
+  "peoria.pdf",
+  "perry.json",
+  "piatt.pdf",
+  "pike.races1.html",
+  "pike.races2.html",
+  "pike.races3.html",
+  "pope.pdf",
+  "pulaski.pdf",
+  "putnam.html",
+  "randolph.races1.html",
+  "randolph.races2.html",
+  "randolph.races3.html",
+  "richland.pdf",
+  "rock_island.bin",
+  "rockford.settings.json",
+  "rockford.summary.json",
+  "rockford.version",
+  "saline.pdf",
+  "sangamon.settings.json",
+  "sangamon.summary.json",
+  "sangamon.version",
+  "schuyler.pdf",
+  "scott.json",
+  "shelby.bin",
+  "st_clair.part1.html",
+  "st_clair.part2.html",
+  "st_clair.part3.html",
+  "stark.bin",
+  "stephenson.html",
+  "tazewell.html",
+  "union.pdf",
+  "vermilion.html",
+  "wabash.pdf",
+  "warren.json",
+  "washington.json",
+  "wayne.races1.html",
+  "wayne.races2.html",
+  "wayne.races3.html",
+  "white.pdf",
+  "whiteside.html",
+  "will.csv",
+  "williamson.json",
+  "winnebago.settings.json",
+  "winnebago.summary.json",
+  "winnebago.version",
+  "woodford.html",
+]
+supplemental_members = [
+  "adams.pdf",
+  "alexander.pdf",
+  "bloomington.settings.json",
+  "bloomington.summary.json",
+  "bloomington.version",
+  "brown.pdf",
+  "calhoun.bin",
+  "champaign.txt",
+  "chicago.il-01.json",
+  "chicago.il-02.json",
+  "chicago.il-03.json",
+  "chicago.il-04.json",
+  "chicago.il-05.json",
+  "chicago.il-06.json",
+  "chicago.il-07.json",
+  "chicago.il-08.json",
+  "chicago.il-09.json",
+  "chicago.il-gov.json",
+  "chicago.il-sen.json",
+  "clay.bin",
+  "clinton.races1.html",
+  "clinton.races2.html",
+  "clinton.races3.html",
+  "cook.pdf",
+  "crawford.bin",
+  "danville.htm",
+  "dekalb.races1.html",
+  "dekalb.races2.html",
+  "dekalb.races3.html",
+  "dupage.settings.json",
+  "dupage.summary.json",
+  "dupage.version",
+  "east_st_louis.part1.html",
+  "east_st_louis.part2.html",
+  "east_st_louis.part3.html",
+  "edwards.pdf",
+  "ford.pdf",
+  "franklin.races1.html",
+  "franklin.races2.html",
+  "franklin.races3.html",
+  "fulton.bin",
+  "galesburg.pdf",
+  "gallatin.pdf",
+  "grundy.bin",
+  "hamilton.bin",
+  "hancock.pdf",
+  "henderson.pdf",
+  "henry.races1.html",
+  "henry.races2.html",
+  "henry.races3.html",
+  "iroquois.bin",
+  "jackson.bin",
+  "jasper.bin",
+  "jefferson.pdf",
+  "jersey.bin",
+  "jo_daviess.bin",
+  "johnson.json",
+  "kane.html",
+  "kendall.csv",
+  "knox.pdf",
+  "lake.settings.json",
+  "lake.summary.json",
+  "lake.version",
+  "lasalle.bin",
+  "lawrence.bin",
+  "macoupin.settings.json",
+  "macoupin.summary.json",
+  "macoupin.version",
+  "madison.settings.json",
+  "madison.summary.json",
+  "madison.version",
+  "marion.races1.html",
+  "marion.races2.html",
+  "marion.races3.html",
+  "marshall.pdf",
+  "massac.pdf",
+  "mcdonough.pdf",
+  "mchenry.csv",
+  "mclean.settings.json",
+  "mclean.summary.json",
+  "mclean.version",
+  "menard.bin",
+  "monroe.bin",
+  "montgomery.bin",
+  "peoria.pdf",
+  "piatt.pdf",
+  "pike.races1.html",
+  "pike.races2.html",
+  "pike.races3.html",
+  "pope.pdf",
+  "pulaski.pdf",
+  "randolph.races1.html",
+  "randolph.races2.html",
+  "randolph.races3.html",
+  "richland.pdf",
+  "rock_island.bin",
+  "rockford.settings.json",
+  "rockford.summary.json",
+  "rockford.version",
+  "saline.pdf",
+  "sangamon.settings.json",
+  "sangamon.summary.json",
+  "sangamon.version",
+  "schuyler.pdf",
+  "shelby.bin",
+  "st_clair.part1.html",
+  "st_clair.part2.html",
+  "st_clair.part3.html",
+  "stark.bin",
+  "union.pdf",
+  "wabash.pdf",
+  "wayne.races1.html",
+  "wayne.races2.html",
+  "wayne.races3.html",
+  "white.pdf",
+  "will.csv",
+  "winnebago.settings.json",
+  "winnebago.summary.json",
+  "winnebago.version",
+  "woodford.html",
+]
 min_interval_seconds = 600
+
+[source.files]
+"bond.html" = "https://il-bond.pollresults.net/"
+"boone.html" = "https://il-boone.pollresults.net/"
+"bureau.html" = "https://il-bureau.pollresults.net/"
+"carroll.html" = "https://il-carroll.pollresults.net/"
+"cass.json" = "https://cass.results.gbsvote.com/results/cass/2026-general/current/results.json"
+"christian.html" = "https://il-christian.pollresults.net/"
+"clark.html" = "https://il-clark.pollresults.net/"
+"coles.html" = "https://il-coles.pollresults.net/"
+"cumberland.json" = "https://cumberland.results.gbsvote.com/results/cumberland/2026-general/current/results.json"
+"de_witt.html" = "https://il-dewitt.pollresults.net/"
+"douglas.html" = "https://il-douglas.pollresults.net/"
+"edgar.html" = "https://il-edgar.pollresults.net/"
+"effingham.html" = "https://www.livevoterturnout.com/ENR/effinghamilenr/2/en/Index_2.html"
+"fayette.html" = "https://www.livevoterturnout.com/ENR/fayetteilenr/4/en/Index_4.html"
+"greene.json" = "https://greene.results.gbsvote.com/results/greene/2026-general/current/results.json"
+"hardin.html" = "https://il-hardin.pollresults.net/"
+"kankakee.html" = "https://il-kankakee.pollresults.net/"
+"lee.html" = "https://il-lee.pollresults.net/"
+"livingston.html" = "https://il-livingston.pollresults.net/"
+"logan.html" = "https://il-logan.pollresults.net/"
+"macon.html" = "https://il-macon.pollresults.net/"
+"mason.html" = "https://il-mason.pollresults.net/"
+"mercer.html" = "https://il-mercer.pollresults.net/"
+"morgan.json" = "https://morgan.results.gbsvote.com/results/morgan/2026-general/current/results.json"
+"moultrie.html" = "https://il-moultrie.pollresults.net/"
+"ogle.html" = "https://il-ogle.pollresults.net/"
+"perry.json" = "https://perry.results.gbsvote.com/results/perry/2026-general/current/results.json"
+"putnam.html" = "https://il-putnam.pollresults.net/"
+"scott.json" = "https://scott.results.gbsvote.com/results/scott/2026-general/current/results.json"
+"stephenson.html" = "https://il-stephenson.pollresults.net/"
+"tazewell.html" = "https://il-tazewell.pollresults.net/"
+"vermilion.html" = "https://il-vermilion.pollresults.net/"
+"warren.json" = "https://warren.results.gbsvote.com/results/warren/2026-general/current/results.json"
+"washington.json" = "https://washington.results.gbsvote.com/results/washington/2026-general/current/results.json"
+"whiteside.html" = "https://il-whiteside.pollresults.net/"
+"williamson.json" = "https://app.enhancedvoting.com/results/public/api/elections/williamson-county-il/2026GeneralElection/data"
+
+[source.collector_overrides]
+max_zip_members = 400

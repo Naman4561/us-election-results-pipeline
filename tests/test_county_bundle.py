@@ -26,9 +26,9 @@ class PolicyTests(unittest.TestCase):
 
 class IntakeTests(unittest.TestCase):
     def test_the_intake_takes_any_states_parser_and_refuses_one_with_none(self):
-        # Illinois has no county intake: its parser has no review reader.
-        with self.assertRaisesRegex(ValueError, "IL has no county intake"):
-            county_import.selected(SimpleNamespace(state="IL"), "COOK")
+        # Ohio has no county intake: its parser has no review reader.
+        with self.assertRaisesRegex(ValueError, "OH has no county intake"):
+            county_import.selected(SimpleNamespace(state="OH"), "COOK")
         parser = SimpleNamespace(
             read_reviewed=lambda *a: {},
             validate_source=lambda source: {"counties": [{"key": "ONE"}, {"key": "TWO"}]},

@@ -41,6 +41,7 @@ GOLDEN_OUTPUTS = json.loads(
     (ROOT / "tests/fixtures/registry/parse_outputs_2026.json").read_text(encoding="utf-8")
 )
 TIMED = {
+    ("il_2026_general", "county_feeds.csv"),
     ("ms_2026_general_all", "county_feeds.csv"),
     ("nj_2026_general", "county_feeds.csv"),
     ("wi_2026_general", "county_feeds.csv"),

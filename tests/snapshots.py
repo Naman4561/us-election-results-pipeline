@@ -188,11 +188,23 @@ def alaska():
     )
 
 
-def illinois():
-    outer = io.BytesIO()
-    with zipfile.ZipFile(outer, "w") as archive:
-        archive.writestr("results.zip", (FIXTURES / "illinois/results.zip").read_bytes())
-    return outer.getvalue()
+def illinois(root, source, settings):
+    """Illinois's county bundle, collected from the fixture as the worker would: the six Clarity
+    authorities polled (Chicago's page is down); the other 102 authorities have nothing yet."""
+    from test_il_county_bundle import BundleTests
+
+    case = BundleTests("test_a_county_bundle_parses_to_the_old_zips_outputs")
+    case.setUp()
+    try:
+        store = ArchiveStore(root, source)
+        destination = store.temporary_download()
+        site = case.site()
+        site.pages[case.units["chicago"]["form"]["page"]] = 404
+        result = case.collect(site, destination)
+        store.commit_download(destination, result.sha256)
+        return result.sha256
+    finally:
+        case.doCleanups()
 
 
 # Georgia's official results of November 20 and their ballot items (county detail).
@@ -228,7 +240,7 @@ SNAPSHOTS = {
     "hi_2026_general": batch("nine_states", "hi"),
     "ia_2026_general": batch("nine_states", "ia"),
     "id_2026_general": batch("nine_states", "id"),
-    "il_2026_general": archived(illinois),
+    "il_2026_general": illinois,
     "in_2026_general": batch("expansion", "in"),
     "ks_2026_general": gz_members("five_states", {"results.html": "ks.html"}),
     "ky_2026_general": imported(

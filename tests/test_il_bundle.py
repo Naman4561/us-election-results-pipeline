@@ -63,7 +63,7 @@ class IllinoisBundleTests(unittest.TestCase):
         source = sources["il_2026_general"]
         outer = io.BytesIO()
         with zipfile.ZipFile(outer, "w") as archive:
-            archive.writestr(source.primary_filename, path.read_bytes())
+            archive.writestr("results.zip", path.read_bytes())  # an import zip, as stored
         sha = hashlib.sha256(outer.getvalue()).hexdigest()
         target = ArchiveStore(self.root / "data", source).archive_path(sha)
         target.parent.mkdir(parents=True, exist_ok=True)

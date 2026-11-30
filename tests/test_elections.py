@@ -16,7 +16,6 @@ ROOT = Path(__file__).resolve().parents[1]
 GOLDEN = ROOT / "tests/fixtures/registry/registry_2026.json"
 MANUAL = {
     "az_2026_general",
-    "il_2026_general",
     "ks_2026_general",
     "ky_2026_general",
     "me_2026_general",
@@ -69,7 +68,7 @@ class DefinitionTests(unittest.TestCase):
         election = load()
         manual = {n for n, a in election.acquisition.items() if a.mode == "manual"}
         self.assertEqual(manual, MANUAL)
-        # Sixteen allow six hours between imports; Oklahoma, certified, allows two days.
+        # Thirteen allow six hours between imports; Oklahoma, certified, allows two days.
         limits = {n: election.acquisition[n].max_age_seconds for n in manual}
         self.assertEqual({v for n, v in limits.items() if n != "ok_2026_general"}, {21600})
         self.assertEqual(limits["ok_2026_general"], 172800)

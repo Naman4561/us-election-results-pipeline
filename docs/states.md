@@ -207,10 +207,14 @@ zero.
   in the reviewed table `tables/il-contests.json`; a name not in it is refused
   rather than counted as a write-in. A feasibility survey of all 108 (Nov 23) found
   Clarity sites, vendor sites (pollresults.net, GBS, platinumelectionresults,
-  livevoterturnout), county PDFs and pages, and eight that refuse the pipeline. Each
-  import is built by `scripts/il_bundle.py` from the previous one and an additions file
-  naming the authorities added or replaced; it also writes and signs the reviews and
-  parses a zip offline before the import. Refresh: pack, check, import.
+  livevoterturnout), county PDFs and pages, and eight that refuse the pipeline. Illinois is a
+  county bundle (Phase 4.5): each authority is a unit of `tables/il-units.json`
+  (`scripts/build_il_units.py` builds it from the last import zip), polled where a reader takes
+  its site (54: Clarity, platinumelectionresults, pollresults, GBS, livevoterturnout, Enhanced
+  Voting, and Chicago's results form, posted back with the page's token), and saved by the
+  operator with a receipt and a signed review where not (`deploy import-county`). A canvass is
+  read once. The earlier import zips (`scripts/il_bundle.py`) stay readable, and
+  `deploy convert-import` makes the bundle's first version from the last one.
 - **Wisconsin:** the Elections Commission posts results only once it certifies (about
   December 1) and its site refuses automated clients, so each county's own report is
   collected as the counties post them (`parsers/wi.py`): fetched as the pipeline fetches

@@ -129,7 +129,7 @@ def files_match(county, recorded):
 def checked_manifest(parser, archive, source, contract):
     entries = archive.infolist()
     if (
-        len(entries) > 100
+        len(entries) > getattr(parser, "MAX_MEMBERS", 100)
         or len({m.filename for m in entries}) != len(entries)
         or sum(m.file_size for m in entries) > 134217728
         or any(

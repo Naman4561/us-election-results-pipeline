@@ -308,6 +308,13 @@ def convert_import(source, settings, data_dir, raw_sha256=None):
                 if county.get("files")
                 else None
             )
+            # A unit of several files that is polled records each file's address, which the
+            # bundle's identity check compares with the contract's.
+            addresses = (
+                parser.file_addresses(county, raw)
+                if shas and hasattr(parser, "file_addresses")
+                else {}
+            )
             imports[key] = (
                 county,
                 dict(
@@ -322,7 +329,11 @@ def convert_import(source, settings, data_dir, raw_sha256=None):
                     **(
                         {
                             "files": {
-                                role: {"url": None, "raw_sha256": sha, "headers": {}}
+                                role: {
+                                    "url": addresses.get(role),
+                                    "raw_sha256": sha,
+                                    "headers": {},
+                                }
                                 for role, sha in shas.items()
                             }
                         }
