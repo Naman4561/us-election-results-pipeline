@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+from demo_national import demo_national
 from fastapi.testclient import TestClient
 from loading import migrated, requires_database
 
@@ -69,7 +70,7 @@ class MultiStateTests(unittest.TestCase):
 
     def test_national_api_and_party_categories(self):
         client = TestClient(create_app(demo=True))
-        response = client.get("/api/national")
+        response = demo_national()
         self.assertEqual(response.status_code, 200)
         payload = response.json()
         self.assertEqual(len(payload["calendar"]["senate_states"]), 35)
@@ -141,9 +142,13 @@ class MultiStateTests(unittest.TestCase):
         self.assertEqual(len(payload["coverage"]["KY"]), 7)
         self.assertNotIn("early_voting", payload["states"]["KY"]["methods"])
         self.assertEqual(client.get("/api/states/ZZ").status_code, 404)
-        self.assertEqual(client.get("/api/states/KY").status_code, 200)
-        cached = client.get("/api/national", headers={"If-None-Match": response.headers["etag"]})
+        # The ETag check is the one every endpoint shares (api_response), so it runs on a state's
+        # snapshot, not on the national payload that takes 35 seconds to build.
+        kentucky = client.get("/api/states/KY")
+        self.assertEqual(kentucky.status_code, 200)
+        cached = client.get("/api/states/KY", headers={"If-None-Match": kentucky.headers["etag"]})
         self.assertEqual(cached.status_code, 304)
+        self.assertEqual(response.headers["etag"][:3], 'W/"')
         self.assertEqual(len(json.loads((STATIC / "us-map.json").read_text())["districts"]), 435)
 
     def test_one_unavailable_state_does_not_blank_other_states(self):

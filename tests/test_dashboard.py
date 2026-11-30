@@ -8,6 +8,7 @@ from threading import Event
 from unittest.mock import MagicMock, patch
 
 try:
+    from demo_national import demo_national
     from fastapi.testclient import TestClient
 
     from election_pipeline.dashboard.server import (
@@ -211,7 +212,7 @@ class DashboardTests(unittest.TestCase):
             self.assertEqual(contest["stats"], full["races"][race]["stats"])
         self.assertNotIn("county_feeds", national)
         with TestClient(create_app(demo=True)) as client:
-            whole = client.get("/api/national")
+            whole = demo_national()
             state = client.get("/api/states/NC").json()
             self.assertTrue(any(c.get("counties") for c in state["races"].values()))
             national_ms = whole.json()["states"]["MS"]

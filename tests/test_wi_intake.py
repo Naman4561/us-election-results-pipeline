@@ -13,7 +13,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
-from test_wi_bundle import BundleTests, results_only
+import test_wi_bundle as bundle
 
 from election_pipeline.county_import import convert_import, import_county, write_template
 from election_pipeline.parsers import wi
@@ -22,7 +22,7 @@ from election_pipeline.storage import ArchiveStore
 
 class IntakeTests(unittest.TestCase):
     def setUp(self):
-        self.f = BundleTests("test_a_county_bundle_parses_to_the_old_zips_outputs")
+        self.f = bundle.BundleTests("test_a_county_bundle_parses_to_the_old_zips_outputs")
         self.f.setUp()
         self.addCleanup(self.f.doCleanups)
         self.root = self.f.dir / "data"
@@ -93,7 +93,7 @@ class IntakeTests(unittest.TestCase):
         self.assertNotIn("review", manifest["counties"]["door"])
         new, _ = self.f.parse(self.f.source, self.latest())
         old, _ = self.f.parse(self.f.legacy_source, self.f.legacy_archive())
-        self.assertEqual(results_only(new), old)
+        self.assertEqual(bundle.results_only(new), old)
 
     def test_a_receipt_must_be_this_counties_this_files_and_say_who_saved_it(self):
         future = (datetime.now(timezone.utc) + timedelta(days=2)).isoformat()
@@ -231,7 +231,7 @@ class IntakeTests(unittest.TestCase):
         self.assertIsNone(manifest["counties"]["la_crosse"]["url"])
         new, _ = self.f.parse(self.f.source, archive)
         old, _ = self.f.parse(self.f.legacy_source, legacy)
-        self.assertEqual(results_only(new), old)
+        self.assertEqual(bundle.results_only(new), old)
         # A bundle is not converted twice, and a source with no import zip cannot be.
         with self.assertRaisesRegex(ValueError, "already holds a county bundle"):
             convert_import(self.f.source, self.f.settings, root)

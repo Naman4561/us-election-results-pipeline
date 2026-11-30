@@ -7,8 +7,8 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import test_nj_bundle as bundle
 from loading import copies
-from test_nj_bundle import BundleTests, results_only
 
 from election_pipeline.county_import import import_county, write_template
 from election_pipeline.dashboard.server import STATIC, make_payload
@@ -21,7 +21,7 @@ HAND_SAVED = ("bergen", "hunterdon", "warren")
 
 class IntakeTests(unittest.TestCase):
     def setUp(self):
-        self.f = BundleTests("test_a_county_bundle_parses_to_the_old_zips_outputs")
+        self.f = bundle.BundleTests("test_a_county_bundle_parses_to_the_old_zips_outputs")
         self.f.setUp()
         self.addCleanup(self.f.doCleanups)
         self.root = self.f.dir / "data"
@@ -81,7 +81,7 @@ class IntakeTests(unittest.TestCase):
             self.assertEqual(record["review"]["saved_by"], "Naman")
         new, _ = self.f.parse(self.f.source, self.latest())
         old, _ = self.f.parse(self.f.legacy_source, self.f.legacy_archive())
-        self.assertEqual(results_only(new), old)
+        self.assertEqual(bundle.results_only(new), old)
 
     def test_a_receipt_must_be_this_counties_this_files_and_say_who_saved_it(self):
         future = (datetime.now(timezone.utc) + timedelta(days=2)).isoformat()

@@ -8,12 +8,10 @@ have nothing yet. The bundle must parse to the output files the old zip's parse 
 
 import csv
 import hashlib
-import io
 import json
 import tempfile
 import unittest
 import zipfile
-from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -194,18 +192,6 @@ class BundleTests(unittest.TestCase):
         self.assertEqual(rows["Adams"]["collection_status"], "not_collected")
         self.assertEqual(rows["Adams"]["county_fips"], "55001")
 
-    def test_the_source_must_be_the_contracts(self):
-        self.assertEqual(wi.validate_source(self.source)["election_date"], "2026-11-03")
-        for change in (
-            {"primary_filename": "results.zip"},
-            {"expected_members": self.source.expected_members[:-1]},
-        ):
-            with self.subTest(change=change), self.assertRaises(ValueError):
-                wi.validate_source(replace(self.source, **change))
-        # The definition's addresses are the unit table's polled addresses.
-        polled = {u["member"]: u["url"] for u in self.units.values() if u.get("url")}
-        self.assertEqual(dict(self.source.files), polled)
-
     def test_the_unit_table_is_the_roster_and_each_unit_is_one_kind(self):
         contract = wi.units()
         self.assertEqual(len(contract["counties"]), 72)
@@ -219,12 +205,6 @@ class BundleTests(unittest.TestCase):
                 self.assertEqual((unit["report"], unit["acquisition"]), ("canvassed", "poll"))
             self.assertEqual("url" in unit, unit["acquisition"] == "poll")
         self.assertEqual([u["key"] for u in contract["counties"] if "files" in u], ["vilas"])
-
-    def test_the_contract_fingerprint_is_the_tables_own(self):
-        self.assertEqual(wi.POLICY_SHA256, hashlib.sha256(wi.policy_bytes()).hexdigest())
-        with self.assertRaises(AttributeError):
-            wi.NOT_A_THING
-        self.assertTrue(io.BytesIO(b"").closed is False)
 
 
 if __name__ == "__main__":

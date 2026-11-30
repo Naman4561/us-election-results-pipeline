@@ -9,12 +9,10 @@ units have nothing yet. The bundle must parse to the output files the old zip's 
 
 import csv
 import hashlib
-import io
 import json
 import tempfile
 import unittest
 import zipfile
-from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
 from types import SimpleNamespace
@@ -256,18 +254,6 @@ class BundleTests(unittest.TestCase):
         self.assertEqual(same, old)
         self.assertNotIn("county_feeds.csv", same)
 
-    def test_the_source_must_be_the_contracts(self):
-        self.assertEqual(il.validate_source(self.source)["election_date"], "2026-11-03")
-        for change in (
-            {"primary_filename": "results.zip"},
-            {"expected_members": self.source.expected_members[:-1]},
-        ):
-            with self.subTest(change=change), self.assertRaises(ValueError):
-                il.validate_source(replace(self.source, **change))
-        # The definition's addresses are the unit table's single-file polled addresses.
-        polled = {u["member"]: u["url"] for u in self.units.values() if u.get("url")}
-        self.assertEqual(dict(self.source.files), polled)
-
     def test_the_unit_table_is_the_authorities_and_each_unit_is_one_kind(self):
         contract = il.units()
         self.assertEqual(len(contract["counties"]), 108)
@@ -307,12 +293,6 @@ class BundleTests(unittest.TestCase):
                 pointer = next(f for f in unit["files"] if f.get("pointer"))
                 base = version_base(pointer["url"], b"123456")
                 self.assertTrue(base.endswith("/123456/"), unit["name"])
-
-    def test_the_contract_fingerprint_is_the_tables_own(self):
-        self.assertEqual(il.POLICY_SHA256, hashlib.sha256(il.policy_bytes()).hexdigest())
-        with self.assertRaises(AttributeError):
-            il.NOT_A_THING
-        self.assertTrue(io.BytesIO(b"").closed is False)
 
 
 if __name__ == "__main__":

@@ -7,9 +7,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import test_alaska
 from loading import migrated, requires_database
 from snapshots import SNAPSHOTS
-from test_alaska import AlaskaTests
 
 from election_pipeline import publication
 from election_pipeline.database import connect, load_parsed
@@ -64,7 +64,7 @@ class ReproductionTests(unittest.TestCase):
         db = migrated()
         with connect(db) as conn:
             conn.execute("TRUNCATE ops.sources CASCADE")
-        fixture = AlaskaTests()
+        fixture = test_alaska.AlaskaTests()
         fixture.setUp()
         self.addCleanup(fixture.doCleanups)
         report = fixture.parse()
@@ -118,7 +118,7 @@ class CrossCheckTests(unittest.TestCase):
         db = migrated()
         with connect(db) as conn:
             conn.execute("TRUNCATE ops.sources CASCADE")
-        fixture = AlaskaTests()
+        fixture = test_alaska.AlaskaTests()
         fixture.setUp()
         self.addCleanup(fixture.doCleanups)
         report = fixture.parse()

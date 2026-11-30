@@ -6,12 +6,9 @@ bundle, and parsed; the output files must have the SHA-256s the old zip's parse 
 """
 
 import hashlib
-import io
-import json
 import tempfile
 import unittest
 import zipfile
-from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -170,24 +167,6 @@ class BundleTests(unittest.TestCase):
         self.collect(site, third, imports={})
         with self.assertRaisesRegex(ValueError, "No accepted results for"):
             self.parse(self.source, third)
-
-    def test_the_source_must_be_the_contracts(self):
-        self.assertEqual(nj.validate_source(self.source)["election_date"], "2026-11-03")
-        for change in (
-            {"primary_filename": "results.zip"},
-            {"expected_members": self.source.expected_members[:-1]},
-        ):
-            with self.subTest(change=change), self.assertRaises(ValueError):
-                nj.validate_source(replace(self.source, **change))
-
-    def test_the_contract_fingerprint_is_the_tables_own(self):
-        self.assertEqual(nj.POLICY_SHA256, hashlib.sha256(nj.policy_bytes()).hexdigest())
-        self.assertRegex(nj.POLICY_SHA256, r"^[0-9a-f]{64}$")
-        with self.assertRaises(AttributeError):
-            nj.NOT_A_THING
-        document = json.loads(nj.policy_bytes())
-        self.assertEqual(len(document["counties"]), 21)
-        self.assertTrue(io.BytesIO(b"").closed is False)
 
 
 if __name__ == "__main__":

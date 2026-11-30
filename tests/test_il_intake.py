@@ -3,7 +3,8 @@
 import hashlib
 import unittest
 
-from test_il_county_bundle import CLARITY, BundleTests, results_only
+import test_il_county_bundle as bundle
+from test_il_county_bundle import CLARITY
 
 from election_pipeline import county_bundle
 from election_pipeline.county_import import convert_import
@@ -13,7 +14,7 @@ from election_pipeline.storage import ArchiveStore
 
 class ConvertTests(unittest.TestCase):
     def setUp(self):
-        self.f = BundleTests("test_a_county_bundle_parses_to_the_old_zips_outputs")
+        self.f = bundle.BundleTests("test_a_county_bundle_parses_to_the_old_zips_outputs")
         self.f.setUp()
         self.addCleanup(self.f.doCleanups)
         self.root = self.f.dir / "data"
@@ -49,7 +50,7 @@ class ConvertTests(unittest.TestCase):
         self.assertEqual(accepted["lake"][3]["pointer"], b"387162")
         new, _ = self.f.parse(self.f.source, archive)
         old, _ = self.f.parse(self.f.legacy_source, self.legacy)
-        self.assertEqual(results_only(new), old)
+        self.assertEqual(bundle.results_only(new), old)
         # A bundle is not converted twice, and a source with no import zip cannot be.
         with self.assertRaisesRegex(ValueError, "already holds a county bundle"):
             convert_import(self.f.source, self.f.settings, self.root)
