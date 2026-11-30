@@ -94,6 +94,7 @@ def result_rows(path: Path, source: Source, limit: int, stats: dict):
         output_rows=0,
         administrative_rows_retained=0,
         nul_party_values_normalized=0,
+        blank_choice_rows_skipped=0,
     )
 
     with zipfile.ZipFile(path) as archive:
@@ -104,7 +105,7 @@ def result_rows(path: Path, source: Source, limit: int, stats: dict):
             for line, row in records(handle, RESULT_HEADER, "\t", limit):
                 stats["input_rows"] += 1
 
-                for name in ("County", "Precinct", "Contest Name", "Choice", "Contest Type"):
+                for name in ("County", "Precinct", "Contest Name", "Contest Type"):
                     if not row[name]:
                         raise ValueError(f"Line {line}: empty {name}")
 
@@ -125,6 +126,15 @@ def result_rows(path: Path, source: Source, limit: int, stats: dict):
                     raise ValueError(f"Line {line}: voting-method counts do not equal Total Votes")
 
                 county = row["County"].upper()
+
+                if not row["Choice"]:
+                    # The county writes a blank-choice, all-zero row for a local race with no
+                    # candidate on the ballot. It carries no result; skip it only when the
+                    # race is not one we track and nothing was counted, else it is an error.
+                    if row["Contest Name"] in CONTESTS or any(votes):
+                        raise ValueError(f"Line {line}: empty Choice")
+                    stats["blank_choice_rows_skipped"] += 1
+                    continue
 
                 unique(
                     seen,
@@ -240,6 +250,11 @@ def parse(archive, source, settings, output, stats, reference=None):
             stats["warnings"].append(
                 f"Normalized {stats['nul_party_values_normalized']} NUL-only party values "
                 "to missing."
+            )
+        if stats["blank_choice_rows_skipped"]:
+            stats["warnings"].append(
+                f"Skipped {stats['blank_choice_rows_skipped']} all-zero blank-choice rows "
+                "in untracked local races."
             )
         stats["warnings"].append("Candidate votes are not unique ballots or demographic turnout.")
         return

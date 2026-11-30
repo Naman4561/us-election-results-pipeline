@@ -177,6 +177,29 @@ class ParsingTests(unittest.TestCase):
         self.assertEqual(result["output_rows"], len(self.rows))
         self.assertEqual(result["nul_party_values_normalized"], 0)
 
+    def test_an_all_zero_blank_choice_row_in_an_untracked_local_race_is_skipped(self):
+        blank = self.rows[0].copy()
+        blank[5:8] = ["LOCAL OFFICE OUTSIDE CONTESTS", "", " "]
+        blank[9:14] = ["0"] * 5
+        self.archive([*self.rows, blank])
+        result = self.parse()
+        self.assertEqual(result["outcome"], "parsed", result)
+        self.assertEqual(result["output_rows"], len(self.rows))
+        self.assertEqual(result["blank_choice_rows_skipped"], 1)
+
+    def test_a_blank_choice_that_carries_votes_or_is_in_a_tracked_race_is_rejected(self):
+        counted = self.rows[0].copy()
+        counted[5:8] = ["LOCAL OFFICE OUTSIDE CONTESTS", "", " "]
+        tracked = self.rows[0].copy()
+        tracked[6:8] = ["", " "]
+        tracked[9:14] = ["0"] * 5
+        for row in (counted, tracked):
+            with self.subTest(contest=row[5]):
+                self.archive([*self.rows[1:], row])
+                result = self.parse()
+                self.assertEqual(result["outcome"], "validation_failed", result)
+                self.assertIn("empty Choice", result["error"])
+
     def test_duplicates_and_missing_contests_are_rejected(self):
         for rows in (self.rows + [self.rows[0]], self.rows[:-2]):
             self.archive(rows)
