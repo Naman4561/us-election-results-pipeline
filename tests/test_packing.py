@@ -109,9 +109,7 @@ class PackingTests(unittest.TestCase):
             self.assertEqual(first.read_bytes(), second.read_bytes())
 
     def test_new_jersey_downloads_through_the_collectors_client(self):
-        spec = importlib.util.spec_from_file_location("nj_bundle", ROOT / "scripts/nj_bundle.py")
-        nj_bundle = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(nj_bundle)
+        nj_bundle = importlib.import_module("election_pipeline.commands.nj_bundle")
         calls = []
 
         def fetch(source, settings, target, headers, *, url):

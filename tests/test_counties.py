@@ -14,11 +14,7 @@ FOLDER = elections.folder()
 
 
 def generator():
-    spec = importlib.util.spec_from_file_location(
-        "build_county_tables", ROOT / "scripts/build_county_tables.py"
-    )
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = importlib.import_module("election_pipeline.commands.build_county_tables")
     return module
 
 

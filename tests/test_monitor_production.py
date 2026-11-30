@@ -17,11 +17,7 @@ from election_pipeline.settings import load_config
 from election_pipeline.storage import atomic_json
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location(
-    "monitor_production", ROOT / "scripts/monitor_production.py"
-)
-monitor = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(monitor)
+monitor = importlib.import_module("election_pipeline.commands.monitor_production")
 
 
 NC, MN, MS = "nc_2026_general_all", "mn_2026_general_all", "ms_2026_general_all"

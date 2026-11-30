@@ -7,7 +7,7 @@ from pathlib import Path
 import yaml
 from loading import requires_database
 
-from scripts import check_pipeline
+from election_pipeline.commands import check_pipeline
 
 ROOT = Path(__file__).resolve().parents[1]
 

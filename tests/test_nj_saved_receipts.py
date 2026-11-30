@@ -16,11 +16,7 @@ FIXTURE = ROOT / "tests/fixtures/new_jersey/results.zip"
 
 
 def tool():
-    spec = importlib.util.spec_from_file_location(
-        "nj_saved_receipts", ROOT / "scripts/nj_saved_receipts.py"
-    )
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = importlib.import_module("election_pipeline.commands.nj_saved_receipts")
     return module
 
 

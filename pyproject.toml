@@ -24,6 +24,7 @@ deployment = ["pglast==8.7"]
 
 [project.scripts]
 election-collect = "election_pipeline.cli:main"
+election = "election_pipeline.commands:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

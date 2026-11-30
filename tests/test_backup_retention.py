@@ -7,15 +7,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts import prune_restore_work
+from election_pipeline.commands import prune_restore_work
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location(
-    "prune_backups",
-    ROOT / "scripts/prune_backups.py",
-)
-module = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(module)
+module = importlib.import_module("election_pipeline.commands.prune_backups")
 
 
 class RetentionTests(unittest.TestCase):

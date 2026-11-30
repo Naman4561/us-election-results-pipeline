@@ -12,14 +12,8 @@ from unittest.mock import patch
 from election_pipeline.settings import load_config
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location(
-    "fetch_boundaries", ROOT / "scripts/fetch_boundaries.py"
-)
-builder = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(builder)
-spec = importlib.util.spec_from_file_location("compare_maps", ROOT / "scripts/compare_maps.py")
-comparison = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(comparison)
+builder = importlib.import_module("election_pipeline.commands.fetch_boundaries")
+comparison = importlib.import_module("election_pipeline.commands.compare_maps")
 
 PAYLOAD = json.dumps({"features": [{"attributes": {"STATE": "50"}, "geometry": {"rings": []}}]})
 

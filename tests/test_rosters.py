@@ -15,9 +15,7 @@ from election_pipeline.settings import load_config
 
 ROOT = Path(__file__).resolve().parents[1]
 FOLDER = ROOT / "config/elections/2026-general/rosters"
-spec = importlib.util.spec_from_file_location("review", ROOT / "scripts/review_rosters.py")
-review = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(review)
+review = importlib.import_module("election_pipeline.commands.review_rosters")
 
 
 class RosterTests(unittest.TestCase):

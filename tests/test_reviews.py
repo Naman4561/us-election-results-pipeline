@@ -10,9 +10,7 @@ from pathlib import Path
 from election_pipeline import reviews
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("review_tool", ROOT / "scripts/review.py")
-tool = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(tool)
+tool = importlib.import_module("election_pipeline.commands.review")
 
 REPORT = b"%PDF-1.7 Vilas County canvass"
 DIGEST = hashlib.sha256(REPORT).hexdigest()

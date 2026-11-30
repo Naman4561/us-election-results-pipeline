@@ -7,9 +7,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("check", ROOT / "scripts/check_public_values.py")
-check = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(check)
+check = importlib.import_module("election_pipeline.commands.check_public_values")
 
 # Built at run time so that this file holds none of them itself.
 PUBLIC4 = ".".join(["8", "8", "4", "4"])

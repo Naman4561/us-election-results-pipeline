@@ -29,11 +29,7 @@ from election_pipeline.settings import load_config
 from election_pipeline.storage import ArchiveStore, atomic_json
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location(
-    "manual_monitor", ROOT / "scripts/monitor_production.py"
-)
-monitor = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(monitor)
+monitor = importlib.import_module("election_pipeline.commands.monitor_production")
 
 
 class ManualTests(unittest.TestCase):

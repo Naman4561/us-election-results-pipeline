@@ -12,9 +12,7 @@ from election_pipeline.settings import Source
 from election_pipeline.storage import ArchiveStore
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("prune_data", ROOT / "scripts/prune_data.py")
-prune = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(prune)
+prune = importlib.import_module("election_pipeline.commands.prune_data")
 
 CURRENT = "a" * 64
 OLD_SHA = "b" * 64

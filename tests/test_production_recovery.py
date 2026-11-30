@@ -17,12 +17,7 @@ from election_pipeline import recovery
 from election_pipeline.storage import atomic_json, file_hash
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location(
-    "production_recovery",
-    ROOT / "scripts/production_recovery.py",
-)
-job = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(job)
+job = importlib.import_module("election_pipeline.commands.production_recovery")
 
 
 class ProductionRecoveryTests(unittest.TestCase):

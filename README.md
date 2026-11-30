@@ -24,3 +24,13 @@ only from each state's own election office.
 # With a PostgreSQL 17 server in .env: the database, dbt and publication tests too.
 .\.venv\Scripts\python scripts/check_pipeline.py
 ```
+
+## One command
+
+Every command is behind one front door, `election GROUP COMMAND [arguments]` (`election list`
+shows them): `collect` is the local pipeline, `production` operates the deployed host (`deploy`,
+`monitor`, `run-source`, `publish`, ...), `recover` backs up and restores (`local`, `production`)
+and prunes, and `tools` builds and checks the repository's own tables, imports, reviews and maps.
+The commands are modules of `election_pipeline.commands`; each `scripts/NAME.py` is a thin alias
+of the same command, so the paths the systemd units and the release's containers call still work.
+`election-collect` is kept as the local pipeline's own entry point.

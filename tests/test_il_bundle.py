@@ -19,9 +19,7 @@ from election_pipeline.storage import ArchiveStore
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests/fixtures/illinois"
-spec = importlib.util.spec_from_file_location("il_bundle", ROOT / "scripts/il_bundle.py")
-il_bundle = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(il_bundle)
+il_bundle = importlib.import_module("election_pipeline.commands.il_bundle")
 
 
 def members(path):
