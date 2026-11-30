@@ -595,9 +595,12 @@ def check_keys(release_path, value, prod, names):
         if name in imported:
             keyed[name] = set(build_tags({"dataset": source.dataset, "state": source.state}))
             continue
-        state = json.loads(
-            (Path(prod["DATA_DIR"]) / "state" / f"{name}.json").read_text(encoding="utf-8")
-        )
+        try:
+            state = json.loads(
+                (Path(prod["DATA_DIR"]) / "state" / f"{name}.json").read_text(encoding="utf-8")
+            )
+        except FileNotFoundError:
+            continue  # never collected: no snapshot, no key, so only this source is checked
         if state.get("sha256") and state.get("url") == source.url:
             keyed[name] = set(build_tags({"dataset": source.dataset, "state": source.state}))
     # A dbt file tagged for builds no checked source runs still counts for every source:

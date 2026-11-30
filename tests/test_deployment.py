@@ -948,6 +948,13 @@ class DeploymentTests(unittest.TestCase):
         after = control.check_keys(tree, self.value, self.prod, [NC, KY])
         self.assertEqual((before[NC] == after[NC], before[KY] == after[KY]), (True, False))
 
+    def test_a_source_never_collected_has_no_key_and_does_not_unkey_the_others(self):
+        tree = self.release_tree()
+        # An HTTP source moved from a hand import has no collector state until it is converted.
+        (Path(self.prod["DATA_DIR"]) / "state" / f"{KY}.json").unlink()
+        keys = control.check_keys(tree, self.value, self.prod, [NC, KY])
+        self.assertEqual(set(keys), {NC})
+
     def test_a_check_key_changes_only_with_what_that_source_check_runs(self):
         tree = self.release_tree()
         names = [NC, KY]
