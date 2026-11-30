@@ -354,23 +354,3 @@ shared-code release drains over a few cycles.
 Raise `JOB_PARALLEL` only after measuring headroom: PostgreSQL and the dashboard share
 the host. Backups pause collection for a few seconds only; see [backups](backups.md).
 
-## Moving a host from per-source pins (one time)
-
-A host deployed before release 0.2.0 pinned an image per source and ran two
-collectors. `scripts/cutover.py` moves it to one release:
-
-```bash
-sudo systemctl start election-backup.service
-sudo "$R/.venv/bin/python" "$R/scripts/cutover.py" --release "$R" --image "election-pipeline:<revision>"
-sudo "$R/.venv/bin/python" "$R/scripts/cutover.py" --release "$R" --image "election-pipeline:<revision>" --apply
-```
-
-The first run prints the plan. `--apply` refuses without an uploaded backup from the
-last hour, then stops both collectors and waits for running jobs and applies migration
-024. It checks every enabled HTTP source's latest snapshot in the new image (as a
-release does); if any fails,
-the collectors restart, nothing else has changed, and the pinned images keep running.
-Otherwise it copies every per-state row into the shared tables (each table's counts and vote sums
-verified before commit), writes the new catalog and settings, points `current` at the
-release, installs the units and moves the public site to a dashboard from the release.
-To undo it, restore that backup.

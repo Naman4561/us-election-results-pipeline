@@ -27,8 +27,8 @@ from election_pipeline.storage import (
     utc_now,
 )
 
-# Per-state result schemas from before migration 024. Their rows were copied into the
-# shared tables at cutover; they stay, unused, as that copy's original and are backed up.
+# Per-state result schemas from before migration 024: frozen history. Their rows were copied
+# into the shared tables once (Nov 9); they stay, unused, as that copy's original and are backed up.
 CONSOLIDATED_SCHEMAS = (
     "ak", "ca", "co", "fl", "ga", "hi", "ia", "id", "ks", "ky", "md", "mn",
     "ne", "nm", "oh", "or", "sc", "sd", "tx", "va", "wa", "wv",

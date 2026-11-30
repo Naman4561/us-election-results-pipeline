@@ -1,7 +1,6 @@
 """One release for every source: catalog rules, the worker, release switches and routing."""
 
 import copy
-import importlib.util
 import io
 import json
 import os
@@ -52,11 +51,6 @@ def fixture(root):
         },
         "sources": {NC: source(True), KY: source(True), GA: source(False), SC: source(False)},
     }
-
-
-spec = importlib.util.spec_from_file_location("cutover", ROOT / "scripts/cutover.py")
-cutover = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(cutover)
 
 
 class DeploymentTests(unittest.TestCase):
@@ -1589,119 +1583,6 @@ class DeploymentTests(unittest.TestCase):
         manifest = recovery.verify_bundle(Path(result["backup_dir"]))
         self.assertIn("deployment-catalog.json", manifest["files"])
         self.assertEqual(list(manifest["collector_releases"]), [REVISION])
-
-    # One-time cutover -----------------------------------------------------------------
-
-    def test_cutover_keeps_flags_and_receipts_and_drops_retired_sources(self):
-        old = {
-            "version": 1,
-            "generation": 41,
-            "baseline": {"image_id": IMAGE, "revision": REVISION, "source_ids": []},
-            "dashboard": {"name": "election-expansion-dashboard-x", "url": "u", "states": ["OH"]},
-            "sources": {
-                "nc_2026_general": {"worker": "baseline", "enabled": True, "public": False,
-                                    "status": "test"},
-                NC: {"worker": "expansion", "enabled": True, "public": True, "status": "test",
-                     "publication_id": "p", "published_at": "2026-11-08T00:00:00+00:00",
-                     "image_id": IMAGE, "races": []},
-                "oh_2026_general": {"worker": "manual", "enabled": True, "public": True,
-                                    "status": "unofficial", "manual_final": True,
-                                    "manual_snapshot": {"publication_id": "o"}},
-                "nc_absentee_early_demographics_2026": {"worker": "manual", "enabled": False,
-                                                        "public": False, "status": "test"},
-            },
-        }  # fmt: skip
-        value = cutover.convert_catalog(old, self.staged())
-        self.assertEqual(value["version"], 2)
-        self.assertEqual(value["generation"], 42)
-        self.assertNotIn("nc_2026_general", value["sources"])
-        self.assertEqual(
-            value["sources"][NC],
-            {
-                "enabled": True,
-                "public": True,
-                "status": "test",
-                "publication_id": "p",
-                "published_at": "2026-11-08T00:00:00+00:00",
-                "acquisition": "http",
-            },
-        )
-        self.assertEqual(value["sources"]["oh_2026_general"]["acquisition"], "manual")
-        self.assertTrue(value["sources"]["oh_2026_general"]["manual_final"])
-        demographics = value["sources"]["nc_absentee_early_demographics_2026"]
-        self.assertEqual(demographics["acquisition"], "http")
-        with self.assertRaises(ValueError):
-            cutover.convert_catalog({**old, "version": 2}, self.staged())
-
-    def test_cutover_settings_rename_budgets_and_drop_the_pinned_roots(self):
-        old = {
-            "BASELINE_ROOT": "/opt/election-pipeline",
-            "CONTROL_ROOT": "/opt/election-releases/x",
-            "PRODUCTION_ENV": "/etc/election-pipeline/production.env",
-            "CATALOG_FILE": "/var/lib/election-pipeline-deployment/catalog.json",
-            "CONTROL_STATE_DIR": "/var/lib/election-pipeline-deployment",
-            "DOCKER_NETWORK": "election-production_default",
-            "CADDYFILE": "/opt/election-pipeline/deploy/Caddyfile",
-            "CADDY_CONTAINER": "abc",
-            "ORIGIN_URL": "http://127.0.0.1",
-            "EXPANSION_CPUS": "0.5",
-            "EXPANSION_MEMORY": "768m",
-            "EXPANSION_PARALLEL": "2",
-            "JOB_TIMEOUT": "240",
-            "CYCLE_SECONDS": "270",
-        }
-        text = cutover.convert_settings(old, Path("/opt/election-releases/current"))
-        self.assertIn("JOB_PARALLEL=2\n", text)
-        self.assertIn("CURRENT_RELEASE=", text)
-        self.assertNotIn("CONTROL_ROOT", text)
-        self.assertNotIn("BASELINE_ROOT", text)
-        self.assertNotIn("EXPANSION_", text)
-        # The pinned deployment defaulted a missing parallel setting to one job.
-        old.pop("EXPANSION_PARALLEL")
-        self.assertIn("JOB_PARALLEL=1\n", cutover.convert_settings(old, Path("/current")))
-
-    def test_cutover_stops_before_copying_when_a_source_fails_under_the_new_image(self):
-        old = {
-            "version": 1,
-            "generation": 1,
-            "dashboard": {"name": "d", "url": "u", "states": ["NC"]},
-            "sources": {
-                NC: {"worker": "expansion", "enabled": True, "public": True, "status": "test"}
-            },
-        }
-        self.path.write_text(json.dumps(old))
-        settings = self.root / "deployment.env"
-        settings.write_text(
-            "".join(
-                f"{key}={self.config.get(key, 'x')}\n" for key in (*cutover.KEPT, "PRODUCTION_ENV")
-            ).replace("PRODUCTION_ENV=x", f"PRODUCTION_ENV={self.root / 'production.env'}")
-        )
-        (self.root / "production.env").write_text(
-            "".join(f"{key}={value}\n" for key, value in self.prod.items())
-        )
-        connection = MagicMock()
-        connection.__enter__.return_value = connection
-        with (
-            patch.object(cutover, "DEPLOYMENT_ENV", settings),
-            patch.object(cutover, "recent_backup", return_value="backup_x"),
-            patch.object(control, "describe", return_value=self.staged()),
-            patch.object(cutover, "connect", return_value=connection),
-            patch.object(cutover, "migrate", return_value=["024_shared_results.sql"]),
-            patch.object(control, "check_sources", return_value={NC: "validation_failed"}),
-            patch.object(cutover, "stop_collectors") as stop,
-            patch.object(cutover, "start_collectors") as start,
-            patch.object(cutover, "consolidate") as copy,
-            patch.object(cutover, "replace_private") as rewrite,
-            patch("sys.argv", ["cutover", "--release", str(self.root), "--image", NEW_IMAGE,
-                               "--apply"]),
-        ):  # fmt: skip
-            with self.assertRaisesRegex(ValueError, "did not validate"):
-                cutover.main()
-        stop.assert_called_once()
-        start.assert_called_once()
-        copy.assert_not_called()
-        rewrite.assert_not_called()
-        self.assertEqual(json.loads(self.path.read_text()), old)
 
 
 class DashboardCoverageCheckTests(unittest.TestCase):

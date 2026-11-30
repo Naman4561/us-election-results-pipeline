@@ -92,8 +92,13 @@ erDiagram
 
 The dashboard role can read only `serving` (and Mississippi's published county
 status); it cannot see `ops`, `landing` or dbt schemas. The per-state schemas of
-migrations 003–023 hold the rows from before consolidation; cutover copied them into
-the shared tables (`consolidate.py`), and nothing writes to them any more.
+migrations 003–023 are frozen history: the rows from before the Nov 9 consolidation
+(migration 024) were copied into the shared tables once, by a one-time script that has
+since been removed (it is in the git history), and nothing writes to them any more. They
+stay as that copy's original, are backed up with everything else, and are never read.
+Two are still in use: `nc` holds North Carolina's absentee-demographics tables (a dbt
+source) and `ms` Mississippi's county status for publications made before the unit status
+table (033).
 
 ## dbt
 
