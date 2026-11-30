@@ -22,8 +22,8 @@ import re
 import zipfile
 
 from election_pipeline import parse_report
+from election_pipeline.htmltree import Tree
 from election_pipeline.parsers.enr_platform import export_target, page_text
-from election_pipeline.parsers.html import Tree
 from election_pipeline.parsers.readers import row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope

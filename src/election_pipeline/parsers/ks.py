@@ -4,7 +4,7 @@ import re
 import zipfile
 from datetime import datetime, timedelta, timezone
 
-from election_pipeline.parsers.html import Tree
+from election_pipeline.htmltree import Tree
 from election_pipeline.parsers.readers import formatted_count, party, row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope

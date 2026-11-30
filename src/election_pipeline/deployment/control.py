@@ -24,11 +24,10 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
-from election_pipeline.database import connect
+from election_pipeline.database import connect, publication_lock
 from election_pipeline.deployment import catalog, containers, dashboard
 from election_pipeline.migrations import migrate
 from election_pipeline.publication import attestation, build_tags, cleanup_candidate, dbt_tags
-from election_pipeline.states import publication_lock
 from election_pipeline.storage import atomic_json, utc_now
 from election_pipeline.workflow import NO_SNAPSHOT
 

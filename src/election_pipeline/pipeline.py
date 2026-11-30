@@ -220,14 +220,9 @@ def _collect_locked(
     settings = source.effective_settings(settings)
     signature = source.signature(settings)
     state = store.read_state()
-    from election_pipeline.states import STATES
+    from election_pipeline.bundles import kept_archive
 
-    adapter = STATES.get(source.state)
-    previous_counties = (
-        store.cached_archive(state)
-        if adapter and adapter.collection_backend == "county_files"
-        else None
-    )
+    previous_counties = kept_archive(store, state, source)
     if state.get("source_signature") != signature:
         # A new release or source setting. For the same URL the last archived snapshot and
         # the failure record still hold, so a site that is down keeps its fallback; only
@@ -332,20 +327,15 @@ def _collect_locked(
         try:
             if source.format == "bundle":
                 from election_pipeline.bundles import fetch_bundle
-                from election_pipeline.states import STATES
 
-                adapter = STATES.get(source.state)
-                if adapter and adapter.collection_backend:
-                    fetched = fetch_bundle(
-                        source,
-                        settings,
-                        temporary,
-                        previous=cached or previous_counties,
-                        store=store,
-                        force_download=force_download,
-                    )
-                else:
-                    fetched = fetch_bundle(source, settings, temporary)
+                fetched = fetch_bundle(
+                    source,
+                    settings,
+                    temporary,
+                    previous=cached or previous_counties,
+                    store=store,
+                    force_download=force_download,
+                )
             else:
                 fetched = fetch_file(source, settings, temporary, conditions)
             record.update(

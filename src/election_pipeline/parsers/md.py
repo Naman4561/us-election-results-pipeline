@@ -23,7 +23,7 @@ import re
 import zipfile
 
 from election_pipeline import parse_report
-from election_pipeline.parsers.html import Node, Tree
+from election_pipeline.htmltree import Node, Tree
 from election_pipeline.parsers.readers import formatted_count, row, text
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope

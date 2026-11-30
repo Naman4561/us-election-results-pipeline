@@ -13,7 +13,7 @@ from pathlib import Path
 
 from election_pipeline import county_bundle, elections
 from election_pipeline.county_bundle import stamp
-from election_pipeline.parsers.html import Tree
+from election_pipeline.htmltree import Tree
 from election_pipeline.parsers.local import pdf
 from election_pipeline.parsers.results import finish
 from election_pipeline.platforms import party_names

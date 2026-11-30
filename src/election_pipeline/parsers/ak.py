@@ -22,8 +22,8 @@ from collections import Counter, defaultdict
 from urllib.parse import urljoin
 
 from election_pipeline import elections, parse_report
+from election_pipeline.htmltree import Tree
 from election_pipeline.parsers import ak_rcv
-from election_pipeline.parsers.html import Tree
 from election_pipeline.parsers.readers import integer, row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.status import results_status

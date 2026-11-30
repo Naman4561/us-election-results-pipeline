@@ -12,8 +12,8 @@ from loading import migrated, requires_database
 
 from election_pipeline import publication
 from election_pipeline.dashboard.server import STATIC, create_app, demo_payload, national_payload
-from election_pipeline.database import connect, load_parsed
-from election_pipeline.states import publication_lock, state_adapter
+from election_pipeline.database import connect, load_parsed, publication_lock
+from election_pipeline.states import state_adapter
 
 
 class MultiStateTests(unittest.TestCase):

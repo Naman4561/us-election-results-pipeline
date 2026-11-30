@@ -59,6 +59,20 @@ def connect(settings):
     )
 
 
+def publication_lock(conn, state):
+    """Take a state's publication lock for this connection's session (released with it).
+
+    A shared maintenance lock lets state jobs overlap while backups, which take it exclusively
+    (recovery.py), stay exclusive; a second lock, keyed by the state's code, keeps two
+    publications or a restore of one state from overlapping.
+    """
+    if not conn.execute("SELECT pg_try_advisory_lock_shared(20261103, 1) AS ok").fetchone()["ok"]:
+        raise ValueError("Backup is already running; retry this state later")
+    key = int.from_bytes(state.encode("ascii"), "big")
+    if not conn.execute("SELECT pg_try_advisory_lock(20261104, %s) AS ok", (key,)).fetchone()["ok"]:
+        raise ValueError(f"Another {state} publication or restore is running")
+
+
 def digest(value):
     if not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value):
         raise ValueError("Expected a full lowercase SHA-256")

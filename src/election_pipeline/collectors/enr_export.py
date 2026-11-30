@@ -30,7 +30,7 @@ from urllib.parse import urlencode, urljoin, urlsplit
 
 from election_pipeline.collect import FetchFailure
 from election_pipeline.collectors.common import REFRESH_SECONDS, Bundle, reusable  # noqa: F401
-from election_pipeline.parsers.html import Tree
+from election_pipeline.htmltree import Tree
 from election_pipeline.states import state_adapter
 
 WORKBOOK = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

@@ -20,8 +20,8 @@ from psycopg import sql
 from psycopg.types.json import Jsonb
 
 from election_pipeline import elections, parse_report, release_rules
-from election_pipeline.database import connect
-from election_pipeline.states import publication_lock, state_adapter
+from election_pipeline.database import connect, publication_lock
+from election_pipeline.states import state_adapter
 
 SAME_OUTPUT_KEYS = ("output_sha256", "output_rows", "contests")
 # Mississippi's county feed health (when each county was last checked) changes with every
