@@ -220,6 +220,36 @@ class BundleTests(unittest.TestCase):
         self.assertEqual(rows["Alexander"]["collection_status"], "not_collected")
         self.assertEqual(rows["McLean"]["precincts_total"], rows["McLean"]["precincts_total"])
 
+    def test_every_status_row_obeys_the_rules_of_the_unit_status_table(self):
+        """The rules migrations/033_unit_status.sql and dbt/tests/unit_status.sql hold each row to,
+        for a county of two authorities (McLean) as for one, and for a county still waiting."""
+        bundle = self.dir / "bundle.zip"
+        self.collect(self.site(), bundle)
+        self.parse(self.source, bundle)
+        with (next(self.dir.glob("out-*-bundle")) / "county_feeds.csv").open(
+            encoding="utf-8", newline=""
+        ) as handle:
+            rows = list(csv.DictReader(handle))
+        seen = set()
+        for row in rows:
+            status, issue = row["collection_status"], row["issue"]
+            seen.add(status)
+            self.assertEqual(bool(row["precincts_reporting"]), bool(row["precincts_total"]))
+            if status in ("current", "stale"):
+                self.assertTrue(row["raw_sha256"] and row["last_success_at"], row["county"])
+                self.assertLessEqual(row["last_success_at"], row["last_attempt_at"])
+            else:
+                self.assertFalse(row["raw_sha256"] or row["last_success_at"], row["county"])
+            if status == "current":
+                self.assertEqual(row["last_success_at"], row["last_attempt_at"], row["county"])
+                self.assertEqual(issue, "", row["county"])
+            if status in ("stale", "unavailable"):
+                self.assertTrue(issue, row["county"])
+        self.assertEqual(seen, {"current", "stale", "unavailable", "not_collected"})
+        by_county = {r["county"]: r for r in rows}
+        self.assertEqual(by_county["Cook"]["issue"], "awaiting_authority")
+        self.assertEqual(by_county["McLean"]["collection_status"], "current")
+
     def test_the_definition_still_reproduces_an_import_zip_an_earlier_release_stored(self):
         old, _ = self.parse(self.legacy_source, self.legacy_archive())
         same, _ = self.parse(self.source, self.legacy_archive())

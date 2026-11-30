@@ -652,6 +652,17 @@ def unit_status(source, contract, manifest, accepted, by_county):
         counted = done and all(precincts)
         attempts = [r["last_attempt_at"] for r in records if r.get("last_attempt_at")]
         successes = [r["last_success_at"] for r in records if r.get("last_success_at")]
+        # A county is as recently checked as its least recently checked authority; a current
+        # county's last check is its last success, as every current unit's is.
+        success = min(successes, key=stamp) if done and successes else None
+        attempt = success if status == "current" else max(attempts, key=stamp) if attempts else None
+        # A county not collected yet because an authority in it has nothing is waiting, not failing.
+        if status == "unavailable" and label is None:
+            label = (
+                "awaiting_authority"
+                if any(r["status"] == "not_collected" for r in records)
+                else "source_check_failed"
+            )
         rows.append(
             {
                 "source_line": len(rows) + 2,
@@ -662,8 +673,8 @@ def unit_status(source, contract, manifest, accepted, by_county):
                 "collection_status": status,
                 "source_url": record.get("url") or main.get("url"),
                 "raw_sha256": record.get("raw_sha256") if done else None,
-                "last_attempt_at": max(attempts, key=stamp) if attempts else None,
-                "last_success_at": min(successes, key=stamp) if done and successes else None,
+                "last_attempt_at": attempt,
+                "last_success_at": success,
                 "report_generated_at": when,
                 "report_date": when[:10] if when else None,
                 "precincts_reporting": sum(p[0] for p in precincts) if counted else None,
