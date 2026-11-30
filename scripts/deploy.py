@@ -52,6 +52,8 @@ def main():
         "resume",
         "final",
         "mark-unofficial",
+        "set-acquisition",
+        "convert-import",
     ):
         sub.add_parser(name).add_argument("--source", required=True)
     certify = sub.add_parser("certify", help="Publish a source's certified results")
@@ -72,9 +74,19 @@ def main():
     certify.add_argument("--evidence-url", help="The state's certification notice or file")
     certify.add_argument("--certified-on", help="The state's certification date (YYYY-MM-DD)")
     certify.add_argument("--attested-by", help="Who checked and attests, as they sign")
-    county = sub.add_parser("import-county", help="Import a reviewed Mississippi county report")
+    county = sub.add_parser(
+        "import-county", help="Import a county's saved report (Mississippi's, or --source's)"
+    )
+    county.add_argument("--source", help="The state's source; Mississippi's if not given")
     county.add_argument("--county", required=True)
-    county.add_argument("--file", type=Path, required=True)
+    county.add_argument("--file", type=Path)
+    county.add_argument(
+        "--part",
+        action="append",
+        default=[],
+        metavar="ROLE=PATH",
+        help="A file of a county that posts several (instead of --file)",
+    )
     county.add_argument("--review-json", type=Path, required=True)
     sub.add_parser(
         "county-final",
@@ -166,6 +178,10 @@ def main():
             result = control.pause(path, args.source, action == "pause")
         elif action == "final":
             result = control.mark_final(path, args.source)
+        elif action == "convert-import":
+            result = control.convert_import(path, args.source, prod, config)
+        elif action == "set-acquisition":
+            result = control.set_acquisition(path, args.source)
         elif action == "mark-unofficial":
             result = control.mark_unofficial(path, args.source)
         elif action == "certify":
@@ -194,8 +210,11 @@ def main():
                 attested=attested,
             )
         elif action == "import-county":
+            if bool(args.part) == bool(args.file):
+                raise ValueError("Give the county's --file, or one --part for each of its files")
+            files = dict(part.split("=", 1) for part in args.part) if args.part else args.file
             result = control.import_county(
-                path, args.county, args.file, args.review_json, prod, config
+                path, args.county, files, args.review_json, prod, config, args.source
             )
         elif action == "county-final":
             result = control.county_final(path, args.county)

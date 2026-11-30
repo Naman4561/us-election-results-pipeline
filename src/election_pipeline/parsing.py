@@ -65,7 +65,7 @@ HANDLED = (OSError, ValueError, KeyError, TypeError, csv.Error, zipfile.BadZipFi
 
 def _parse(archive, source, settings, output, stats, reference):
     from election_pipeline.parsers import certified
-    from election_pipeline.states import parser_for
+    from election_pipeline.states import parser_for, state_adapter
 
     # A certified snapshot holds the state's certified file, not the feed's members.
     name = certified.member(archive)
@@ -73,7 +73,10 @@ def _parse(archive, source, settings, output, stats, reference):
         parser = certified.parser_for(source, name)
         stats.update(certified_file=name)
     else:
-        validate_payload(archive, source, settings)
+        # A stored archive is checked as the source was defined when it was collected, where a
+        # parser says the definition has changed since (New Jersey: an import zip, then a bundle).
+        stored = getattr(state_adapter(source.state).parser, "stored_source", None)
+        validate_payload(archive, stored(archive, source) if stored else source, settings)
         parser = parser_for(source)
     try:
         if name:

@@ -198,6 +198,19 @@ Only the active and previous dashboards are kept running. `start-dashboard` remo
 older candidates before starting its own, so at most three run while one is checked,
 and `activate` removes every dashboard but the new active one and the one it replaced.
 
+`deploy set-acquisition --source` moves a source's catalog entry to the mode the election
+definition declares, for a release that changes how a source is acquired (New Jersey: a hand-imported
+zip, then its counties polled). To `http` the entry must be enabled and is left **paused**, so the
+release collects nothing until `deploy resume`; the last publication stays served. To `manual` it
+must be paused or disabled. It edits nothing else.
+
+A source whose counties were imported by hand as one zip (Wisconsin) is moved to its county
+bundle with `deploy convert-import --source` once it is paused and HTTP: the first bundle is
+built offline from the zip, with every county, and nothing is published until the next run
+parses it. `deploy import-county --source XX --county KEY --file F --review-json R` (or
+`--part ROLE=PATH` for each file of a county that posts several) takes a county's saved report
+into any county-bundle state; Mississippi's is the default source.
+
 `deploy pause --source` stops collecting a source while its last publication stays
 public, such as a site that is down for days; `deploy resume --source` starts it again.
 The worker records a paused source as `paused`, and the monitor shows a reminder in
@@ -295,7 +308,7 @@ paths and resource budgets, never passwords:
 | `JOB_PARALLEL` | `1` | Jobs at once (1–4), each with those limits |
 | `JOB_IPV6_NETWORK` | unset | A Docker network with IPv6 (`docker network create --ipv6 NAME`) that a job also joins when its source sets `prefer_ipv6`; the jobs' own network stays IPv4-only |
 | `JOB_TIMEOUT` | `240` | Seconds before one job is stopped |
-| `CYCLE_SECONDS` | `600` | One worker cycle's budget. The timer fires every 15 minutes (the host's CPU is burstable, with a 20% baseline) and skips ticks while a cycle runs; normal cycles take 1–2 minutes, the one after a release that changes a state's publication, longer |
+| `CYCLE_SECONDS` | `600` | One worker cycle's budget. The timer fires every 15 minutes (the host's CPU is burstable, with a 20% baseline) and skips ticks while a cycle runs; normal cycles take 1–2 minutes, the one after a release that changes a state's publication, longer. A job starts only if its whole `JOB_TIMEOUT` fits before the deadline (otherwise it is deferred to the next cycle, which is not a failure), so keep this above `JOB_TIMEOUT` |
 
 A source that is not due for collection, and whose last run published the snapshot it
 holds under the current image and status, is skipped without starting a container (its
@@ -304,6 +317,18 @@ so its run report stays fresh for the monitor. `worker-idle.json` in the control
 directory records what each source's last good run published. A release republishes
 only the states whose own registry entry, dbt models or publication code changed
 (`publication.project_hash`), not every state when one is added.
+
+The cycle only runs a source it collects. A paused source (how a certified one is left) and
+a manual one would stay on the code that last published them, and the nightly reproduction
+re-creates each live publication with the current code, so it would report them. After its
+collection pass the cycle therefore also looks at each of those sources
+(`scripts/run_republish.py`, `election_pipeline.republish`): if the parser code or dbt
+project that made its live publication is not the current one, it publishes the same live
+snapshot again, with the publication's own status and attestation, no request and no change
+to the pause or the snapshot. A source that is current is recorded in `worker-idle.json` and
+not looked at again until the release, status or snapshot changes; one the cycle's budget has
+no time for (`awaiting_publication`, `skipped: budget`) is taken in the next cycle, so a
+shared-code release drains over a few cycles.
 
 Raise `JOB_PARALLEL` only after measuring headroom: PostgreSQL and the dashboard share
 the host. Backups pause collection for a few seconds only; see [backups](backups.md).

@@ -16,6 +16,7 @@ from pathlib import Path
 
 from dotenv import dotenv_values
 
+from election_pipeline.states import state_adapter
 from election_pipeline.storage import atomic_json
 
 STATE_DIR = Path("/var/lib/election-pipeline-monitor")
@@ -255,8 +256,14 @@ def assess(prod, config, now):
                 issues[f"dashboard/{code}"] = "State dashboard has no approved publication"
             final = set(catalog["sources"][name].get("manual_final_counties", []))
             for county, record in state.get("county_feeds", {}).items():
-                if record.get("issue") == "certified":
-                    # A certified county recap is final: nothing is due or overdue.
+                if record.get("issue") in {"certified", "polled_once"}:
+                    # A certified county recap, or a canvass read once, is final: nothing is due
+                    # or overdue.
+                    continue
+                if record.get("issue") == "manual_snapshot" and getattr(
+                    state_adapter(code).parser, "MANUAL_COMPLETE", False
+                ):
+                    # A state whose counties are saved by hand by design (New Jersey, Wisconsin).
                     continue
                 if record.get("issue") == "manual_snapshot":
                     # A county whose last report before certification is in is never due.

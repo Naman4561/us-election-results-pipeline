@@ -32,8 +32,17 @@ from election_pipeline.states import publication_lock
 from election_pipeline.storage import atomic_json, utc_now
 from election_pipeline.workflow import NO_SNAPSHOT
 
-# A locked source is held by another run or a backup; it is not a failure.
-GOOD = {"succeeded", "already_current", "not_due", "awaiting_publication", "locked", "paused"}
+# A locked source is held by another run or a backup; it is not a failure. A deferred one
+# had no time left in the cycle for its whole timeout and is first in line for the next.
+GOOD = {
+    "succeeded",
+    "already_current",
+    "not_due",
+    "awaiting_publication",
+    "deferred",
+    "locked",
+    "paused",
+}
 # A release check of a locked source is retried this often until CHECK_LOCK_WAIT_SECONDS.
 LOCK_RETRY_SECONDS = 15
 # After a release: the most recent other releases kept beside the current and previous.
@@ -115,6 +124,33 @@ def run_one(image, name, status, prod, config, *, mode=None, extra=()):
     if result.get("source_id") != name:
         raise ValueError("Worker returned the wrong source identity")
     return result
+
+
+def run_republish(image, name, prod, config):
+    """Publish ``name``'s live snapshot again if older code made it (``scripts/run_republish.py``).
+
+    Only for a source the worker does not collect, a paused or a manual one; it changes
+    neither its pause nor its snapshot."""
+    output = containers.run_job(
+        image,
+        prod,
+        config,
+        ["scripts/run_republish.py", "--source", name],
+        timeout=int(config.get("JOB_TIMEOUT", "240")),
+    )
+    result = [json.loads(line) for line in output.splitlines() if line.startswith("{")][-1]
+    if result.get("source_id") != name:
+        raise ValueError("Worker returned the wrong source identity")
+    return result
+
+
+def held(value):
+    """The enabled sources the worker does not collect: paused ones and manual ones."""
+    return sorted(
+        name
+        for name, entry in value["sources"].items()
+        if entry["enabled"] and (entry.get("paused") or entry["acquisition"] == "manual")
+    )
 
 
 INTERRUPTED = "The worker stopped this job at its timeout before the publication finished"
@@ -227,6 +263,57 @@ def idle(name, entry, image, prod, ledger, settings, sources, now):
     return now < next_collection(source, datetime.fromisoformat(state["last_checked_at"]), now)
 
 
+def has_time(config, deadline):
+    """Whether a job can run for its whole timeout before the cycle's deadline.
+
+    A job started with less time left than its timeout would be killed at the deadline (the
+    timeout was once cut to the time left), and a kill fails the cycle and closes the run
+    as interrupted. It waits for the next cycle instead, so CYCLE_SECONDS must exceed
+    JOB_TIMEOUT for any job to start."""
+    return deadline - time.monotonic() >= int(config.get("JOB_TIMEOUT", "240"))
+
+
+def republish_held(value, prod, config, ledger, deadline):
+    """Publish again each source the worker does not collect whose live publication was made
+    by code older than this release's, within the cycle's budget.
+
+    A paused source (which is how a certified one is left) and a manual one are never run
+    by the cycle, so a release that changes what the parser writes would leave them on the
+    old code, and the nightly reproduction would rightly report them. Each is published
+    again from the snapshot it already publishes, with its status and attestation; one that
+    is current is recorded in the idle ledger and not looked at again until the release,
+    its status or its snapshot changes."""
+    image = value["release"]["image_id"]
+    live = live_results(prod)
+
+    def refresh(name):
+        entry = value["sources"][name]
+        marker = {"image": image, "status": entry["status"], "raw_sha256": live[name][1]}
+        if ledger.get(name) == marker:
+            return {"source_id": name, "outcome": "not_due", "skipped": "idle"}
+        if not has_time(config, deadline):
+            return {"source_id": name, "outcome": "awaiting_publication", "skipped": "budget"}
+        started = datetime.now(timezone.utc)
+        try:
+            result = run_republish(image, name, prod, config)
+        except containers.JobTimeout as error:
+            close_interrupted(prod, name, started)
+            result = {"source_id": name, "outcome": "failed", "error": str(error)}
+        except Exception as error:
+            result = {"source_id": name, "outcome": "failed", "error": str(error)}
+        if result["outcome"] in ("already_current", "succeeded"):
+            ledger[name] = marker
+        elif result["outcome"] != "locked":
+            ledger.pop(name, None)
+        encoded = redacted(json.dumps(result), prod)
+        print(encoded, flush=True)
+        return json.loads(encoded)
+
+    names = [n for n in held(value) if n in live and n in catalog.configured()]
+    with ThreadPoolExecutor(max_workers=parallel_jobs(config)) as pool:
+        return list(pool.map(refresh, names))
+
+
 def run_enabled(path, prod, config):
     """One bounded cycle over every enabled HTTP source, least recently run first."""
     from election_pipeline.settings import load_config
@@ -246,7 +333,7 @@ def run_enabled(path, prod, config):
         return latest.stat().st_mtime if latest.exists() else 0
 
     def job(name):
-        if time.monotonic() >= deadline:
+        if not has_time(config, deadline):
             return {"source_id": name, "outcome": "deferred", "error": "Cycle budget reached"}
         try:
             current = catalog.read(path)
@@ -263,13 +350,8 @@ def run_enabled(path, prod, config):
                 skip = False  # unsure: run it
             if skip:
                 return {"source_id": name, "outcome": "not_due", "skipped": "idle"}
-            remaining = max(1, int(deadline - time.monotonic()))
-            budget = {
-                **config,
-                "JOB_TIMEOUT": str(min(int(config.get("JOB_TIMEOUT", "240")), remaining)),
-            }
             try:
-                result = run_one(image, name, entry["status"], prod, budget)
+                result = run_one(image, name, entry["status"], prod, config)
             except containers.JobTimeout:
                 close_interrupted(prod, name, now)
                 raise
@@ -300,6 +382,7 @@ def run_enabled(path, prod, config):
         elif r["outcome"] not in ("deferred", "paused") and r.get("skipped") != "idle":
             # Only a run that did not publish its snapshot clears the record.
             ledger.pop(name, None)
+    results += republish_held(value, prod, config, ledger, deadline)
     atomic_json(ledger_path, {"schema_version": 1, "sources": ledger})
     ok = all(r["outcome"] in GOOD for r in results)
     atomic_json(
@@ -512,9 +595,12 @@ def check_keys(release_path, value, prod, names):
         if name in imported:
             keyed[name] = set(build_tags({"dataset": source.dataset, "state": source.state}))
             continue
-        state = json.loads(
-            (Path(prod["DATA_DIR"]) / "state" / f"{name}.json").read_text(encoding="utf-8")
-        )
+        try:
+            state = json.loads(
+                (Path(prod["DATA_DIR"]) / "state" / f"{name}.json").read_text(encoding="utf-8")
+            )
+        except FileNotFoundError:
+            continue  # never collected: no snapshot, no key, so only this source is checked
         if state.get("sha256") and state.get("url") == source.url:
             keyed[name] = set(build_tags({"dataset": source.dataset, "state": source.state}))
     # A dbt file tagged for builds no checked source runs still counts for every source:
@@ -1128,6 +1214,62 @@ def pause(path, name, paused):
     return {"outcome": "paused" if paused else "resumed", "source_id": name}
 
 
+MANUAL_KEYS = (
+    "manual_max_age_seconds",
+    "manual_final",
+    "manual_final_counties",
+    "manual_candidate",
+)
+
+
+def set_acquisition(path, name):
+    """Move a source's catalog entry to the acquisition mode the election definition declares.
+
+    A release can change how a source is acquired (New Jersey: a hand-imported zip, then its
+    counties polled). The catalog holds what a deployment does and nothing else edits that
+    field, so this does, and only to what the definition says:
+
+    * to ``http``: the entry must be enabled, and it is left **paused**, so the release collects
+      nothing until ``deploy resume``; its last publication stays served, and the keys that
+      belong to manual sources are dropped;
+    * to ``manual``: the entry must be paused or disabled; it gets the definition's freshness
+      limit and final flag, and loses its pause.
+    """
+    declared = catalog.acquisition().get(name)
+    if declared is None:
+        raise ValueError(f"{name} is not in the election definition")
+
+    def change(value):
+        entry = value["sources"][name]
+        if entry["acquisition"] == declared.mode:
+            raise ValueError(f"{name} is already {declared.mode} in the catalog")
+        if declared.mode == "http":
+            if not entry["enabled"]:
+                raise ValueError("A disabled source is configured when it is registered")
+            for key in MANUAL_KEYS:
+                entry.pop(key, None)
+            entry.update(acquisition="http", paused=True)
+        else:
+            if entry["enabled"] and not entry.get("paused"):
+                raise ValueError("Pause the source before it goes back to manual import")
+            entry.pop("paused", None)
+            entry.pop("final", None)
+            entry.update(
+                acquisition="manual",
+                manual_max_age_seconds=declared.max_age_seconds or 21600,
+                manual_final=declared.final is True,
+            )
+
+    catalog.update(path, change)
+    entry = catalog.read(path)["sources"][name]
+    return {
+        "outcome": "acquisition_set",
+        "source_id": name,
+        "acquisition": entry["acquisition"],
+        "paused": entry.get("paused", False),
+    }
+
+
 def mark_final(path, name):
     """Record that a paused collected source's results are final until the state certifies
     (Mississippi, every county certified before the statewide canvass): its pause is then
@@ -1160,20 +1302,46 @@ def mark_unofficial(path, name):
     return {"outcome": "marked_unofficial", "source_id": name}
 
 
-def import_county(path, county, report, review, prod, config):
+def import_county(path, county, report, review, prod, config, name=None):
+    """Take a county's saved report (``report``: a file, or {role: file} for a county that posts
+    several) into its state's bundle: Mississippi's unless ``name`` is another source."""
     from election_pipeline.county_import import selected
     from election_pipeline.states import STATES
 
-    name = STATES["MS"].source_id
+    name = name or STATES["MS"].source_id
     with catalog.locked(path):
         value = catalog.read(path)
         entry = value["sources"][name]
         if not entry["enabled"] or not entry["public"]:
-            raise ValueError("Mississippi must be enabled and public")
+            raise ValueError(f"{name} must be enabled and public")
         selected(catalog.configured()[name], county)
         return json.loads(
             containers.import_county(
                 value["release"]["image_id"], name, prod, config, county, report, review
+            )
+        )
+
+
+def convert_import(path, name, prod, config):
+    """Build a source's county bundle from the import zip it holds, offline in the release image.
+
+    The source must be paused, so the worker cannot collect while its first bundle is made, and
+    must be an HTTP source (``deploy set-acquisition`` first). Nothing is published: the next run
+    parses the bundle, which must give the results the zip did."""
+    with catalog.locked(path):
+        value = catalog.read(path)
+        entry = value["sources"][name]
+        if not entry["enabled"] or entry["acquisition"] != "http" or not entry.get("paused"):
+            raise ValueError("Convert a paused HTTP source (deploy set-acquisition, then pause)")
+        # A zip imported by hand has no collector state: the live publication names its snapshot.
+        live = live_results(prod).get(name)
+        named = ["--raw-sha256", live[1]] if live and live[1] else []
+        return json.loads(
+            containers.offline_command(
+                value["release"]["image_id"],
+                prod,
+                config,
+                ["convert-import", "--source", name, *named],
             )
         )
 

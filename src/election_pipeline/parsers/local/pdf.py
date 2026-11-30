@@ -70,3 +70,13 @@ def lines(raw, label, **options):
     """The PDF's lines: spaces collapsed, blank lines dropped (see ``pages`` for the options)."""
     text = "\n".join(pages(raw, label, **options))
     return [" ".join(line.split()) for line in text.splitlines() if line.strip()]
+
+
+def created(raw):
+    """The time the PDF says it was created, with its zone, or None (not a PDF, no creation time,
+    or one without a zone: a time without a zone is not a time a bundle can order)."""
+    if raw[:5] != b"%PDF-":
+        return None
+    metadata = PdfReader(io.BytesIO(raw)).metadata
+    when = metadata.creation_date if metadata else None
+    return when if when is not None and when.utcoffset() is not None else None

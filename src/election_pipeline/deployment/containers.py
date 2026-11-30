@@ -146,15 +146,27 @@ def run_job(image, prod, config, arguments, *, timeout=240, ipv6=False):
         subprocess.run(["docker", "rm", "-f", name], capture_output=True, timeout=20, check=False)
 
 
-def import_county(image, source_id, prod, config, county, report, review):
-    """An offline import needs the data mount, but no database credentials or network."""
+def data_path(prod, original):
+    """A file within DATA_DIR, as the container sees it."""
     root = Path(prod["DATA_DIR"]).resolve()
-    paths = []
-    for original in (report, review):
-        path = Path(original).resolve(strict=True)
-        if not path.is_file():
-            raise ValueError("County input must be a file within DATA_DIR")
-        paths.append("/app/data/" + path.relative_to(root).as_posix())
+    path = Path(original).resolve(strict=True)
+    if not path.is_file():
+        raise ValueError("County input must be a file within DATA_DIR")
+    return "/app/data/" + path.relative_to(root).as_posix()
+
+
+def import_county(image, source_id, prod, config, county, report, review):
+    """An offline import needs the data mount, but no database credentials or network.
+    ``report`` is a file, or {role: file} for a county that posts several."""
+    files = (
+        ["--file", data_path(prod, report)]
+        if not isinstance(report, dict)
+        else [
+            part
+            for role, path in sorted(report.items())
+            for part in ("--part", f"{role}={data_path(prod, path)}")
+        ]
+    )
     return offline_command(
         image,
         prod,
@@ -165,10 +177,9 @@ def import_county(image, source_id, prod, config, county, report, review):
             source_id,
             "--county",
             county,
-            "--file",
-            paths[0],
+            *files,
             "--review-json",
-            paths[1],
+            data_path(prod, review),
         ],
     )
 

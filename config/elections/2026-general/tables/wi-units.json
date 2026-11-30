@@ -1,0 +1,612 @@
+{
+ "provenance": "Built by scripts/build_wi_units.py from the import zip of the 72 county reports stored in production on 2026-11-29 (manifest: each county's format, report kind and file); polled addresses checked the same day.",
+ "state": "WI",
+ "election_date": "2026-11-03",
+ "compatible_policy_sha256": [],
+ "counties": [
+  {
+   "key": "adams",
+   "name": "Adams",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "adams.pdf"
+  },
+  {
+   "key": "ashland",
+   "name": "Ashland",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "ashland.pdf"
+  },
+  {
+   "key": "barron",
+   "name": "Barron",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "barron.html"
+  },
+  {
+   "key": "bayfield",
+   "name": "Bayfield",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "bayfield.pdf"
+  },
+  {
+   "key": "brown",
+   "name": "Brown",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "brown.pdf"
+  },
+  {
+   "key": "buffalo",
+   "name": "Buffalo",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "buffalo.pdf"
+  },
+  {
+   "key": "burnett",
+   "name": "Burnett",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "burnett.xls"
+  },
+  {
+   "key": "calumet",
+   "name": "Calumet",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "calumet.pdf"
+  },
+  {
+   "key": "chippewa",
+   "name": "Chippewa",
+   "acquisition": "poll",
+   "format": "summary_list",
+   "report": "canvassed",
+   "member": "chippewa.pdf",
+   "url": "https://www.chippewacountywi.gov/DocumentCenter/View/5210/Final-2026-General-Election-PDF",
+   "poll": "once"
+  },
+  {
+   "key": "clark",
+   "name": "Clark",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "clark.pdf"
+  },
+  {
+   "key": "columbia",
+   "name": "Columbia",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "columbia.pdf"
+  },
+  {
+   "key": "crawford",
+   "name": "Crawford",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "crawford.pdf"
+  },
+  {
+   "key": "dane",
+   "name": "Dane",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "dane.html"
+  },
+  {
+   "key": "dodge",
+   "name": "Dodge",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "dodge.pdf"
+  },
+  {
+   "key": "door",
+   "name": "Door",
+   "acquisition": "poll",
+   "format": "summary_report",
+   "report": "unofficial",
+   "member": "door.pdf",
+   "url": "https://www.co.door.wi.gov/DocumentCenter/View/10048/11-03-2026-Election-Summary-Report"
+  },
+  {
+   "key": "douglas",
+   "name": "Douglas",
+   "acquisition": "poll",
+   "format": "ess_summary",
+   "report": "canvassed",
+   "member": "douglas.pdf",
+   "url": "https://www.douglascountywi.gov/ArchiveCenter/ViewFile/Item/3836",
+   "poll": "once"
+  },
+  {
+   "key": "dunn",
+   "name": "Dunn",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "dunn.pdf"
+  },
+  {
+   "key": "eau_claire",
+   "name": "Eau Claire",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "eau_claire.pdf"
+  },
+  {
+   "key": "florence",
+   "name": "Florence",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "florence.pdf"
+  },
+  {
+   "key": "fond_du_lac",
+   "name": "Fond du Lac",
+   "acquisition": "saved",
+   "format": "summary_report",
+   "report": "unofficial",
+   "member": "fond_du_lac.pdf"
+  },
+  {
+   "key": "forest",
+   "name": "Forest",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "forest.pdf"
+  },
+  {
+   "key": "grant",
+   "name": "Grant",
+   "acquisition": "poll",
+   "format": "canvass_statement",
+   "report": "canvassed",
+   "member": "grant.pdf",
+   "url": "https://gcinternetwebsite.co.grant.wi.gov/wp-content/uploads/simple-file-list/Elections/Results/2026/Official-Results-11-03-2026.pdf",
+   "poll": "once"
+  },
+  {
+   "key": "green",
+   "name": "Green",
+   "acquisition": "poll",
+   "format": "canvass_statement",
+   "report": "canvassed",
+   "member": "green.pdf",
+   "url": "https://wi-greencounty.civicplus.com/DocumentCenter/View/4957/General-Election---11-03-2026",
+   "poll": "once"
+  },
+  {
+   "key": "green_lake",
+   "name": "Green Lake",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "green_lake.pdf"
+  },
+  {
+   "key": "iowa",
+   "name": "Iowa",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "iowa.pdf"
+  },
+  {
+   "key": "iron",
+   "name": "Iron",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "iron.pdf"
+  },
+  {
+   "key": "jackson",
+   "name": "Jackson",
+   "acquisition": "poll",
+   "format": "canvass_statement",
+   "report": "canvassed",
+   "member": "jackson.pdf",
+   "url": "https://www.co.jackson.wi.us/vertical/sites/%7B4C09F8F2-A8A2-4929-9E2A-A836851B00CC%7D/uploads/11-03-26_Final_Official_Totals(1).pdf",
+   "poll": "once"
+  },
+  {
+   "key": "jefferson",
+   "name": "Jefferson",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "jefferson.pdf"
+  },
+  {
+   "key": "juneau",
+   "name": "Juneau",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "juneau.pdf"
+  },
+  {
+   "key": "kenosha",
+   "name": "Kenosha",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "kenosha.pdf"
+  },
+  {
+   "key": "kewaunee",
+   "name": "Kewaunee",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "kewaunee.pdf"
+  },
+  {
+   "key": "la_crosse",
+   "name": "La Crosse",
+   "acquisition": "saved",
+   "format": "ess_summary",
+   "report": "canvassed",
+   "member": "la_crosse.pdf"
+  },
+  {
+   "key": "lafayette",
+   "name": "Lafayette",
+   "acquisition": "saved",
+   "format": "canvass_statement",
+   "report": "canvassed",
+   "member": "lafayette.pdf"
+  },
+  {
+   "key": "langlade",
+   "name": "Langlade",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "langlade.pdf"
+  },
+  {
+   "key": "lincoln",
+   "name": "Lincoln",
+   "acquisition": "saved",
+   "format": "ess_summary",
+   "report": "canvassed",
+   "member": "lincoln.pdf"
+  },
+  {
+   "key": "manitowoc",
+   "name": "Manitowoc",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "manitowoc.pdf"
+  },
+  {
+   "key": "marathon",
+   "name": "Marathon",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "marathon.pdf"
+  },
+  {
+   "key": "marinette",
+   "name": "Marinette",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "marinette.pdf"
+  },
+  {
+   "key": "marquette",
+   "name": "Marquette",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "marquette.pdf"
+  },
+  {
+   "key": "menominee",
+   "name": "Menominee",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "menominee.pdf"
+  },
+  {
+   "key": "milwaukee",
+   "name": "Milwaukee",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "milwaukee.pdf"
+  },
+  {
+   "key": "monroe",
+   "name": "Monroe",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "monroe.pdf"
+  },
+  {
+   "key": "oconto",
+   "name": "Oconto",
+   "acquisition": "poll",
+   "format": "canvass_statement",
+   "report": "canvassed",
+   "member": "oconto.pdf",
+   "url": "https://www.ocontocountywi.gov/DocumentCenter/View/6840/2026-November-3-Partisan-Office-and-Referendum-Official-Results",
+   "poll": "once"
+  },
+  {
+   "key": "oneida",
+   "name": "Oneida",
+   "acquisition": "poll",
+   "format": "table_page",
+   "report": "unofficial",
+   "member": "oneida.html",
+   "url": "https://www.oneidacountywi.gov/november-3-2026-general-election-results/"
+  },
+  {
+   "key": "outagamie",
+   "name": "Outagamie",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "outagamie.pdf"
+  },
+  {
+   "key": "ozaukee",
+   "name": "Ozaukee",
+   "acquisition": "poll",
+   "format": "summary_report",
+   "report": "unofficial",
+   "member": "ozaukee.pdf",
+   "url": "https://www.ozaukeecounty.gov/DocumentCenter/View/27768/November-3-2026---Summary"
+  },
+  {
+   "key": "pepin",
+   "name": "Pepin",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "pepin.pdf"
+  },
+  {
+   "key": "pierce",
+   "name": "Pierce",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "pierce.xlsx"
+  },
+  {
+   "key": "polk",
+   "name": "Polk",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "polk.pdf"
+  },
+  {
+   "key": "portage",
+   "name": "Portage",
+   "acquisition": "poll",
+   "format": "canvass_statement",
+   "report": "canvassed",
+   "member": "portage.pdf",
+   "url": "https://www.co.portage.wi.gov/DocumentCenter/View/7666/Official-Resutls---Summary-11-3-26",
+   "poll": "once"
+  },
+  {
+   "key": "price",
+   "name": "Price",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "price.pdf"
+  },
+  {
+   "key": "racine",
+   "name": "Racine",
+   "acquisition": "saved",
+   "format": "summary_report",
+   "report": "unofficial",
+   "member": "racine.pdf"
+  },
+  {
+   "key": "richland",
+   "name": "Richland",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "richland.pdf"
+  },
+  {
+   "key": "rock",
+   "name": "Rock",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "rock.pdf"
+  },
+  {
+   "key": "rusk",
+   "name": "Rusk",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "rusk.pdf"
+  },
+  {
+   "key": "sauk",
+   "name": "Sauk",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "sauk.pdf"
+  },
+  {
+   "key": "sawyer",
+   "name": "Sawyer",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "sawyer.pdf"
+  },
+  {
+   "key": "shawano",
+   "name": "Shawano",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "shawano.pdf"
+  },
+  {
+   "key": "sheboygan",
+   "name": "Sheboygan",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "sheboygan.pdf"
+  },
+  {
+   "key": "st_croix",
+   "name": "St. Croix",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "st_croix.xlsx"
+  },
+  {
+   "key": "taylor",
+   "name": "Taylor",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "taylor.pdf"
+  },
+  {
+   "key": "trempealeau",
+   "name": "Trempealeau",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "trempealeau.pdf"
+  },
+  {
+   "key": "vernon",
+   "name": "Vernon",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "vernon.pdf"
+  },
+  {
+   "key": "vilas",
+   "name": "Vilas",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "files": [
+    {
+     "role": "part1",
+     "member": "vilas.part1.pdf"
+    },
+    {
+     "role": "part2",
+     "member": "vilas.part2.pdf"
+    }
+   ]
+  },
+  {
+   "key": "walworth",
+   "name": "Walworth",
+   "acquisition": "poll",
+   "format": "summary_report",
+   "report": "unofficial",
+   "member": "walworth.pdf",
+   "url": "https://www.co.walworth.wi.us/DocumentCenter/View/22456/11-03-2026-Summary-Report-PDF"
+  },
+  {
+   "key": "washburn",
+   "name": "Washburn",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "washburn.pdf"
+  },
+  {
+   "key": "washington",
+   "name": "Washington",
+   "acquisition": "poll",
+   "format": "summary_report",
+   "report": "unofficial",
+   "member": "washington.pdf",
+   "url": "https://cdnsm5-hosted.civiclive.com/UserFiles/Servers/Server_16227954/File/7-11326ElectionSummaryReportRPT.pdf"
+  },
+  {
+   "key": "waukesha",
+   "name": "Waukesha",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "waukesha.pdf"
+  },
+  {
+   "key": "waupaca",
+   "name": "Waupaca",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "waupaca.pdf"
+  },
+  {
+   "key": "waushara",
+   "name": "Waushara",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "waushara.pdf"
+  },
+  {
+   "key": "winnebago",
+   "name": "Winnebago",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "winnebago.pdf"
+  },
+  {
+   "key": "wood",
+   "name": "Wood",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "wood.html"
+  }
+ ]
+}

@@ -21,6 +21,7 @@ from fastapi.testclient import TestClient
 from election_pipeline import publication, recovery
 from election_pipeline.dashboard.server import create_app
 from election_pipeline.deployment import catalog, containers, control, dashboard
+from election_pipeline.elections import Acquisition
 from election_pipeline.settings import load_config
 from election_pipeline.workflow import NO_SNAPSHOT
 
@@ -85,6 +86,11 @@ class DeploymentTests(unittest.TestCase):
             "CATALOG_FILE": str(self.path),
             "CURRENT_RELEASE": str(self.root / "current"),
         }
+        # No database: the worker's look at the live publications of the sources it does not
+        # collect finds none unless a test says otherwise.
+        live = patch.object(control, "live_results", return_value={})
+        live.start()
+        self.addCleanup(live.stop)
 
     def save(self):
         catalog.write(self.path, self.value)
@@ -456,6 +462,129 @@ class DeploymentTests(unittest.TestCase):
         self.assertEqual((entry["status"], entry["paused"]), ("official", True))
 
     @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
+    def test_set_acquisition_moves_a_catalog_entry_to_what_the_definition_declares(self):
+        nj = "nj_2026_general"
+        self.value["sources"][nj] = {
+            "acquisition": "manual",
+            "enabled": True,
+            "public": True,
+            "status": "unofficial",
+            "manual_max_age_seconds": 21600,
+            "manual_final": False,
+        }
+        self.save()
+        # The definition says http: the entry follows, paused, without a manual source's keys.
+        result = control.set_acquisition(self.path, nj)
+        self.assertEqual((result["acquisition"], result["paused"]), ("http", True))
+        self.assertEqual(
+            catalog.read(self.path)["sources"][nj],
+            {
+                "acquisition": "http",
+                "enabled": True,
+                "public": True,
+                "status": "unofficial",
+                "paused": True,
+            },
+        )
+        with self.assertRaisesRegex(ValueError, "already http"):
+            control.set_acquisition(self.path, nj)
+        with self.assertRaisesRegex(ValueError, "already http"):
+            control.set_acquisition(self.path, NC)
+        with self.assertRaisesRegex(ValueError, "not in the election definition"):
+            control.set_acquisition(self.path, "zz_2026_general")
+        # Back to manual, as a release that declares it so would: only while paused.
+        manual = Acquisition(mode="manual", final=False, max_age_seconds=21600)
+        with patch.object(catalog, "acquisition", return_value={nj: manual}):
+            control.pause(self.path, nj, False)
+            with self.assertRaisesRegex(ValueError, "Pause the source"):
+                control.set_acquisition(self.path, nj)
+            control.pause(self.path, nj, True)
+            control.set_acquisition(self.path, nj)
+        self.assertEqual(
+            catalog.read(self.path)["sources"][nj],
+            {
+                "acquisition": "manual",
+                "enabled": True,
+                "public": True,
+                "status": "unofficial",
+                "manual_max_age_seconds": 21600,
+                "manual_final": False,
+            },
+        )
+
+    @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
+    def test_convert_import_runs_offline_in_the_release_image_for_a_paused_http_source(self):
+        wi = "wi_2026_general"
+        self.value["sources"][wi] = {
+            "acquisition": "manual",
+            "enabled": True,
+            "public": True,
+            "status": "unofficial",
+            "manual_max_age_seconds": 21600,
+            "manual_final": False,
+        }
+        self.save()
+        # A manual source is not converted; nor is an HTTP one that is collecting.
+        with self.assertRaisesRegex(ValueError, "paused HTTP source"):
+            control.convert_import(self.path, wi, self.prod, self.config)
+        control.set_acquisition(self.path, wi)
+        control.pause(self.path, wi, False)
+        with self.assertRaisesRegex(ValueError, "paused HTTP source"):
+            control.convert_import(self.path, wi, self.prod, self.config)
+        control.pause(self.path, wi, True)
+        with patch.object(
+            containers, "offline_command", return_value='{"outcome": "converted", "counties": 72}'
+        ) as run:
+            result = control.convert_import(self.path, wi, self.prod, self.config)
+        self.assertEqual(result["counties"], 72)
+        self.assertEqual(run.call_args.args[3], ["convert-import", "--source", wi])
+        # The live publication's snapshot names the zip of a source with no collector state.
+        with (
+            patch.object(control, "live_results", return_value={wi: ("p1", "f" * 64)}),
+            patch.object(
+                containers, "offline_command", return_value='{"outcome": "converted"}'
+            ) as run,
+        ):
+            control.convert_import(self.path, wi, self.prod, self.config)
+        self.assertEqual(
+            run.call_args.args[3], ["convert-import", "--source", wi, "--raw-sha256", "f" * 64]
+        )
+
+    @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
+    def test_import_county_names_its_source_and_passes_each_part_of_a_county_that_posts_several(
+        self,
+    ):
+        wi = "wi_2026_general"
+        self.value["sources"][wi] = {
+            "acquisition": "http",
+            "enabled": True,
+            "public": True,
+            "status": "unofficial",
+            "paused": True,
+        }
+        self.save()
+        data = Path(self.prod["DATA_DIR"])
+        data.mkdir(parents=True, exist_ok=True)
+        files = {name: data / name for name in ("a.pdf", "b.pdf", "review.json")}
+        for path in files.values():
+            path.write_bytes(b"x")
+        with patch.object(containers, "offline_command", return_value='{"outcome": "x"}') as run:
+            control.import_county(
+                self.path,
+                "vilas",
+                {"part1": files["a.pdf"], "part2": files["b.pdf"]},
+                files["review.json"],
+                self.prod,
+                self.config,
+                wi,
+            )
+        arguments = run.call_args.args[3]
+        self.assertEqual(arguments[:5], ["import-county", "--source", wi, "--county", "vilas"])
+        self.assertEqual(arguments.count("--part"), 2)
+        self.assertIn("part1=/app/data/a.pdf", arguments)
+        self.assertNotIn("--file", arguments)
+
+    @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
     def test_register_adds_a_new_state_disabled_private_and_once(self):
         name = "ut_2026_general"
         self.assertNotIn(name, catalog.read(self.path)["sources"])
@@ -601,6 +730,108 @@ class DeploymentTests(unittest.TestCase):
         self.assertIn({"source_id": NC, "outcome": "not_due", "skipped": "idle"}, latest)
 
     @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
+    def test_a_paused_or_manual_source_is_published_again_by_the_cycle_when_older_code_made_it(
+        self,
+    ):
+        self.value["sources"][NC].update(paused=True)
+        self.value["sources"][KY].update(acquisition="manual")
+        self.save()
+        live = {NC: ("p1", "a" * 64), KY: ("p2", "b" * 64)}
+        ran = []
+
+        def republish(image, name, prod, config):
+            ran.append(name)
+            if name == NC:
+                return {"source_id": name, "outcome": "succeeded", "republished": True}
+            return {"source_id": name, "outcome": "already_current"}
+
+        def cycle():
+            ran.clear()
+            with (
+                patch.object(control, "live_results", return_value=live),
+                patch.object(control, "run_one") as collected,
+                patch.object(control, "run_republish", side_effect=republish),
+            ):
+                with redirect_stdout(io.StringIO()):
+                    code = control.run_enabled(self.path, self.prod, self.config)
+            return code, sorted(ran), [c.args[1] for c in collected.call_args_list]
+
+        # Neither is collected; each is looked at, and both are recorded afterwards.
+        self.assertEqual(cycle(), (0, [KY, NC], []))
+        ledger = json.loads((self.root / control.IDLE_LEDGER).read_text())["sources"]
+        self.assertEqual(set(ledger), {NC, KY})
+        self.assertEqual(ledger[NC]["raw_sha256"], "a" * 64)
+        # The next cycle does not look again, until the snapshot (or the release) changes.
+        self.assertEqual(cycle(), (0, [], []))
+        live[KY] = ("p3", "c" * 64)
+        self.assertEqual(cycle(), (0, [KY], []))
+
+    @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
+    def test_a_republish_that_fails_fails_the_cycle_and_is_tried_again(self):
+        self.value["sources"][KY].update(acquisition="manual")
+        self.save()
+        live = {KY: ("p2", "b" * 64)}
+        for error in (RuntimeError("writer-secret broke"), containers.JobTimeout("too long")):
+            with (
+                patch.object(control, "live_results", return_value=live),
+                patch.object(
+                    control,
+                    "run_one",
+                    side_effect=lambda i, n, *a, **k: {"source_id": n, "outcome": "succeeded"},
+                ),
+                patch.object(control, "run_republish", side_effect=error),
+                patch.object(control, "close_interrupted", return_value=0) as close,
+            ):
+                with redirect_stdout(io.StringIO()):
+                    self.assertEqual(control.run_enabled(self.path, self.prod, self.config), 1)
+            latest = (self.root / "worker-latest.json").read_text()
+            self.assertNotIn("writer-secret", latest)
+            by_source = {r["source_id"]: r for r in json.loads(latest)["results"]}
+            self.assertEqual(by_source[KY]["outcome"], "failed")
+            self.assertEqual(close.call_count, int(isinstance(error, containers.JobTimeout)))
+        ledger = self.root / control.IDLE_LEDGER
+        self.assertNotIn(KY, json.loads(ledger.read_text())["sources"])
+
+    @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
+    def test_a_republish_the_cycle_has_no_time_for_waits_for_the_next_one(self):
+        self.value["sources"][KY].update(acquisition="manual")
+        self.save()
+        with (
+            patch.object(control, "live_results", return_value={KY: ("p2", "b" * 64)}),
+            patch.object(
+                control,
+                "run_one",
+                side_effect=lambda i, n, *a, **k: {"source_id": n, "outcome": "succeeded"},
+            ),
+            patch.object(control, "run_republish") as republish,
+        ):
+            with redirect_stdout(io.StringIO()):
+                control.run_enabled(self.path, self.prod, {**self.config, "CYCLE_SECONDS": "0"})
+        republish.assert_not_called()
+        results = json.loads((self.root / "worker-latest.json").read_text())["results"]
+        self.assertIn(
+            {"source_id": KY, "outcome": "awaiting_publication", "skipped": "budget"}, results
+        )
+
+    @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
+    def test_a_job_that_would_outlast_the_cycle_is_not_started_to_be_killed(self):
+        self.value["sources"][KY].update(acquisition="manual")
+        self.save()
+        config = {**self.config, "CYCLE_SECONDS": "100", "JOB_TIMEOUT": "240"}
+        with (
+            patch.object(control, "live_results", return_value={KY: ("p2", "b" * 64)}),
+            patch.object(control, "run_one") as collected,
+            patch.object(control, "run_republish") as republish,
+        ):
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(control.run_enabled(self.path, self.prod, config), 0)
+        collected.assert_not_called()
+        republish.assert_not_called()
+        results = json.loads((self.root / "worker-latest.json").read_text())["results"]
+        outcomes = {r["outcome"] for r in results} - {"paused"}
+        self.assertEqual(outcomes, {"deferred", "awaiting_publication"})
+
+    @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
     def test_manual_and_disabled_sources_are_never_polled(self):
         self.value["sources"][KY].update(acquisition="manual")
         self.save()
@@ -716,6 +947,13 @@ class DeploymentTests(unittest.TestCase):
         parser.write_text(parser.read_text(encoding="utf-8") + "\n# changed\n", encoding="utf-8")
         after = control.check_keys(tree, self.value, self.prod, [NC, KY])
         self.assertEqual((before[NC] == after[NC], before[KY] == after[KY]), (True, False))
+
+    def test_a_source_never_collected_has_no_key_and_does_not_unkey_the_others(self):
+        tree = self.release_tree()
+        # An HTTP source moved from a hand import has no collector state until it is converted.
+        (Path(self.prod["DATA_DIR"]) / "state" / f"{KY}.json").unlink()
+        keys = control.check_keys(tree, self.value, self.prod, [NC, KY])
+        self.assertEqual(set(keys), {NC})
 
     def test_a_check_key_changes_only_with_what_that_source_check_runs(self):
         tree = self.release_tree()

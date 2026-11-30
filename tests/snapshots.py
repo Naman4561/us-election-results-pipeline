@@ -113,6 +113,40 @@ def mississippi(root, source, settings):
     return result.sha256
 
 
+def new_jersey(root, source, settings):
+    """New Jersey's county bundle, collected from the fixture as the worker would: 18 counties
+    polled and the three whose files the operator saves imported."""
+    from test_nj_bundle import BundleTests
+
+    case = BundleTests("test_a_county_bundle_parses_to_the_old_zips_outputs")
+    case.setUp()
+    try:
+        store = ArchiveStore(root, source)
+        destination = store.temporary_download()
+        result = case.collect(case.site(), destination)
+        store.commit_download(destination, result.sha256)
+        return result.sha256
+    finally:
+        case.doCleanups()
+
+
+def wisconsin(root, source, settings):
+    """Wisconsin's county bundle, collected from the fixture as the worker would: four counties
+    polled and the two the operator saved imported; the other 66 have nothing yet."""
+    from test_wi_bundle import BundleTests
+
+    case = BundleTests("test_a_county_bundle_parses_to_the_old_zips_outputs")
+    case.setUp()
+    try:
+        store = ArchiveStore(root, source)
+        destination = store.temporary_download()
+        result = case.collect(case.site(), destination)
+        store.commit_download(destination, result.sha256)
+        return result.sha256
+    finally:
+        case.doCleanups()
+
+
 def batch(folder, code):
     """A state's bundle in a batch folder (``two_states``, ``nine_states``, ``expansion``)."""
     return archived(lambda: (FIXTURES / folder / f"{code}.zip").read_bytes())
@@ -231,9 +265,7 @@ SNAPSHOTS = {
         "2026-11-19T21:02:00+00:00",
         declared_generated_at="2026-11-19T16:01:00-05:00",
     ),
-    "nj_2026_general": imported(
-        F / "new_jersey/results.zip", "results.zip", "2026-11-19T23:00:00+00:00"
-    ),
+    "nj_2026_general": new_jersey,
     "nm_2026_general": new_state("nm"),
     "nv_2026_general": imported(
         F / "nevada/results.zip", "results.zip", "2026-11-19T22:12:00+00:00"
@@ -269,9 +301,7 @@ SNAPSHOTS = {
     "va_2026_general": batch("nine_states", "va"),
     "vt_2026_general": batch("expansion", "vt"),
     "wa_2026_general": batch("nine_states", "wa"),
-    "wi_2026_general": imported(
-        F / "wisconsin/results.zip", "results.zip", "2026-11-20T20:00:00+00:00"
-    ),
+    "wi_2026_general": wisconsin,
     "wv_2026_general": batch("two_states", "wv"),
     "wy_2026_general": imported(
         F / "wyoming/2026_Wyoming_General_Results.zip",

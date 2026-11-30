@@ -14,8 +14,10 @@ limit) and ``read_snapshot(raw, county, contract, record)``, which reads a count
 bytes back under its record.
 """
 
+import csv
 import hashlib
 import json
+import re
 import zipfile
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -23,6 +25,61 @@ from pathlib import Path
 from election_pipeline.storage import member_path
 
 REPORT_BYTES = 8_000_000
+# The issue of a polled unit that asks to be read once (``"poll": "once"`` in its contract: a
+# canvass is final): its first accepted report is kept and the collector never fetches it
+# again. It is stale by status, as a certified recap is, because nothing refreshes it.
+POLLED_ONCE = "PolledOnce"
+
+# The columns of county_feeds.csv, the unit status a county bundle's parse writes beside its results
+# (loaded into landing.unit_status).
+STATUS_FIELDS = (
+    "source_line",
+    "election_date",
+    "state",
+    "county",
+    "county_fips",
+    "collection_status",
+    "source_url",
+    "raw_sha256",
+    "last_attempt_at",
+    "last_success_at",
+    "report_generated_at",
+    "report_date",
+    "precincts_reporting",
+    "precincts_total",
+    "absentee_scope",
+    "affidavit_scope",
+    "write_in_votes",
+    "write_in_label",
+    "issue",
+)
+
+STATUS_AUXILIARY = {
+    "county_feeds.csv": (
+        ("landing", "unit_status"),
+        {
+            **{name: "optional" for name in STATUS_FIELDS},
+            "county": "text",
+            "collection_status": "text",
+            "source_line": "int",
+            "precincts_reporting": "int",
+            "precincts_total": "int",
+            "write_in_votes": "int",
+            "last_attempt_at": "time",
+            "last_success_at": "time",
+            "report_generated_at": "time",
+        },
+        "county_feed_rows",
+    )
+}
+
+
+def write_status(output, rows):
+    """county_feeds.csv: one row of unit status per county, in STATUS_FIELDS."""
+    with (Path(output) / "county_feeds.csv").open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, STATUS_FIELDS)
+        writer.writeheader()
+        writer.writerows(rows)
 
 
 def stamp(value):
@@ -45,6 +102,28 @@ def unit_files(county):
     if county.get("files"):
         return county["files"]
     return [{"role": None, "member": county["member"], "url": county.get("url")}]
+
+
+def files_match(county, recorded):
+    """Whether a multi-file unit's recorded addresses are the contract's. A file with a ``path``
+    is found under the directory of the unit's ``pointer`` file and a version number."""
+    files = county["files"]
+    pointer = next((f for f in files if f.get("pointer")), None)
+    for f in files:
+        url = (recorded.get(f["role"]) or {}).get("url")
+        if f.get("path"):
+            if pointer is None or not url:
+                return False
+            base = pointer["url"].rsplit("/", 1)[0] + "/"
+            tail = "/" + f["path"]
+            version = (
+                url[len(base) : -len(tail)] if url.startswith(base) and url.endswith(tail) else ""
+            )
+            if not re.fullmatch(r"[0-9]{1,9}", version):
+                return False
+        elif url != f.get("url"):
+            return False
+    return True
 
 
 def checked_manifest(parser, archive, source, contract):
@@ -94,13 +173,13 @@ def county_bytes(parser, archive, county, record, external):
                 f["member"],
                 (recorded[f["role"]] or {}).get("raw_sha256"),
                 external,
-                REPORT_BYTES,
+                f.get("max_bytes", REPORT_BYTES),
             )
             for f in files
         }
-    limit = (
-        parser.CERTIFIED_BYTES if record.get("issue") == parser.COUNTY_CERTIFIED else REPORT_BYTES
-    )
+    limit = county.get("max_bytes", REPORT_BYTES)
+    if record.get("issue") == parser.COUNTY_CERTIFIED:
+        limit = parser.CERTIFIED_BYTES
     return stored(archive, county["member"], record.get("raw_sha256"), external, limit)
 
 
@@ -188,7 +267,7 @@ def read_bundle(parser, archive_path, source):
                 raise ValueError("Invalid county status")
             if status == "not_collected":
                 if (
-                    any(f["url"] for f in unit_files(county))
+                    any(f.get("url") for f in unit_files(county))
                     or r.get("url")
                     or r.get("last_attempt_at")
                     or r.get("issue")
@@ -199,10 +278,7 @@ def read_bundle(parser, archive_path, source):
                     raise ValueError("Attempt follows manifest")
                 if county.get("files"):
                     recorded = r.get("files") or {}
-                    if r.get("status") != "unavailable" and any(
-                        (recorded.get(f["role"]) or {}).get("url") != f["url"]
-                        for f in county["files"]
-                    ):
+                    if r.get("status") != "unavailable" and not files_match(county, recorded):
                         raise ValueError("County source identity mismatch")
                 elif (
                     county.get("url")

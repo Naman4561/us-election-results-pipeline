@@ -26,6 +26,7 @@ from pathlib import Path
 
 from election_pipeline import packing
 from election_pipeline.collect import fetch_file
+from election_pipeline.parsers import nj
 from election_pipeline.parsers.nj import PACK
 from election_pipeline.settings import load_config
 
@@ -72,7 +73,7 @@ def main():
     )
     args = parser.parse_args()
     settings, sources = load_config(ROOT / "config")
-    source = sources["nj_2026_general"]
+    source = nj.legacy_source(sources["nj_2026_general"])
     settings = source.effective_settings(settings)
     elections = dict(ELECTIONS)
     for item in args.election:

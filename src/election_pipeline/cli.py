@@ -107,12 +107,27 @@ def main(argv: list[str] | None = None) -> int:
         command.add_argument("--config", type=Path, default=Path("config"))
         command.add_argument("--source", required=True)
         command.add_argument("--county", required=True)
-        command.add_argument("--file", type=Path, required=True)
+        command.add_argument("--file", type=Path)
+        command.add_argument(
+            "--part",
+            action="append",
+            default=[],
+            metavar="ROLE=PATH",
+            help="A file of a county that posts several (instead of --file)",
+        )
         if name == "import-county":
             command.add_argument("--data-dir", type=Path, default=Path("data"))
             command.add_argument("--review-json", type=Path, required=True)
         else:
             command.add_argument("--output", type=Path, required=True)
+
+    convert = commands.add_parser(
+        "convert-import", help="Build a county bundle from the import zip a source holds"
+    )
+    convert.add_argument("--config", type=Path, default=Path("config"))
+    convert.add_argument("--source", required=True)
+    convert.add_argument("--data-dir", type=Path, default=Path("data"))
+    convert.add_argument("--raw-sha256", help="The zip's hash, for a source with no state")
 
     house = commands.add_parser("ms-house", help="Turn Mississippi's House districts on or off")
     house.add_argument("--config", type=Path, default=Path("config"))
@@ -144,17 +159,28 @@ def main(argv: list[str] | None = None) -> int:
         if args.command in ("import-county", "county-template"):
             from election_pipeline.county_import import import_county, write_template
 
+            if bool(args.part) == bool(args.file):
+                raise ValueError(
+                    "Give the county's file (--file), or one --part for each of its files"
+                )
+            files = dict(part.split("=", 1) for part in args.part) if args.part else args.file
             if args.command == "county-template":
-                result = write_template(sources[args.source], args.county, args.file, args.output)
+                result = write_template(sources[args.source], args.county, files, args.output)
             else:
                 result = import_county(
                     sources[args.source],
                     settings,
                     args.data_dir,
                     args.county,
-                    args.file,
+                    files,
                     args.review_json,
                 )
+            print(json.dumps(result, sort_keys=True))
+            return 0
+        if args.command == "convert-import":
+            from election_pipeline.county_import import convert_import
+
+            result = convert_import(sources[args.source], settings, args.data_dir, args.raw_sha256)
             print(json.dumps(result, sort_keys=True))
             return 0
         if args.command == "ms-house":

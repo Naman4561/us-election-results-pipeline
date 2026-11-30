@@ -33,21 +33,25 @@ kept as one "Write-in" line. Statewide votes are the collected counties' sums
 time.
 """
 
+import dataclasses
 import hashlib
 import io
 import json
 import re
+import sys
 import zipfile
 from datetime import datetime
 from functools import lru_cache
 from html import unescape
+from pathlib import Path
 
-from election_pipeline import parse_report, reviews
+from election_pipeline import counties, county_bundle, elections, parse_report, reviews
 from election_pipeline.parsers.local import ballot, pdf
 from election_pipeline.parsers.readers import formatted_count, row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.rosters import ROSTERS
 from election_pipeline.parsers.scope import verify_scope
+from election_pipeline.storage import file_hash
 
 WRITE_IN = ("write-in", "Write-in")
 MAX_BYTES = 30_000_000
@@ -284,27 +288,427 @@ READERS = {
     "summary_list": summary_list,
     "ess_summary": ess_summary,
     "canvass_statement": canvass_statement,
+    "table_page": table_page,
 }
 
 
-def parse(archive_path, source, settings, output, stats, reference=None):
+def county_races(name, races):
+    """The races a county must report: those the reviewed roster places it in, and nothing else."""
+    wanted = {race for race in adapter_races() if name in ROSTERS["WI"][race]["counties"]}
+    if wanted - set(races):
+        raise ValueError(f"{name} County: {sorted(wanted - set(races))} not yet reviewed")
+    return wanted
+
+
+def adapter_races():
     from election_pipeline.states import state_adapter
 
-    if source.election_date != "2026-11-03" or source.state != "WI":
-        raise ValueError("Unsupported Wisconsin source/election")
-    with zipfile.ZipFile(archive_path) as archive:
-        raw = archive.read(source.primary_filename)
+    return state_adapter("WI").races
+
+
+def reviewed_races():
+    """{race: ballot.Race} for each reviewed race; a race not yet reviewed takes no county."""
     reviewed = ballot.table("wi-contests.json")
-    adapter = state_adapter("WI")
-    if set(reviewed["races"]) != set(adapter.races):
+    if set(reviewed["races"]) != set(adapter_races()):
         raise ValueError("Wisconsin's reviewed table does not cover its races")
-    # A race whose ballot is not reviewed yet takes no county.
-    races = {
+    return {
         race: ballot.Race(race, e, rules())
         for race, e in reviewed["races"].items()
         if e["candidates"]
     }
+
+
+# The county bundle's interface (collectors.county_files and county_bundle ask the state's
+# parser for these).
+BUNDLE = "county-status.json"
+LEGACY = "results.zip"  # the member of an import zip, the layout above
+OPTIONS = set()
+COUNTY_CERTIFIED = "CertifiedRecap"  # Wisconsin takes none; the bundle module asks every parser
+CERTIFIED_BYTES = MAX_BYTES  # the largest member a bundle may hold
+FINAL_ISSUES = {county_bundle.POLLED_ONCE}
+STATUS_OPTIONAL = True  # a publication from an old import zip has no unit status
+MANUAL_COMPLETE = True  # a county saved by hand is complete coverage, not a stale feed
+COUNTY_BASIS = "collected_county_reports"
+ACQUISITIONS = ("poll", "saved", "review")
+stamp = county_bundle.stamp
+
+
+def key_of(name):
+    return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+
+
+def units():
+    """The county contract (``tables/wi-units.json``): each county's unit, how it enters the
+    bundle (``acquisition``: polled, saved by the operator, or a reviewed report), the format that
+    reads it, its report kind and its members. The counties must be exactly the roster's."""
+    value = ballot.table("wi-units.json")
+    if (value["state"], value["election_date"]) != ("WI", "2026-11-03"):
+        raise ValueError("Wisconsin's units are for another election")
+    names = list(ROSTERS["WI"]["WI-GOV"]["counties"])
+    found = [unit["name"] for unit in value["counties"]]
+    if sorted(found) != sorted(names) or len(set(found)) != len(found):
+        raise ValueError("Wisconsin's units are not the counties of its roster")
+    members, keys = [], set()
+    for unit in value["counties"]:
+        key = unit["key"]
+        if key != key_of(unit["name"]) or key in keys:
+            raise ValueError(f"{key}: a unit's key is its name's, once")
+        keys.add(key)
+        how = unit["acquisition"]
+        if how not in ACQUISITIONS or unit["report"] not in REPORTS:
+            raise ValueError(f"{key}: unknown acquisition or report kind")
+        if (unit["format"] == "review") != (how == "review") or unit["format"] not in FORMATS:
+            raise ValueError(f"{key}: a unit is a review exactly when its format is")
+        if ("files" in unit) == ("member" in unit) or ("files" in unit and how != "review"):
+            raise ValueError(f"{key}: a unit is one member, or a review in several files")
+        if ("url" in unit) != (how == "poll") or (
+            "url" in unit and not unit["url"].startswith("https://")
+        ):
+            raise ValueError(f"{key}: only a polled unit has an address, and it is https")
+        if "poll" in unit and (unit["poll"] != "once" or how != "poll"):
+            raise ValueError(f"{key}: only a polled unit is read once")
+        files = unit.get("files") or [unit]
+        if len(files) == 1 and "files" in unit:
+            raise ValueError(f"{key}: a report in parts has two or more files")
+        for f in files:
+            members.append(f["member"])
+            if f.get("max_bytes", 1) not in range(1, MAX_BYTES + 1):
+                raise ValueError(f"{key}: a size limit is up to {MAX_BYTES} bytes")
+    if len(set(members)) != len(members):
+        raise ValueError("Wisconsin's units name a member twice")
+    return value
+
+
+def source_notes():
+    """A note a county's source adds on the dashboard: Wisconsin's counties have none."""
+    return {}
+
+
+def policy_bytes():
+    return elections.table("wi-units.json").replace(b"\r\n", b"\n")
+
+
+def __getattr__(name):
+    """``POLICY_SHA256``: the fingerprint of the county contract, which a bundle records."""
+    if name == "POLICY_SHA256":
+        return hashlib.sha256(policy_bytes()).hexdigest()
+    raise AttributeError(name)
+
+
+def validate_source(source):
+    """The county contract, if ``source`` is the Wisconsin county bundle it describes."""
+    contract = units()
+    members = {BUNDLE}
+    for unit in contract["counties"]:
+        members.update(f["member"] for f in unit.get("files") or [unit])
+    if (
+        source.state != "WI"
+        or source.election_date != contract["election_date"]
+        or source.dataset != "election_results"
+        or source.format != "bundle"
+        or source.primary_filename != BUNDLE
+        or set(source.expected_members) != members
+    ):
+        raise ValueError("Source differs from the reviewed Wisconsin county contract")
+    return contract
+
+
+def legacy_source(source):
+    """The definition Wisconsin had before its counties were bundled (an import zip from
+    scripts/pack_import.py): the same state, read by this parser's legacy path."""
+    return dataclasses.replace(
+        source,
+        primary_filename=LEGACY,
+        expected_members=(LEGACY,),
+        supplemental_members=(),
+        files=(),
+        collector_overrides=(),
+    )
+
+
+def is_bundle(archive_path):
+    """Whether a stored archive is a county bundle (it has the county status), not an import zip."""
+    with zipfile.ZipFile(archive_path) as archive:
+        return BUNDLE in archive.namelist()
+
+
+def stored_source(archive_path, source):
+    """The definition a stored archive is checked against: the bundle's, or an import zip's."""
+    return source if is_bundle(archive_path) else legacy_source(source)
+
+
+def auxiliary(report):
+    """The unit status file a county bundle's parse writes; an old import zip's has none."""
+    return county_bundle.STATUS_AUXILIARY if "county_feed_rows" in report else {}
+
+
+def read_reader(raw, unit):
+    """{race: lines} from a county's report, in the format its unit names, which must be the
+    county's races and nothing else."""
+    label = f"{unit['name']} County"
+    found = READERS[unit["format"]](raw, label)
+    if set(found) != county_races(unit["name"], reviewed_races()):
+        raise ValueError(
+            f"{label}: reports {sorted(found)}, "
+            f"but its races are {sorted(county_races(unit['name'], reviewed_races()))}"
+        )
+    return found
+
+
+def read_county(raw, county, contract=None):
+    """A polled county's report (its bytes) as {"by_race": {race: lines},
+    "report_generated_at": ISO time or None}: the time its PDF says it was created, which a
+    page or a PDF without a zone does not give."""
+    if county["acquisition"] != "poll":
+        raise ValueError(f"{county['name']} County: only a polled report is read without a receipt")
+    when = pdf.created(raw)
+    return {
+        "by_race": read_reader(raw, county),
+        "report_generated_at": when.isoformat() if when else None,
+    }
+
+
+# What the generic intake (county_import) asks for. A county whose report the collector cannot
+# fetch has its original file saved by the operator, with a receipt of where it came from; a
+# report no reader takes also carries the signed review of its counts (reviews.py).
+OBSERVED_AFTER = "2026-11-03T00:00:00-05:00"
+RECEIPT = {
+    "state",
+    "county",
+    "election_date",
+    "raw_sha256",
+    "source_url",
+    "observed_at",
+    "report_time",
+    "saved_by",
+    "how",
+}
+
+
+def file_shas(raw, county):
+    """{role: SHA-256} of a saved report's files (role None for one file), in the unit's order."""
+    if isinstance(raw, dict):
+        return {f["role"]: hashlib.sha256(raw[f["role"]]).hexdigest() for f in county["files"]}
+    return {None: hashlib.sha256(raw).hexdigest()}
+
+
+def receipt(review):
+    """The receipt of a saved report's record (the generic intake asks for it)."""
+    return review["receipt"]
+
+
+def same_review(earlier, later):
+    """Two imports of one file agree when the signed review (if any) and the address are the same;
+    the receipt's observation time and signer may differ (a later check confirms the file)."""
+    return earlier.get("review") == later.get("review") and (
+        earlier["receipt"].get("source_url") == later["receipt"].get("source_url")
+    )
+
+
+def review_template(source, contract, county, file):
+    """What an operator completes for a saved report: its receipt, and for a reviewed report the
+    review of its counts (to transcribe and sign, scripts/review.py). ``file`` is the report's
+    path, or {role: path} for a report in parts."""
+    paths = file if isinstance(file, dict) else {None: file}
+    shas = {role: file_hash(Path(path)) for role, path in paths.items()}
+    digest = county_bundle.unit_sha256(shas) if len(shas) > 1 else next(iter(shas.values()))
+    template = {
+        "receipt": {
+            "state": source.state,
+            "county": county["key"],
+            "election_date": source.election_date,
+            "raw_sha256": digest,
+            "source_url": county.get("url"),
+            "observed_at": None,
+            "report_time": None,
+            "saved_by": None,
+            "how": None,
+        }
+    }
+    if county["acquisition"] == "review":
+        template["review"] = {
+            "schema": reviews.SCHEMA,
+            "state": "WI",
+            "place": county["name"],
+            "report": county["report"],
+            "file_sha256": list(shas.values()),
+            "transcribed_by": None,
+            "races": {},
+            "totals": {},
+            "precincts": {},
+            "signed_by": "",
+            "signed_on": "",
+        }
+    return template
+
+
+def legacy_imports(archive_path, source, contract):
+    """{unit key: (record, report bytes)} for each county of an import zip kept as it was
+    imported, in the form the intake takes: a receipt made from the manifest (the address, when
+    it was saved, the report's time) and, for a scan, its signed review as it was signed. A polled
+    county's address is its unit's, which returned this very file when it was checked."""
+    units_by_name = {u["name"]: u for u in contract["counties"]}
+    with zipfile.ZipFile(archive_path) as archive:
+        inner = zipfile.ZipFile(io.BytesIO(archive.read(LEGACY)))
+    found = {}
+    manifest = json.loads(inner.read("manifest.json"))["counties"]
+    for name, entry in sorted(manifest.items()):
+        unit = units_by_name[name]
+        parts = entry.get("parts") or [{"file": entry["file"], "sha256": entry["sha256"]}]
+        raws = [inner.read(part["file"]) for part in parts]
+        if [hashlib.sha256(r).hexdigest() for r in raws] != [p["sha256"] for p in parts]:
+            raise ValueError(f"{name} County: report differs from its listed SHA-256")
+        if unit.get("files"):
+            raw = {f["role"]: body for f, body in zip(unit["files"], raws, strict=True)}
+            digest = county_bundle.unit_sha256(
+                {role: hashlib.sha256(body).hexdigest() for role, body in raw.items()}
+            )
+        else:
+            raw = raws[0]
+            digest = hashlib.sha256(raw).hexdigest()
+        address = unit.get("url") or (
+            entry["url"] if entry["url"].startswith(("https://", "http://")) else None
+        )
+        record = {
+            "receipt": {
+                "state": "WI",
+                "county": unit["key"],
+                "election_date": "2026-11-03",
+                "raw_sha256": digest,
+                "source_url": address,
+                "observed_at": entry["saved_at"],
+                "report_time": entry["report_time"],
+                "saved_by": "the operator (the import's manifest)",
+                "how": "assembled into the import zip by scripts/pack_import.py",
+            }
+        }
+        if unit["acquisition"] == "review":
+            record["review"] = json.loads(inner.read(f"{name}.review.json"))
+        found[unit["key"]] = (record, raw)
+    return found
+
+
+def read_reviewed(raw, county, contract, review):
+    """A saved report read once its receipt (and for a reviewed report, its signed review) is
+    checked: the receipt names this county, state and election and the report's SHA-256, where
+    it was saved from (or nowhere), when and by whom, and the time the report itself gives (or
+    none); a reviewed report's counts are the signed review's, which must be for these very files
+    and add up to what the report prints."""
+    expected = {"receipt", *(["review"] if county["acquisition"] == "review" else [])}
+    if not isinstance(review, dict) or set(review) != expected:
+        raise ValueError(f"A saved report's record has exactly: {', '.join(sorted(expected))}")
+    receipt = review["receipt"]
+    if not isinstance(receipt, dict) or set(receipt) != RECEIPT:
+        raise ValueError("A receipt has exactly: " + ", ".join(sorted(RECEIPT)))
+    shas = file_shas(raw, county)
+    digest = county_bundle.unit_sha256(shas) if len(shas) > 1 else next(iter(shas.values()))
+    if (
+        receipt["state"] != "WI"
+        or receipt["county"] != county["key"]
+        or receipt["election_date"] != contract["election_date"]
+        or receipt["raw_sha256"] != digest
+    ):
+        raise ValueError("The receipt is for another county, election or file")
+    url = receipt["source_url"]
+    if url is not None and not (isinstance(url, str) and url.startswith(("https://", "http://"))):
+        raise ValueError("A receipt's address is a web page, or none")
+    for field in ("saved_by", "how"):
+        if not isinstance(receipt[field], str) or not receipt[field].strip():
+            raise ValueError(f"The receipt does not say {field.replace('_', ' ')}")
+    saved = stamp(receipt["observed_at"])
+    reported = receipt["report_time"]
+    if reported is not None and stamp(reported) > saved:
+        raise ValueError("A report's time follows the time it was saved")
+    label = f"{county['name']} County"
+    if county["acquisition"] == "review":
+        document = review["review"]
+        if reviews.place(document) != county["name"]:
+            raise ValueError(f"{label}: review is for another county")
+        found = {
+            race: lines
+            for race, (lines, _) in reviews.read(document, list(shas.values()), label).items()
+        }
+        if set(found) != county_races(county["name"], reviewed_races()):
+            raise ValueError(f"{label}: review does not cover the county's races")
+    else:
+        found = read_reader(raw, county)
+    return {"by_race": found, "report_generated_at": reported}
+
+
+def read_snapshot(raw, county, contract, record):
+    review = record.get("review")
+    if review is None:
+        return read_county(raw, county, contract)
+    parsed = read_reviewed(raw, county, contract, review)
+    receipt = review["receipt"]
+    if (
+        record.get("url") != receipt["source_url"]
+        or record.get("status") != "stale"
+        or record.get("issue") != "ManualSnapshot"
+        or stamp(record.get("last_success_at")) != stamp(receipt["observed_at"])
+    ):
+        raise ValueError("An imported county must keep its saved-report label")
+    return parsed
+
+
+def previous_counties(archive_path, source):
+    return county_bundle.previous_counties(sys.modules[__name__], archive_path, source)
+
+
+def read_bundle(archive_path, source):
+    return county_bundle.read_bundle(sys.modules[__name__], archive_path, source)
+
+
+def unit_status(source, contract, manifest, accepted):
+    """One row per county for county_feeds.csv: how its collection stands and what it reported."""
+    table = counties.table("WI")
+    rows = []
+    for unit in contract["counties"]:
+        record = manifest["counties"][unit["key"]]
+        parsed = accepted[unit["key"]][2] if unit["key"] in accepted else {}
+        issue = record.get("issue")
+        when = parsed.get("report_generated_at")
+        rows.append(
+            {
+                "source_line": len(rows) + 2,
+                "election_date": source.election_date,
+                "state": "WI",
+                "county": unit["name"],
+                "county_fips": table.resolve(unit["name"]),
+                "collection_status": record["status"],
+                "source_url": record.get("url") or unit.get("url"),
+                "raw_sha256": record.get("raw_sha256"),
+                "last_attempt_at": record.get("last_attempt_at"),
+                "last_success_at": record.get("last_success_at"),
+                "report_generated_at": when,
+                "report_date": when[:10] if when else None,
+                "precincts_reporting": None,
+                "precincts_total": None,
+                "absentee_scope": "unspecified",
+                "affidavit_scope": "unspecified",
+                "write_in_votes": None,
+                "write_in_label": None,
+                "issue": (
+                    "manual_snapshot"
+                    if issue == "ManualSnapshot"
+                    else "polled_once"
+                    if issue == county_bundle.POLLED_ONCE
+                    else "source_check_failed"
+                    if issue
+                    else None
+                ),
+            }
+        )
+    return rows
+
+
+def legacy_reports(archive_path, source, races):
+    """({county: {race: lines}}, report times, {county: kind}, {county: facts}) from an import
+    zip kept as it was imported (``scripts/pack_import.py``)."""
     roster = ROSTERS["WI"]
+    adapter_races_ = adapter_races()
+    with zipfile.ZipFile(archive_path) as archive:
+        raw = archive.read(LEGACY)
     with zipfile.ZipFile(io.BytesIO(raw)) as bundle:
         entries = bundle.infolist()
         if len(entries) > 150 or any(e.file_size > MAX_BYTES or e.flag_bits & 1 for e in entries):
@@ -346,7 +750,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
                 found = table_page(data, label)
             else:
                 found = READERS[entry["format"]](data, label)
-            wanted = {race for race in adapter.races if county in roster[race]["counties"]}
+            wanted = {race for race in adapter_races_ if county in roster[race]["counties"]}
             if wanted - set(races):
                 raise ValueError(f"{label}: {sorted(wanted - set(races))} not yet reviewed")
             if set(found) != wanted:
@@ -357,6 +761,51 @@ def parse(archive_path, source, settings, output, stats, reference=None):
             times += [reported] if reported else []
         if {e.filename for e in entries} != expected:
             raise ValueError("Wisconsin import's files do not match its manifest")
+    reports = {
+        county: {k: manifest[county][k] for k in ("report", "format", "url", "report_time")}
+        for county in sorted(results)
+    }
+    return results, times, kinds, reports
+
+
+def bundle_reports(archive_path, source):
+    """The same from a county bundle: each accepted county as it was collected or saved. A
+    county not yet accepted is simply not there (Wisconsin's statewide totals are the collected
+    counties' sums)."""
+    contract, manifest, accepted = read_bundle(archive_path, source)
+    results, times, kinds, reports = {}, [], {}, {}
+    for unit in contract["counties"]:
+        if unit["key"] not in accepted:
+            continue
+        _, record, parsed, _ = accepted[unit["key"]]
+        name = unit["name"]
+        results[name], kinds[name] = parsed["by_race"], unit["report"]
+        when = parsed["report_generated_at"]
+        if when:
+            times.append(datetime.fromisoformat(when))
+        receipt = (record.get("review") or {}).get("receipt") or {}
+        reports[name] = {
+            "report": unit["report"],
+            "format": unit["format"],
+            "url": record.get("url") or unit.get("url") or receipt.get("source_url"),
+            "report_time": when,
+        }
+    return results, times, kinds, reports, contract, manifest, accepted
+
+
+def parse(archive_path, source, settings, output, stats, reference=None):
+    if source.election_date != "2026-11-03" or source.state != "WI":
+        raise ValueError("Unsupported Wisconsin source/election")
+    races = reviewed_races()
+    # The archive says what it is: a county bundle, or the import zip an earlier release stored
+    # (the nightly reproduction parses those with the current code, whatever the source says).
+    polled = is_bundle(archive_path)
+    if polled:
+        results, times, kinds, reports, contract, manifest, accepted = bundle_reports(
+            archive_path, source
+        )
+    else:
+        results, times, kinds, reports = legacy_reports(archive_path, source, races)
     if not results or not times:
         raise ValueError("Wisconsin import has no county, or no county report time")
     rows, statewide, places = [], {}, {}
@@ -392,8 +841,14 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         # County reports, some canvassed: no statewide marker; certification is attested.
         **parse_report.fields(parse_report.NOT_STATED),
         contest_total_reconciliation="passed",
-        county_reports={
-            county: {k: manifest[county][k] for k in ("report", "format", "url", "report_time")}
-            for county in sorted(results)
-        },
+        county_reports=reports,
     )
+    if polled:
+        status = unit_status(source, contract, manifest, accepted)
+        county_bundle.write_status(output, status)
+        stats.update(
+            county_feed_rows=len(status),
+            expected_counties=len(status),
+            counties_with_counts=len(accepted),
+            coverage_complete=all(r["collection_status"] == "current" for r in status),
+        )
