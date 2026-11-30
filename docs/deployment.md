@@ -211,6 +211,15 @@ parses it. `deploy import-county --source XX --county KEY --file F --review-json
 `--part ROLE=PATH` for each file of a county that posts several) takes a county's saved report
 into any county-bundle state; Mississippi's is the default source.
 
+New Jersey's cutover (the order that worked): release, `set-acquisition --source
+nj_2026_general` (left paused), `resume`. The first polled collection fails validation with
+"No accepted results for: bergen, hunterdon, warren" until those three hand-saved counties are
+imported. Take them from the zip the source last held with `scripts/nj_saved_receipts.py --zip
+RAW_ARCHIVE --out-dir DATA_DIR/county-intake/nj --saved-by NAME` (it checks each file against
+the zip's recorded SHA-256 and writes each file's receipt), run the `import-county` commands it
+prints, and the next cycle publishes. Wisconsin's `convert-import` also works for a source with
+no collector state, as a hand import leaves: the live publication's snapshot names the zip.
+
 `deploy pause --source` stops collecting a source while its last publication stays
 public, such as a site that is down for days; `deploy resume --source` starts it again.
 The worker records a paused source as `paused`, and the monitor shows a reminder in
