@@ -20,7 +20,7 @@ from election_pipeline.collectors.common import Bundle
 from election_pipeline.states import state_adapter
 
 VERSION_URL = re.compile(r"/[A-Z]{2,3}(?:/[A-Za-z_]{1,40})?/[0-9]{1,9}/current_ver\.txt")
-HOSTS = {"results.enr.clarityelections.com", "www.enr-scvotes.org"}
+HOSTS = {"results.enr.clarityelections.com", "www.enr-scvotes.org", "www.dupageresults.gov"}
 
 
 def version_base(url, raw):

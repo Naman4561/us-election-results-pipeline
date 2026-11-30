@@ -299,6 +299,15 @@ class BundleTests(unittest.TestCase):
             if unit["format"] == "clarity":
                 self.assertEqual(len([f for f in unit["files"] if f.get("pointer")]), 1)
 
+    def test_every_clarity_pointer_is_one_the_collector_will_follow(self):
+        from election_pipeline.collectors.clarity import version_base
+
+        for unit in self.units.values():
+            if unit["format"] == "clarity":
+                pointer = next(f for f in unit["files"] if f.get("pointer"))
+                base = version_base(pointer["url"], b"123456")
+                self.assertTrue(base.endswith("/123456/"), unit["name"])
+
     def test_the_contract_fingerprint_is_the_tables_own(self):
         self.assertEqual(il.POLICY_SHA256, hashlib.sha256(il.policy_bytes()).hexdigest())
         with self.assertRaises(AttributeError):
