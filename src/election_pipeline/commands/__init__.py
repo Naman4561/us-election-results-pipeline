@@ -70,8 +70,9 @@ def main(argv=None):
         return 0
     group, rest = argv[0], argv[1:]
     if group == "collect":
-        from election_pipeline import cli
-
+        # Loaded by name: the production jobs import this package for run_source and run_dbt,
+        # and the local pipeline's tools are no part of what their release check runs.
+        cli = importlib.import_module("election_pipeline.cli")
         sys.argv = ["election collect", *rest]
         return cli.main()
     commands = GROUPS.get(group)

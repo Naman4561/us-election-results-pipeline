@@ -983,6 +983,14 @@ class DeploymentTests(unittest.TestCase):
         self.assertEqual(changed(package + "dashboard/static/app.css"), set())
         self.assertEqual(changed(package + "dashboard/static/ms-map.json", str.rstrip), set())
         self.assertEqual(changed(package + "deployment/control.py"), set())
+        # A collector neither state uses, and the local pipeline's tools the jobs never run.
+        for unused in (
+            "collectors/clarity.py",
+            "collectors/county_files.py",
+            "county_import.py",
+            "cli.py",
+        ):
+            self.assertEqual(changed(package + unused), set(), unused)
         # Shared parsing, the database models and the image: both.
         self.assertEqual(changed(package + "parsers/results.py"), {NC, KY})
         # The election definition counts as far as it concerns each state: a state's own file
