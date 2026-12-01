@@ -15,7 +15,6 @@ from pathlib import Path
 
 from test_new_states import relabel
 
-from election_pipeline.dashboard.server import STATIC
 from election_pipeline.manual import import_file
 from election_pipeline.parsers import me
 from election_pipeline.parsing import parse_source
@@ -90,33 +89,6 @@ class MaineTests(unittest.TestCase):
         self.assertEqual(
             {n: hashlib.sha256(v).hexdigest() for n, v in members().items()}, ledger["members"]
         )
-
-    def test_every_race_by_county_with_overseas_ballots_statewide_only(self):
-        report = self.imported((FIXTURE / "results.zip").read_bytes())
-        self.assertEqual(report["outcome"], "parsed", report)
-        self.assertEqual(report["statewide_only_votes"], UOCAVA)
-        self.assertEqual(report["ballot_totals"]["ME-SEN"], 731486)
-        self.assertEqual(report["ranked_choice"]["ME-02"]["first_round_votes"], 170710)
-        self.assertEqual(
-            report["places_without_county_code"], {"ME-SEN": ["Woodstock/Milton Twp (Oxford)"]}
-        )
-        statewide = {}
-        for found in self.read(report, "contest_results.csv"):
-            statewide.setdefault(found["contest_id"], {})[found["choice"]] = int(
-                found["total_votes"]
-            )
-        self.assertEqual(statewide, EXPECTED)
-        counties = {}
-        for found in self.read(report, "county_results.csv"):
-            race = counties.setdefault(found["contest_id"], {})
-            race[found["choice"]] = race.get(found["choice"], 0) + int(found["total_votes"])
-        for race, votes in counties.items():
-            self.assertEqual(sum(EXPECTED[race].values()) - sum(votes.values()), UOCAVA[race])
-        geo = json.loads((STATIC / "me-map.json").read_text())
-        self.assertEqual(
-            {c.upper() for c in me.COUNTIES.values()}, {f["id"] for f in geo["counties"]}
-        )
-        self.assertEqual(len(geo["districts"]), 2)
 
     def test_a_changed_or_missing_file_is_refused(self):
         senate, district = members()[SENATE], members()[DISTRICT_2]

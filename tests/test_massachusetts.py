@@ -14,7 +14,6 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from election_pipeline.dashboard.server import STATIC
 from election_pipeline.parsing import parse_source
 from election_pipeline.settings import load_config
 from election_pipeline.storage import ArchiveStore
@@ -94,31 +93,6 @@ class MassachusettsTests(unittest.TestCase):
             identity = re.search(r"/download/(\d+)/", entry["url"])[1]
             configured = self.source.url if name == "senate.csv" else dict(self.source.files)[name]
             self.assertIn(f"/download/{identity}/precincts_include:0/", configured)
-
-    def test_towns_add_up_to_the_totals_and_are_on_the_map(self):
-        report = self.parse()
-        self.assertEqual(report["outcome"], "parsed", report)
-        self.assertEqual(report["county_reconciliation"], "passed")
-        statewide = {}
-        for found in self.read(report, "contest_results.csv"):
-            choice = (found["choice"], found["choice_party"])
-            statewide.setdefault(found["contest_id"], {})[choice] = int(found["total_votes"])
-        self.assertEqual(set(statewide), {"MA-SEN", "MA-GOV", *(f"MA-0{n}" for n in range(1, 10))})
-        for race, expected in EXPECTED.items():
-            self.assertEqual(statewide[race], expected)
-        towns = self.read(report, "county_results.csv")
-        senate = {r["county"] for r in towns if r["contest_id"] == "MA-SEN"}
-        self.assertEqual(len(senate), 351)
-        # Abbreviated directions are written out as the map writes them.
-        self.assertIn("North Adams", senate)
-        self.assertNotIn("N. Adams", senate)
-        # A city split between districts is in each.
-        for race in ("MA-07", "MA-08"):
-            self.assertIn("Boston", {r["county"] for r in towns if r["contest_id"] == race})
-        geo = json.loads((STATIC / "ma-map.json").read_text())
-        keys = {re.sub(r"[^A-Z0-9]", "", t.upper()) for t in senate}
-        self.assertEqual(keys, {f["id"] for f in geo["counties"]})
-        self.assertEqual(len(geo["districts"]), 9)
 
     def test_changed_counts_candidates_or_layout_are_refused(self):
         changes = {

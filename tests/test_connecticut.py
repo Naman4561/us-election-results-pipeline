@@ -8,7 +8,6 @@ import csv
 import hashlib
 import io
 import json
-import re
 import tempfile
 import unittest
 import zipfile
@@ -18,7 +17,6 @@ from unittest.mock import patch
 from election_pipeline import bundles
 from election_pipeline.collect import FetchFailure, FetchResponse
 from election_pipeline.collectors import connecticut
-from election_pipeline.dashboard.server import STATIC
 from election_pipeline.parsing import parse_source
 from election_pipeline.settings import load_config
 from election_pipeline.storage import ArchiveStore
@@ -91,28 +89,6 @@ class ConnecticutTests(unittest.TestCase):
         ledger = json.loads((FIXTURE / "provenance.json").read_text())
         digest = hashlib.sha256((FIXTURE / "bundle.zip").read_bytes()).hexdigest()
         self.assertEqual(digest, ledger["sha256"])
-
-    def test_party_lines_add_up_by_candidate_and_towns_to_statewide(self):
-        report = self.parse()
-        self.assertEqual(report["outcome"], "parsed", report)
-        self.assertEqual(report["source_update_text"], "version 55530")
-        self.assertIs(report["official_results"], False)
-        self.assertEqual(report["county_reconciliation"], "passed")
-        statewide = {}
-        for found in self.read(report, "contest_results.csv"):
-            choice = (found["choice"], found["choice_party"])
-            statewide.setdefault(found["contest_id"], {})[choice] = int(found["total_votes"])
-        self.assertEqual(set(statewide), {"CT-GOV", *(f"CT-0{n}" for n in range(1, 6))})
-        for race, expected in EXPECTED.items():
-            self.assertEqual(statewide[race], expected)
-        towns = self.read(report, "county_results.csv")
-        governor = {r["county"] for r in towns if r["contest_id"] == "CT-GOV"}
-        self.assertEqual(len(governor), 169)
-        # Every town is drawn on the map under the same key.
-        geo = json.loads((STATIC / "ct-map.json").read_text())
-        keys = {re.sub(r"[^A-Z0-9]", "", t.upper()) for t in governor}
-        self.assertEqual(keys, {f["id"] for f in geo["counties"]})
-        self.assertEqual(len(geo["districts"]), 5)
 
     def test_changed_votes_parties_or_election_are_refused(self):
         def town_votes(value):

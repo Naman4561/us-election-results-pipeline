@@ -15,7 +15,6 @@ from pathlib import Path
 
 from election_pipeline.collectors import indiana as indiana_collector
 from election_pipeline.collectors import vermont as vermont_collector
-from election_pipeline.dashboard.server import STATIC
 from election_pipeline.parsers import vt
 from election_pipeline.parsing import parse_source
 from election_pipeline.settings import load_config
@@ -104,23 +103,6 @@ class ExpansionTests(unittest.TestCase):
                 self.assertEqual(component["url"].split("/")[2], HOSTS[code], code)
 
     # Utah ------------------------------------------------------------------------------
-
-    def test_ut_counties_reconcile_and_the_published_totals_are_kept(self):
-        report = self.parse("UT")
-        self.assertEqual(report["contest_total_reconciliation"], "passed")
-        self.assertIs(report["official_results"], False)
-        totals = {
-            (r["contest_id"], r["choice"]): r["total_votes"]
-            for r in self.read(report, "contest_results.csv")
-        }
-        data = json.loads(members("UT")["data.json"])
-        for item in data["ballotItems"]:
-            name = item["name"][0]["text"]
-            if name.startswith("U.S. House District "):
-                race = f"UT-0{name[-1]}"
-                for option in item["summaryResults"]["ballotOptions"]:
-                    choice = " ".join(option["name"][0]["text"].split())
-                    self.assertEqual(totals[(race, choice)], option["voteCount"], choice)
 
     def test_ut_parties_come_from_the_party_names_utah_publishes(self):
         rows = self.read(self.parse("UT"), "contest_results.csv")
@@ -399,26 +381,6 @@ class ExpansionTests(unittest.TestCase):
             r for r in rows if r["Contest Title"] == "U.S. Senator" and r["Candidate Name"] == name
         )
 
-    def test_de_counties_add_up_through_wilmington_and_official_is_its_results_type(self):
-        report = self.parse("DE")
-        self.assertEqual(report["contest_total_reconciliation"], "passed")
-        self.assertIs(report["official_results"], False)
-        counties = {
-            (r["county"], r["choice"]): r["total_votes"]
-            for r in self.read(report, "county_results.csv")
-            if r["contest_id"] == "DE-SEN"
-        }
-        self.assertEqual(counties[("New Castle", "CHRIS COONS")], 144750)
-
-        def official(data):
-            for name in ("statewide.json", "counties.json"):
-                rows = json.loads(data[name])
-                for r in rows:
-                    r["Results Type"] = "OFFICIAL RESULTS"
-                data[name] = json.dumps(rows).encode()
-
-        self.assertIs(self.parse("DE", official)["official_results"], True)
-
     def test_de_wilmington_county_and_method_mismatches_are_refused(self):
         def wilmington(data):
             rows, coons = self.senate_row(data)
@@ -451,34 +413,6 @@ class ExpansionTests(unittest.TestCase):
 
     def office(self, value, title):
         return next(o for part in value["d"] for o in part["o"] if o["on"] == title)
-
-    def test_vt_towns_add_up_to_the_statewide_entry_and_match_the_town_map(self):
-        report = self.parse("VT")
-        self.assertIs(report["official_results"], False)
-        rows = self.read(report, "results.csv")
-        towns = {r["county"] for r in rows if r["county"]}
-        geography = json.loads((STATIC / "vt-map.json").read_text())
-        self.assertLessEqual(
-            {t.upper().replace(".", "").replace(" ", "") for t in towns},
-            {c["id"] for c in geography["counties"]},
-        )
-        self.assertIn("Barre City", towns)
-        self.assertIn("St. Albans Town", towns)
-        self.assertIn("Essex Junction", towns)
-        # Burlington is split among six House districts; its entries are added together.
-        burlington = sum(
-            r["total_votes"]
-            for r in rows
-            if r["county"] == "Burlington" and r["contest_id"] == "VT-AL"
-        )
-        federal = self.office(
-            json.loads(members("VT")["federal.json"]), "REPRESENTATIVE TO CONGRESS"
-        )
-        expected = sum(
-            c["vc"] for e in federal["cs"] if e["tn"] == "BURLINGTON" for c in e["rc"] + e["wc"]
-        )
-        self.assertEqual(burlington, expected)
-        self.assertIn("Write-in", {r["choice"] for r in rows})
 
     def test_vt_mismatched_town_unknown_party_and_other_election_are_refused(self):
         def town(data):

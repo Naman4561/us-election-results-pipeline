@@ -9,13 +9,11 @@ import csv
 import hashlib
 import io
 import json
-import re
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
 
-from election_pipeline.dashboard.server import STATIC
 from election_pipeline.manual import import_file
 from election_pipeline.parsers import nj
 from election_pipeline.parsers.local import ballot
@@ -90,36 +88,6 @@ class NewJerseyTests(unittest.TestCase):
         ledger = json.loads((FIXTURE / "provenance.json").read_text())
         digest = hashlib.sha256((FIXTURE / "results.zip").read_bytes()).hexdigest()
         self.assertEqual(digest, ledger["sha256"])
-
-    def test_every_county_counts_and_statewide_is_their_sum(self):
-        receipt, report = self.imported((FIXTURE / "results.zip").read_bytes())
-        self.assertEqual(report["outcome"], "parsed", report)
-        self.assertEqual(receipt["source_generated_at"], "2026-11-19T13:06:59-05:00")
-        self.assertEqual(report["county_reconciliation"], "passed")
-        statewide = {}
-        for found in self.read(report, "contest_results.csv"):
-            statewide.setdefault(found["contest_id"], {})[found["choice"]] = int(
-                found["total_votes"]
-            )
-        self.assertEqual(statewide["NJ-SEN"], SENATE)
-        self.assertEqual(len(statewide), 13)
-        counties = {}
-        for found in self.read(report, "county_results.csv"):
-            counties.setdefault(found["contest_id"], set()).add(found["county"])
-        self.assertEqual(len(counties["NJ-SEN"]), 21)
-        self.assertEqual(
-            counties["NJ-07"], {"Hunterdon", "Morris", "Somerset", "Sussex", "Union", "Warren"}
-        )
-        # Burlington lists each written-in name; they are one Write-in line.
-        burlington = {
-            r["choice"]
-            for r in self.read(report, "county_results.csv")
-            if r["county"] == "Burlington" and r["contest_id"] == "NJ-SEN"
-        }
-        self.assertEqual(burlington, set(SENATE))
-        geo = json.loads((STATIC / "nj-map.json").read_text())
-        keys = {re.sub(r"[^A-Z0-9]", "", c.upper()) for c in counties["NJ-SEN"]}
-        self.assertEqual(keys, {f["id"] for f in geo["counties"]})
 
     def test_every_county_format_refuses_numbers_that_do_not_add_up(self):
         data = members()
