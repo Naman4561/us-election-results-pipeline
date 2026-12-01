@@ -118,7 +118,7 @@ def new_jersey(root, source, settings):
     polled and the three whose files the operator saves imported."""
     from test_nj_bundle import BundleTests
 
-    case = BundleTests("test_a_county_bundle_parses_to_the_old_zips_outputs")
+    case = BundleTests()
     case.setUp()
     try:
         store = ArchiveStore(root, source)
@@ -135,7 +135,7 @@ def wisconsin(root, source, settings):
     polled and the two the operator saved imported; the other 66 have nothing yet."""
     from test_wi_bundle import BundleTests
 
-    case = BundleTests("test_a_county_bundle_parses_to_the_old_zips_outputs")
+    case = BundleTests()
     case.setUp()
     try:
         store = ArchiveStore(root, source)
@@ -193,7 +193,7 @@ def illinois(root, source, settings):
     authorities polled (Chicago's page is down); the other 102 authorities have nothing yet."""
     from test_il_county_bundle import BundleTests
 
-    case = BundleTests("test_a_county_bundle_parses_to_the_old_zips_outputs")
+    case = BundleTests()
     case.setUp()
     try:
         store = ArchiveStore(root, source)

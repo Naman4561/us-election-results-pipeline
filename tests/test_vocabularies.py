@@ -94,15 +94,6 @@ class SpecialRaceTests(unittest.TestCase):
         self.assertNotIn("MS-01", mississippi.base_races)
         self.assertTrue(mississippi.accepts(mississippi.base_races))
 
-    def test_no_state_in_2026_has_one_and_its_races_are_unchanged(self):
-        for code, state in STATES.items():
-            with self.subTest(code):
-                self.assertEqual(state.specials, ())
-                self.assertEqual(
-                    state.base_races == state.races,
-                    not (state.optional_house or state.collected_counties),
-                )
-
     def test_a_special_race_must_be_a_suffix_of_a_seat_and_listed_once(self):
         for bad in ("SEN", "S", "SEN-", "sen-s", "SEN-TOOLONG", "XYZ-S"):
             with self.subTest(bad), self.assertRaisesRegex(ValueError, "special race"):

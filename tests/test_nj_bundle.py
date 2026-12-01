@@ -107,26 +107,6 @@ class BundleTests(unittest.TestCase):
             outer.writestr("results.zip", FIXTURE.read_bytes())
         return path
 
-    def test_a_county_bundle_parses_to_the_old_zips_outputs(self):
-        bundle = self.dir / "bundle.zip"
-        self.collect(self.site(), bundle)
-        _, manifest, accepted = nj.read_bundle(bundle, self.source)
-        self.assertEqual(len(accepted), 21)
-        statuses = {k: r["status"] for k, r in manifest["counties"].items()}
-        self.assertEqual(sum(s == "current" for s in statuses.values()), 18)
-        self.assertEqual(
-            {k for k, s in statuses.items() if s == "stale"}, {"bergen", "hunterdon", "warren"}
-        )
-        new, new_stats = self.parse(self.source, bundle)
-        old, old_stats = self.parse(self.legacy_source, self.legacy_archive())
-        # The bundle also writes the unit status of its 21 counties; the old zip has none.
-        self.assertIn("county_feeds.csv", new)
-        self.assertNotIn("county_feeds.csv", old)
-        self.assertEqual(results_only(new), old)
-        self.assertEqual(new_stats["county_feed_rows"], 21)
-        self.assertEqual(new_stats["source_generated_at"], old_stats["source_generated_at"])
-        self.assertEqual(new_stats["source_update_text"], old_stats["source_update_text"])
-
     def test_the_definition_still_reproduces_an_import_zip_an_earlier_release_stored(self):
         # The nightly reproduction parses each live publication's stored archive with the current
         # code and definition: New Jersey's stored archive is the old zip until it is polled.

@@ -22,7 +22,7 @@ from election_pipeline.storage import ArchiveStore
 
 class IntakeTests(unittest.TestCase):
     def setUp(self):
-        self.f = bundle.BundleTests("test_a_county_bundle_parses_to_the_old_zips_outputs")
+        self.f = bundle.BundleTests()
         self.f.setUp()
         self.addCleanup(self.f.doCleanups)
         self.root = self.f.dir / "data"

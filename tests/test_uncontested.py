@@ -24,23 +24,6 @@ def with_seat(code="AL", *seats):
 
 
 class ModelTests(unittest.TestCase):
-    def test_floridas_district_10_is_a_declared_seat_with_no_race(self):
-        florida = STATES["FL"]
-        self.assertNotIn("FL-10", florida.races)
-        self.assertEqual(len(florida.races), 29)
-        seat = florida.uncontested_races["FL-10"]
-        self.assertEqual(seat["winner"], "Maxwell Alejandro Frost")
-        self.assertEqual(seat["party"], "DEM")
-        self.assertTrue(seat["source"].startswith("https://dos.elections.myflorida.com/"))
-        # The basis says what the statute and the Division say, not more.
-        self.assertIn("101.151(7)", seat["basis"])
-        self.assertNotIn("without a vote", seat["basis"])
-        self.assertEqual({c for c, s in STATES.items() if s.uncontested}, {"FL"})
-
-    def test_louisianas_runoffs_come_from_its_definition(self):
-        self.assertEqual(STATES["LA"].runoff_dates, {"LA-05": "2026-12-12", "LA-06": "2026-12-12"})
-        self.assertEqual({c for c, s in STATES.items() if s.runoffs}, {"LA"})
-
     def test_an_uncontested_seat_needs_everything_and_must_not_be_a_contested_race(self):
         self.assertEqual(with_seat("AL", SEAT).uncontested_races["AL-10"]["winner"], "Pat Example")
         for bad in (

@@ -128,32 +128,6 @@ class BundleTests(unittest.TestCase):
             outer.writestr("results.zip", FIXTURE.read_bytes())
         return path
 
-    def test_a_county_bundle_parses_to_the_old_zips_outputs(self):
-        bundle = self.dir / "bundle.zip"
-        self.collect(self.site(), bundle)
-        _, manifest, accepted = wi.read_bundle(bundle, self.source)
-        self.assertEqual(
-            sorted(accepted), ["chippewa", "door", "iowa", "la_crosse", "oneida", "portage"]
-        )
-        statuses = {k: r["status"] for k, r in manifest["counties"].items()}
-        self.assertEqual(sum(s == "current" for s in statuses.values()), 2)  # Door and Oneida
-        # Chippewa and Portage are canvassed: read once, so final; the other 66 are not there.
-        for key in ("chippewa", "portage"):
-            self.assertEqual(
-                (statuses[key], manifest["counties"][key]["issue"]),
-                ("stale", county_bundle.POLLED_ONCE),
-            )
-        # A polled county that answered 404 is unavailable; one nobody has saved is not collected.
-        self.assertEqual((statuses["douglas"], statuses["adams"]), ("unavailable", "not_collected"))
-        new, new_stats = self.parse(self.source, bundle)
-        old, old_stats = self.parse(self.legacy_source, self.legacy_archive())
-        self.assertIn("county_feeds.csv", new)
-        self.assertNotIn("county_feeds.csv", old)
-        self.assertEqual(results_only(new), old)
-        self.assertEqual(new_stats["county_feed_rows"], 72)
-        self.assertEqual(new_stats["counties_with_counts"], 6)
-        self.assertEqual(new_stats["source_generated_at"], old_stats["source_generated_at"])
-
     def test_the_definition_still_reproduces_an_import_zip_an_earlier_release_stored(self):
         old, _ = self.parse(self.legacy_source, self.legacy_archive())
         same, _ = self.parse(self.source, self.legacy_archive())

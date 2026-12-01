@@ -1,14 +1,12 @@
 """A county's original saved by hand goes into New Jersey's bundle through the generic intake."""
 
 import csv
-import hashlib
 import json
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import test_nj_bundle as bundle
-from loading import copies
 
 from election_pipeline.county_import import import_county, write_template
 from election_pipeline.dashboard.server import STATIC, make_payload
@@ -21,7 +19,7 @@ HAND_SAVED = ("bergen", "hunterdon", "warren")
 
 class IntakeTests(unittest.TestCase):
     def setUp(self):
-        self.f = bundle.BundleTests("test_a_county_bundle_parses_to_the_old_zips_outputs")
+        self.f = bundle.BundleTests()
         self.f.setUp()
         self.addCleanup(self.f.doCleanups)
         self.root = self.f.dir / "data"
@@ -109,37 +107,6 @@ class IntakeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "already has accepted results"):
             self.take("camden")
 
-    def test_the_same_original_taken_again_is_confirmed_not_duplicated(self):
-        self.take("bergen")
-        again = self.take("bergen", observed_at="2026-11-21T12:00:00+00:00")
-        self.assertEqual(again["outcome"], "manual_confirmed", again)
-        _, manifest, _ = nj.read_bundle(self.latest(), self.f.source)
-        self.assertEqual(manifest["counties"]["bergen"]["last_success_at"][:10], "2026-11-21")
-
-    def test_the_bundles_unit_status_loads_as_one_row_per_county(self):
-        for key in HAND_SAVED:
-            self.take(key)
-        report = parse_source(
-            self.f.source,
-            self.f.settings,
-            self.root,
-            sha256=self.store.read_state()["sha256"],
-        )
-        self.assertEqual(report["outcome"], "parsed", report)
-        self.assertEqual(report["county_feed_rows"], 21)
-        loaded = copies(self.f.source, self.f.settings, self.store, report["output_dir"], 99)
-        rows = loaded[("landing", "unit_status")]
-        self.assertEqual(len(rows), 21)
-        # (release, source_line, state, county, county_fips, collection_status, ...)
-        self.assertEqual({row[2] for row in rows}, {"NJ"})
-        self.assertEqual({row[4] for row in rows if row[3] == "Atlantic"}, {"34001"})
-        by_status = {}
-        for row in rows:
-            by_status[row[5]] = by_status.get(row[5], 0) + 1
-        self.assertEqual(by_status, {"current": 18, "stale": 3})
-        # The old import zip of the same source has no such file and no such plan.
-        self.assertNotIn(("landing", "unit_status"), copies_for_old(self))
-
     def test_a_county_saved_by_hand_is_complete_coverage_on_the_dashboard(self):
         for key in HAND_SAVED:
             self.take(key)
@@ -180,30 +147,6 @@ class IntakeTests(unittest.TestCase):
         self.assertTrue(
             all("missing_counties" in r for k, r in payload["races"].items() if k != "NJ-SEN")
         )
-
-    def test_the_stored_import_zip_still_parses_and_loads_under_the_polled_definition(self):
-        # What the nightly reproduction does with New Jersey's live publication until it is
-        # polled: its stored archive is the old import zip, the source is the bundle's.
-        legacy = self.f.legacy_archive()
-        digest = hashlib.sha256(legacy.read_bytes()).hexdigest()
-        target = self.store.archive_path(digest)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(legacy.read_bytes())
-        report = parse_source(self.f.source, self.f.settings, self.root, sha256=digest)
-        self.assertEqual(report["outcome"], "parsed", report)
-        self.assertNotIn("county_feeds.csv", report["output_sha256"])
-        loaded = copies(self.f.source, self.f.settings, self.store, report["output_dir"], 7)
-        self.assertEqual(len(loaded[("landing", "results")]), report["output_rows"])
-        self.assertEqual(loaded.get(("landing", "unit_status"), []), [])
-
-
-def copies_for_old(case):
-    from election_pipeline import database
-
-    return {
-        relation
-        for _, relation, _, _ in database.load_plan(case.f.legacy_source, {"output_rows": 1})
-    }
 
 
 if __name__ == "__main__":

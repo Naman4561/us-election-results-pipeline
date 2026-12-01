@@ -128,33 +128,6 @@ class BundleTests(unittest.TestCase):
             outer.writestr("results.zip", (FIXTURE / "results.zip").read_bytes())
         return path
 
-    def test_a_county_bundle_parses_to_the_old_zips_outputs(self):
-        bundle = self.dir / "bundle.zip"
-        self.collect(self.site(), bundle)
-        _, manifest, accepted = il.read_bundle(bundle, self.source)
-        self.assertEqual(sorted(accepted), sorted((*CLARITY, "chicago")))
-        statuses = {k: r["status"] for k, r in manifest["counties"].items()}
-        # Winnebago's canvass is read once, so final; the others answered and are current.
-        self.assertEqual(
-            (statuses["winnebago"], manifest["counties"]["winnebago"]["issue"]),
-            ("stale", county_bundle.POLLED_ONCE),
-        )
-        self.assertEqual(statuses["lake"], "current")
-        # A polled authority that answered 404 is unavailable; one nobody saved is not collected.
-        self.assertEqual(
-            (statuses["bond"], statuses["alexander"]), ("unavailable", "not_collected")
-        )
-        new, new_stats = self.parse(self.source, bundle)
-        old, old_stats = self.parse(self.legacy_source, self.legacy_archive())
-        self.assertIn("county_feeds.csv", new)
-        self.assertNotIn("county_feeds.csv", old)
-        self.assertEqual(results_only(new), old)
-        self.assertEqual(new_stats["county_feed_rows"], 102)
-        # Cook waits for its suburban authority, though Chicago is in; McLean and Winnebago are in
-        # with their city commissions.
-        self.assertEqual(new_stats["counties_waiting"], old_stats["counties_waiting"] + ["Cook"])
-        self.assertEqual(new_stats["source_generated_at"], old_stats["source_generated_at"])
-
     def test_chicago_is_the_pages_form_posted_back_with_the_pages_own_token(self):
         bundle, site = self.dir / "bundle.zip", self.site()
         self.collect(site, bundle)

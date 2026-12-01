@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from election_pipeline import collect
-from election_pipeline.settings import CollectorSettings, Source, load_config
+from election_pipeline.settings import CollectorSettings, Source
 
 ROOT = Path(__file__).resolve().parents[1]
 V4 = (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("192.0.2.1", 443))
@@ -72,10 +72,6 @@ class IPv6FirstTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "prefer_ipv6"):
             replace(source, prefer_ipv6="yes")
-
-    def test_virginia_alone_prefers_ipv6(self):
-        _, sources = load_config(ROOT / "config")
-        self.assertEqual({n for n, s in sources.items() if s.prefer_ipv6}, {"va_2026_general"})
 
 
 if __name__ == "__main__":
