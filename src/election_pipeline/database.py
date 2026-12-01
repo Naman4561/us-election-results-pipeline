@@ -19,7 +19,7 @@ from psycopg import sql
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
-from election_pipeline.pipeline import collector_code_hash
+from election_pipeline.identity import collector_code_hash
 from election_pipeline.states import state_adapter
 from election_pipeline.storage import ArchiveStore, atomic_json, file_hash, utc_now
 

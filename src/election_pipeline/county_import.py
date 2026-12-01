@@ -18,7 +18,7 @@ from pathlib import Path
 from election_pipeline.checks import validate_payload
 from election_pipeline.collectors import county_files
 from election_pipeline.county_bundle import unit_sha256
-from election_pipeline.pipeline import collector_code_hash
+from election_pipeline.identity import collector_code_hash
 from election_pipeline.states import state_adapter
 from election_pipeline.storage import ArchiveStore, utc_now
 

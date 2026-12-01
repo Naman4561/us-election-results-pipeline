@@ -2,7 +2,7 @@
 
 Each state's roster is a reviewed data file, ``config/elections/<id>/rosters/<STATE>.json``,
 recording which official capture it was taken from. The files are part of the parser
-code hash (``pipeline.collector_code_hash``), so changing a roster forces a reparse.
+code hash (``identity.collector_code_hash``), so changing a roster forces a reparse.
 ``scripts/review_rosters.py`` prints the roster a captured snapshot implies, for review.
 
 A state's file is read the first time that state's roster is asked for, so a parse reads

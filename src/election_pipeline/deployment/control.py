@@ -408,7 +408,7 @@ def describe(release_path, image):
             identity,
             "python",
             "-c",
-            "from election_pipeline.pipeline import collector_code_hash; "
+            "from election_pipeline.identity import collector_code_hash; "
             "print(collector_code_hash())",
         ]
     )

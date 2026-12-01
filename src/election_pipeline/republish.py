@@ -15,7 +15,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from election_pipeline.database import connect
-from election_pipeline.pipeline import parse_code_hash
+from election_pipeline.identity import parse_code_hash
 from election_pipeline.publication import project_hash, release_metadata
 from election_pipeline.workflow import run_source
 

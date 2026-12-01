@@ -13,7 +13,7 @@ import uuid
 from pathlib import Path
 
 from election_pipeline.deployment.catalog import IMAGE
-from election_pipeline.pipeline import collector_code_hash
+from election_pipeline.identity import collector_code_hash
 
 
 def command(args, *, timeout=30, env=None, input=None):

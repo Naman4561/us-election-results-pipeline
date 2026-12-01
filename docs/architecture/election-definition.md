@@ -181,7 +181,7 @@ to reproduce it, including how each source arrives. County units stay a
    proof is the whole suite, the golden test, and the nightly reproduction: all 50 live
    publications must re-create with identical parse output hashes, though the code hash
    differs.
-   A parse is identified by `pipeline.parse_code_hash(state)` (R-015): the state's parser module,
+   A parse is identified by `identity.parse_code_hash(state)` (R-015): the state's parser module,
    every package module that and the parse step import (found from their import statements), the
    package's resource files, and `elections.fingerprint(state)`. Another state's parser, roster
    or county table is no part of it, so changing one reparses only that state; shared code still

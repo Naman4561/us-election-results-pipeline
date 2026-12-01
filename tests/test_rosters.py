@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from election_pipeline import pipeline
+from election_pipeline import identity
 from election_pipeline.deployment.containers import package_hash
 from election_pipeline.parsers.rosters import ROSTERS, Rosters
 from election_pipeline.parsers.scope import recording, verify_scope
@@ -47,7 +47,7 @@ class RosterTests(unittest.TestCase):
                 rosters["WY"]
 
     def test_roster_data_is_part_of_the_parser_code_hash(self):
-        before = pipeline.collector_code_hash()
+        before = identity.collector_code_hash()
         self.assertEqual(package_hash(ROOT), before)
         # Change a copy: the installed package is read-only in the release image.
         with tempfile.TemporaryDirectory() as temporary:
@@ -60,15 +60,15 @@ class RosterTests(unittest.TestCase):
             )
             shutil.copytree(ROOT / "config", release / "config")
             config = release / "config"
-            self.assertEqual(pipeline.collector_code_hash(package, config), before)
+            self.assertEqual(identity.collector_code_hash(package, config), before)
             # A roster, or a reviewed table, is part of the code a parse depends on.
             for relative in ("rosters/HI.json", "tables/il-contests.json"):
                 path = config / "elections/2026-general" / relative
                 original = path.read_bytes()
                 path.write_bytes(original + b" ")
-                self.assertNotEqual(pipeline.collector_code_hash(package, config), before)
+                self.assertNotEqual(identity.collector_code_hash(package, config), before)
                 self.assertEqual(
-                    package_hash(release), pipeline.collector_code_hash(package, config)
+                    package_hash(release), identity.collector_code_hash(package, config)
                 )
                 path.write_bytes(original)
             self.assertEqual(package_hash(release), before)

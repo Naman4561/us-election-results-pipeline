@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from election_pipeline import pipeline
+from election_pipeline import identity
 from election_pipeline.parsing import parse_source  # noqa: F401  (the parse step is a root)
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,7 +28,7 @@ class ParseIdentityTests(unittest.TestCase):
         self.config = self.release / "config"
 
     def hash(self, code):
-        return pipeline.parse_code_hash(code, self.package, self.config)
+        return identity.parse_code_hash(code, self.package, self.config)
 
     def changed(self, relative, base, code):
         path = self.release / relative
@@ -42,7 +42,7 @@ class ParseIdentityTests(unittest.TestCase):
 
     def test_the_copy_hashes_as_the_installed_package_does(self):
         for code in ("HI", "NC", "FL"):
-            self.assertEqual(pipeline.parse_code_hash(code), self.hash(code))
+            self.assertEqual(identity.parse_code_hash(code), self.hash(code))
 
     def test_another_states_parser_roster_and_county_table_are_not_part_of_it(self):
         self.assertFalse(self.changed("src/election_pipeline/parsers/nc.py", b"\n# x\n", "HI"))
@@ -68,16 +68,24 @@ class ParseIdentityTests(unittest.TestCase):
                     self.assertTrue(self.changed(relative, b"\n# x\n", code))
 
     def test_code_no_parser_imports_is_not_part_of_it(self):
-        # The dashboard never takes part in a parse.
-        self.assertFalse(
-            self.changed("src/election_pipeline/dashboard/server.py", b"\n# x\n", "HI")
-        )
+        # The dashboard and the collector core never take part in a parse, so editing either
+        # during an election reparses and republishes nothing.
+        for relative in (
+            "src/election_pipeline/dashboard/server.py",
+            "src/election_pipeline/pipeline.py",
+            "src/election_pipeline/collect.py",
+            "src/election_pipeline/bundles.py",
+            "src/election_pipeline/collectors/common.py",
+        ):
+            for code in ("HI", "NC"):
+                with self.subTest(relative=relative, code=code):
+                    self.assertFalse(self.changed(relative, b"\n# x\n", code))
 
     def test_the_whole_package_hash_still_names_the_release(self):
-        before = pipeline.collector_code_hash(self.package, self.config)
+        before = identity.collector_code_hash(self.package, self.config)
         server = self.package / "dashboard/server.py"
         server.write_bytes(server.read_bytes() + b"\n# x\n")
-        self.assertNotEqual(pipeline.collector_code_hash(self.package, self.config), before)
+        self.assertNotEqual(identity.collector_code_hash(self.package, self.config), before)
 
 
 if __name__ == "__main__":

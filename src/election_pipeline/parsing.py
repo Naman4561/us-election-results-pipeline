@@ -12,8 +12,8 @@ import zipfile
 from pathlib import Path
 
 from election_pipeline.checks import validate_payload
+from election_pipeline.identity import parse_code_hash
 from election_pipeline.parsers.readers import integer, records
-from election_pipeline.pipeline import parse_code_hash
 from election_pipeline.settings import CollectorSettings, Source
 from election_pipeline.storage import ArchiveStore, atomic_json, file_hash, utc_now
 

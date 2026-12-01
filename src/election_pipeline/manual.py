@@ -9,9 +9,9 @@ from pathlib import Path
 
 from election_pipeline import __version__
 from election_pipeline.checks import validate_payload
+from election_pipeline.identity import collector_code_hash
 from election_pipeline.parsers import certified as certified_files
 from election_pipeline.parsing import parse_source
-from election_pipeline.pipeline import collector_code_hash
 from election_pipeline.storage import ArchiveStore, file_hash, utc_now
 
 
