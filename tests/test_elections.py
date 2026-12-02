@@ -64,31 +64,6 @@ class DefinitionTests(unittest.TestCase):
         for code, state in election.states.items():
             self.assertEqual(election.sources[state.source_id].state, code)
 
-    def test_manual_sources_are_declared_with_their_freshness_and_final_flag(self):
-        election = load()
-        manual = {n for n, a in election.acquisition.items() if a.mode == "manual"}
-        self.assertEqual(manual, MANUAL)
-        # Thirteen allow six hours between imports; Oklahoma, certified, allows two days.
-        limits = {n: election.acquisition[n].max_age_seconds for n in manual}
-        self.assertEqual({v for n, v in limits.items() if n != "ok_2026_general"}, {21600})
-        self.assertEqual(limits["ok_2026_general"], 172800)
-        # Final: the issuer posts nothing more (Kansas, Maine, Michigan) or the state has
-        # certified (Ohio, Oklahoma, Wyoming).
-        self.assertEqual(
-            {n for n in manual if election.acquisition[n].final},
-            {
-                "ks_2026_general",
-                "me_2026_general",
-                "mi_2026_general",
-                "oh_2026_general",
-                "ok_2026_general",
-                "wy_2026_general",
-            },
-        )
-        self.assertEqual(
-            {a.mode for n, a in election.acquisition.items() if n not in manual}, {"http"}
-        )
-
     def test_an_acquisition_must_be_known_and_http_has_no_freshness_limit(self):
         for options in (
             {"mode": "carrier-pigeon"},

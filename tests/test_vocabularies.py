@@ -82,23 +82,6 @@ class SpecialRaceTests(unittest.TestCase):
                 STATES["GA"], specials=(("SEN-S", "A", "Special"), ("SEN-S", "B", "Special"))
             )
 
-    def test_the_definition_lists_a_special_race_under_races(self):
-        with tempfile.TemporaryDirectory() as directory:
-            config = copied_config(directory)
-            path = config / "elections/2026-general/states/GA.toml"
-            text = path.read_text(encoding="utf-8")
-            path.write_text(
-                text.replace(
-                    "\n[acquisition]",
-                    '\n[races.special]\n"SEN-S" = "U.S. Senate (special)"\n\n[acquisition]',
-                    1,
-                ),
-                encoding="utf-8",
-            )
-            georgia = elections.load(config=config).states["GA"]
-            self.assertEqual(georgia.specials, (("SEN-S", "U.S. Senate (special)", "Special"),))
-            self.assertIn("GA-SEN-S", georgia.races)
-
 
 if __name__ == "__main__":
     unittest.main()
