@@ -63,6 +63,22 @@ class CheckPipelineTests(unittest.TestCase):
         broken = unittest.loader._FailedTest("test_gone", ImportError("gone"))
         self.assertIn(broken, check_pipeline.selected([broken, *self.tests], True, (2, 2)))
 
+    def test_without_a_database_the_database_classes_are_left_to_their_own_jobs(self):
+        chosen = check_pipeline.selected(self.tests, False, (1, 1), without_database=True)
+        self.assertEqual(names(chosen), ["Plain.test_a"])
+        parts = [
+            names(check_pipeline.selected(self.tests, False, (i, 3), without_database=True))
+            for i in (1, 2, 3)
+        ]
+        self.assertEqual(sorted(sum(parts, [])), ["Plain.test_a"])
+
+    def test_the_parts_cover_each_class_once_and_the_heavy_classes_do_not_share_one(self):
+        heavy = list(check_pipeline.WEIGHTS)
+        classes = {name: [None] * 10 for name in heavy + [f"test_{n}.Small" for n in range(12)]}
+        parts = [check_pipeline.balanced(classes, (i, 4)) for i in (1, 2, 3, 4)]
+        self.assertEqual(sorted(sum(parts, [])), sorted(classes))
+        self.assertEqual(sum(1 for part in parts if set(heavy) & set(part)), len(heavy))
+
     def test_shard_argument(self):
         self.assertEqual(check_pipeline.shard("2/3"), (2, 3))
         for text in ("0/2", "3/2", "a/b", "2"):
@@ -102,6 +118,8 @@ class ShipGateTests(unittest.TestCase):
             {
                 "test (ubuntu-latest)",
                 "test (windows-latest)",
+                "lint",
+                *(f"unit-{n}" for n in range(1, 5)),
                 "dashboard",
                 "postgres-1",
                 "postgres-2",
@@ -110,5 +128,19 @@ class ShipGateTests(unittest.TestCase):
         ship, stage = gate("scripts/ship_release.sh"), gate("scripts/stage_release.sh")
         self.assertEqual(ship, stage)
         self.assertLessEqual(ship, jobs)
-        # Production runs Linux; every job but the Windows suite holds a release.
-        self.assertEqual(ship, jobs - {"test (windows-latest)"})
+        # Production runs Linux; every job but the Windows suite holds a release. The Linux
+        # suite's parts hold it through the one job that waits for them all.
+        parts = {"lint", *(f"unit-{n}" for n in range(1, 5))}
+        self.assertEqual(ship, jobs - {"test (windows-latest)"} - parts)
+        workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
+        gate_job = workflow["jobs"]["ubuntu"]
+        self.assertEqual(gate_job["name"], "test (ubuntu-latest)")
+        self.assertEqual(set(gate_job["needs"]), {"lint", "unit"})
+        # It reports on every outcome: a part that failed or never ran must not read as skipped.
+        self.assertIn("always()", gate_job["if"])
+        unit = workflow["jobs"]["unit"]
+        self.assertEqual(unit["strategy"]["matrix"]["shard"], [1, 2, 3, 4])
+        runs = [step["run"] for step in unit["steps"] if "--shard" in step.get("run", "")]
+        self.assertEqual(len(runs), 1)
+        self.assertIn("--without-database", runs[0])
+        self.assertIn("matrix.shard }}/4", runs[0])
