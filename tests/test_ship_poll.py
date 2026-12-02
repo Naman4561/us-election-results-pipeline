@@ -1,5 +1,6 @@
 """scripts/ship_release.sh's wait for CI: how often it polls GitHub (a local stand-in)."""
 
+import ast
 import json
 import os
 import re
@@ -7,8 +8,11 @@ import subprocess
 import sys
 import threading
 import unittest
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+
+from test_check_pipeline import ci_jobs
 
 ROOT = Path(__file__).resolve().parents[1]
 REVISION = "a" * 40
@@ -48,9 +52,17 @@ class GitHub(BaseHTTPRequestHandler):
         pass
 
 
-def runs(conclusions):
+def runs(conclusions, running_for=3600):
+    """The required jobs, those without a conclusion running for `running_for` seconds."""
+    started = datetime.now(timezone.utc) - timedelta(seconds=running_for)
     return [
-        {"id": i, "name": name, "status": "completed" if c else "in_progress", "conclusion": c}
+        {
+            "id": i,
+            "name": name,
+            "status": "completed" if c else "in_progress",
+            "conclusion": c,
+            "started_at": started.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        }
         for i, (name, c) in enumerate(zip(REQUIRED, conclusions))
     ]
 
@@ -97,6 +109,34 @@ class ShipPollTests(unittest.TestCase):
         self.assertTrue(self.poll(SHIP_POLL_SECONDS="45").endswith("pause=120"))
         self.server.left = 59
         self.assertTrue(self.poll(SHIP_POLL_SECONDS="45").endswith("pause=45"))
+
+    def test_no_poll_is_made_before_the_running_jobs_could_have_finished(self):
+        # postgres-1 has never passed in under 170 seconds; the cap is two minutes.
+        for ran, pause in ((5, 120), (100, 70), (150, 20), (160, 15), (400, 15)):
+            with self.subTest(running_for=ran):
+                self.server.runs = runs(["success", "success", None], running_for=ran)
+                # The poll starts a moment after the job's start time was made: allow a few seconds.
+                found = int(self.poll().rsplit("pause=", 1)[1])
+                self.assertTrue(max(15, pause - 8) <= found <= pause, (ran, found))
+        # A queued job has not started: the whole floor still lies ahead.
+        queued = runs(["success", "success", None])
+        queued[2]["started_at"] = None
+        self.server.runs = queued
+        self.assertTrue(self.poll().endswith("pause=120"))
+        # The allowance still slows it further, and a job it knows nothing of adds no wait.
+        self.server.left = 10
+        self.server.runs = runs(["success", "success", None])
+        self.server.runs.append({"id": 9, "name": "new-job", "status": "in_progress"})
+        self.assertTrue(self.poll().startswith("waiting"))
+        self.assertTrue(self.poll().endswith("pause=120"))
+        self.server.left = 50
+        self.assertTrue(self.poll().endswith("pause=15"))
+
+    def test_every_job_it_has_a_floor_for_exists(self):
+        found = re.search(r"^FLOOR = (\{.*?\})$", poller(), re.S | re.M)
+        floor = ast.literal_eval(found[1])
+        self.assertLessEqual(set(floor), ci_jobs())
+        self.assertTrue(all(0 < seconds <= 300 for seconds in floor.values()))
 
     def test_the_queue_is_looked_at_only_while_no_job_has_appeared(self):
         self.poll()

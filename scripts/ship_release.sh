@@ -56,9 +56,10 @@ outcome() {
 }
 trap outcome EXIT
 
-# GitHub's unauthenticated API allows 60 requests an hour (a 304 is counted too). Poll every
-# 15 seconds (SHIP_POLL_SECONDS) while plenty of the allowance is left, then every 30 seconds
-# below 40 requests and every two minutes below 15, so a ship never spends all of it.
+# GitHub's unauthenticated API allows 60 requests an hour (a 304 is counted too). A job cannot
+# finish sooner than it ever has, so no poll is made before then (FLOOR below); after that,
+# every 15 seconds (SHIP_POLL_SECONDS), every 30 below 40 requests left and every two minutes
+# below 15, so a ship never spends all of the allowance.
 started="$(date +%s)"
 while true; do
     verdict="$(python3 - "$api" "$revision" "$queued_seconds" <<'PY' || echo "waiting api-error"
@@ -82,9 +83,33 @@ def get(path):
         return json.load(response)
 
 
-def pause():
+# Seconds each job has never finished faster than (the shortest of recent runs less 15%). Nothing
+# can pass before its jobs have run this long, so a poll sooner would only spend the allowance. A
+# job missing here (the Windows suite, a new one) adds no wait; a stale value only means one
+# poll too late, never a ship that goes ahead of CI.
+FLOOR = {
+    "dashboard": 50,
+    "lint": 20,
+    "postgres-1": 170,
+    "postgres-2": 195,
+    "unit-1": 120,
+    "unit-2": 85,
+    "unit-3": 110,
+    "unit-4": 75,
+}
+
+
+def pause(jobs):
     poll = int(os.environ.get("SHIP_POLL_SECONDS", "15"))
-    return 120 if left[0] < 15 else max(30, poll) if left[0] < 40 else poll
+    paced = 120 if left[0] < 15 else max(30, poll) if left[0] < 40 else poll
+    now = datetime.now(timezone.utc)
+    early = 0
+    for job in jobs:
+        if job["status"] != "completed" and job["name"] in FLOOR:
+            started = job.get("started_at")
+            ran = (now - datetime.fromisoformat(started.replace("Z", "+00:00"))).total_seconds() if started else 0
+            early = max(early, FLOOR[job["name"]] - ran)
+    return max(paced, min(int(early), 120))
 
 
 try:
@@ -113,7 +138,7 @@ else:
         if r["status"] == "queued"
         and (now - datetime.fromisoformat(r["created_at"].replace("Z", "+00:00"))).total_seconds() > queued
     ]
-    print("stuck" if stuck else "waiting", summary, f"pause={pause()}")
+    print("stuck" if stuck else "waiting", summary, f"pause={pause(latest.values())}")
 PY
 )"
     case "$verdict" in
