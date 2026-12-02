@@ -137,11 +137,17 @@ class ConnecticutTests(unittest.TestCase):
                 self.assertEqual(report["outcome"], "validation_failed", report)
 
     def test_official_only_when_every_town_says_so(self):
-        def official(value):
-            for town in value.values():
-                town["TS"] = "( *Official Results )"
+        # The page dropped the asterisk when the results were certified; both read the same.
+        for label in ("( *Official Results )", "( Official Results )"):
 
-        self.assertIs(self.parse(edited("status.json", official))["official_results"], True)
+            def official(value, label=label):
+                for town in value.values():
+                    town["TS"] = label
+
+            with self.subTest(label):
+                report = self.parse(edited("status.json", official))
+                self.assertEqual(report["outcome"], "parsed", report)
+                self.assertIs(report["official_results"], True)
 
 
 class ConnecticutCollectorTests(unittest.TestCase):
