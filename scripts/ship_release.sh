@@ -57,12 +57,22 @@ outcome() {
 trap outcome EXIT
 
 # GitHub's unauthenticated API allows 60 requests an hour (a 304 is counted too). A job cannot
-# finish sooner than it ever has, so no poll is made before then (FLOOR below); after that,
-# every 15 seconds (SHIP_POLL_SECONDS), every 30 below 40 requests left and every two minutes
-# below 15, so a ship never spends all of the allowance.
+# finish sooner than it has in the last five runs of the same CI suite, so no poll is made
+# before then; after that, every 15 seconds (SHIP_POLL_SECONDS), every 30 below 40 requests
+# left and every two minutes below 15, so a ship never spends all of the allowance. The
+# suite is what .github/workflows/ci.yml defines at this revision: change it (split a job)
+# and the new suite builds its own history. Each passed run adds its jobs' durations to
+# SHIP_HISTORY; with no history there is no floor and the poll is simply every 15 seconds.
+history="${SHIP_HISTORY:-/var/lib/election-ship/ci-history.jsonl}"
+workflow="https://raw.githubusercontent.com/Naman4561/us-election-results-pipeline/$revision/.github/workflows/ci.yml"
+if body="$(curl -fsSL "$workflow")"; then
+    suite="$(sha256sum <<<"$body" | cut -c1-16)"
+else
+    suite=unknown
+fi
 started="$(date +%s)"
 while true; do
-    verdict="$(python3 - "$api" "$revision" "$queued_seconds" <<'PY' || echo "waiting api-error"
+    verdict="$(SHIP_SUITE="$suite" SHIP_HISTORY="$history" python3 - "$api" "$revision" "$queued_seconds" <<'PY' || echo "waiting api-error"
 import json, os, sys, urllib.error, urllib.request
 from datetime import datetime, timezone
 
@@ -83,33 +93,74 @@ def get(path):
         return json.load(response)
 
 
-# Seconds each job has never finished faster than (the shortest of recent runs less 15%). Nothing
-# can pass before its jobs have run this long, so a poll sooner would only spend the allowance. A
-# job missing here (the Windows suite, a new one) adds no wait; a stale value only means one
-# poll too late, never a ship that goes ahead of CI.
-FLOOR = {
-    "dashboard": 50,
-    "lint": 20,
-    "postgres-1": 170,
-    "postgres-2": 195,
-    "unit-1": 120,
-    "unit-2": 85,
-    "unit-3": 110,
-    "unit-4": 75,
-}
+suite = os.environ.get("SHIP_SUITE", "unknown")
+history = os.environ.get("SHIP_HISTORY", "")
+MARGIN = 0.9  # a run a tenth faster than any of the last five is still not polled too late
+
+
+def when(text):
+    return datetime.fromisoformat(text.replace("Z", "+00:00"))
+
+
+def records():
+    """The earlier runs of this CI suite, oldest first."""
+    if suite == "unknown" or not history:
+        return []
+    try:
+        with open(history) as handle:
+            lines = handle.read().splitlines()
+    except OSError:
+        return []
+    found = []
+    for line in lines:
+        try:
+            record = json.loads(line)
+            if record["suite"] == suite and isinstance(record["jobs"], dict):
+                found.append(record)
+        except (ValueError, KeyError, TypeError):
+            continue
+    return found
+
+
+def floors():
+    """Seconds each job has never finished faster than: its shortest time in the last five runs
+    of this suite (fewer while the suite is new, the last one alone at first), less a margin.
+    Nothing can pass before its jobs have run this long, so a poll sooner only spends the
+    allowance. A job without a floor (Windows, a new one) adds no wait; a stale floor only means
+    one poll too late, never a ship that goes ahead of CI."""
+    recent = records()[-5:]
+    names = {name for record in recent for name in record["jobs"]}
+    return {
+        name: MARGIN * min(r["jobs"][name] for r in recent if name in r["jobs"]) for name in names
+    }
 
 
 def pause(jobs):
     poll = int(os.environ.get("SHIP_POLL_SECONDS", "15"))
     paced = 120 if left[0] < 15 else max(30, poll) if left[0] < 40 else poll
     now = datetime.now(timezone.utc)
+    floor = floors()
     early = 0
     for job in jobs:
-        if job["status"] != "completed" and job["name"] in FLOOR:
+        if job["status"] != "completed" and job["name"] in floor:
             started = job.get("started_at")
-            ran = (now - datetime.fromisoformat(started.replace("Z", "+00:00"))).total_seconds() if started else 0
-            early = max(early, FLOOR[job["name"]] - ran)
+            ran = (now - when(started)).total_seconds() if started else 0
+            early = max(early, floor[job["name"]] - ran)
     return max(paced, min(int(early), 120))
+
+
+def remember(durations):
+    """Add this run to the history, once per revision; the history is a convenience, so a
+    failure to write it never stops a ship."""
+    if suite == "unknown" or not history or any(r["revision"] == revision for r in records()):
+        return
+    record = {"suite": suite, "revision": revision, "jobs": durations}
+    try:
+        os.makedirs(os.path.dirname(history), exist_ok=True)
+        with open(history, "a") as handle:
+            handle.write(json.dumps(record) + "\n")
+    except OSError:
+        pass
 
 
 try:
@@ -128,7 +179,22 @@ summary = " ".join(f"{n.split()[-1]}={s[1] if s else 'none'}" for n, s in sorted
 if any(s and s[0] == "completed" and s[1] != "success" for s in states.values()):
     print("failed", summary)
 elif all(s == ("completed", "success") for s in states.values()):
-    print("passed", summary)
+    finished = max(when(latest[name]["completed_at"]) for name in required)
+    # Only the jobs that were done by the time the release could go ahead: a job that ran on
+    # after it (the Windows suite) is not waited for, so its time is no floor.
+    durations = {
+        name: round((when(run["completed_at"]) - when(run["started_at"])).total_seconds())
+        for name, run in latest.items()
+        if run["status"] == "completed"
+        and run["conclusion"] == "success"
+        and run.get("started_at")
+        and run.get("completed_at")
+        and when(run["completed_at"]) <= finished
+    }
+    remember(durations)
+    seen = round((datetime.now(timezone.utc) - finished).total_seconds())
+    took = " ".join(f"{name.replace(' ', '')}={d}s" for name, d in sorted(durations.items()))
+    print("passed", summary, f"| finished {finished:%H:%M:%S}Z, seen {seen}s later |", took)
 else:
     # A run that never starts (a GitHub outage left one queued for hours) is not waited out;
     # it is only looked for while no job has appeared at all.
