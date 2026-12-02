@@ -31,7 +31,13 @@ MAJOR = ("DEM", "REP")
 WRITE_IN_PARTY = "WI"
 WRITE_IN = ("write-in", "Write-in")
 REPORTED = re.compile(r"([0-9]+) of ([0-9]+) \([0-9.]+%\)")
-STATUS = {"( *Unofficial Results )": False, "( *Official Results )": True}
+# The page marks a town "( *Official Results )" while a statement is pending and plain
+# "( Official Results )" once certified; the asterisk and spacing do not change the status.
+STATUS = {"( Unofficial Results )": False, "( Official Results )": True}
+
+
+def town_status(value):
+    return " ".join(str(value).replace("*", " ").split())
 
 
 def votes(value, label):
@@ -131,9 +137,9 @@ def parse(archive_path, source, settings, output, stats, reference=None):
     towns = {str(k): " ".join(str(v).split()) for k, v in lookup["townIds"].items()}
     if len(towns) != 169 or len(set(towns.values())) != 169 or set(by_town) != set(towns):
         raise ValueError("Connecticut results lack their 169 towns")
-    if set(status) != set(towns) or {s["TS"] for s in status.values()} - STATUS.keys():
+    if set(status) != set(towns) or {town_status(s["TS"]) for s in status.values()} - STATUS.keys():
         raise ValueError("Connecticut town status is missing or unexpected")
-    official = {STATUS[s["TS"]] for s in status.values()}
+    official = {STATUS[town_status(s["TS"])] for s in status.values()}
     done, total = reported(election["PR"], "statewide")
     rows = []
     for race, office in races(lookup, state_adapter("CT").races).items():
