@@ -78,7 +78,7 @@ from datetime import datetime, timezone
 
 api, revision, queued = sys.argv[1], sys.argv[2], int(sys.argv[3])
 # Production runs Linux: the Windows suite still runs in CI but does not hold a release.
-required = {"test (ubuntu-latest)", "dashboard", "postgres-1", "postgres-2"}
+required = {"test (ubuntu-latest)", "dashboard", "postgres-1", "postgres-2", "postgres-3"}
 
 
 left = [60]  # requests left this hour, as GitHub last reported it

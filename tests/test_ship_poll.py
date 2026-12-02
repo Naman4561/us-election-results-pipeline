@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REVISION = "a" * 40
-REQUIRED = ("test (ubuntu-latest)", "dashboard", "postgres-1", "postgres-2")
+REQUIRED = ("test (ubuntu-latest)", "dashboard", "postgres-1", "postgres-2", "postgres-3")
 
 
 def script():
@@ -112,7 +112,7 @@ class ShipPollTests(unittest.TestCase):
         return [json.loads(line) for line in self.history.read_text().splitlines()]
 
     def test_passed_failed_and_still_running_are_told_apart(self):
-        self.server.runs = runs(["success"] * 4)
+        self.server.runs = runs(["success"] * len(REQUIRED))
         self.assertTrue(self.poll().startswith("passed"))
         self.server.runs = runs(["success", "failure", "success", "success"])
         self.assertTrue(self.poll().startswith("failed"))
@@ -171,7 +171,7 @@ class ShipPollTests(unittest.TestCase):
         self.assertEqual(self.pause(), 120)
 
     def test_a_passed_run_is_remembered_once_with_its_jobs_times_and_when_it_was_seen(self):
-        self.server.runs = runs(["success"] * 4, took=250)
+        self.server.runs = runs(["success"] * len(REQUIRED), took=250)
         said = self.poll()
         self.assertTrue(said.startswith("passed"), said)
         self.assertRegex(said, r"finished \d\d:\d\d:\d\dZ, seen \d+s later")
@@ -188,7 +188,7 @@ class ShipPollTests(unittest.TestCase):
     def test_a_job_that_ran_on_after_the_release_could_go_ahead_is_not_remembered(self):
         # The Windows suite finishes after every required job: waiting for it is not part of CI's
         # time, so it must not hold the next poll back. A job done before them is kept.
-        self.server.runs = runs(["success"] * 4, took=250)
+        self.server.runs = runs(["success"] * len(REQUIRED), took=250)
         self.server.runs.append(
             {
                 "id": 8,
@@ -214,7 +214,7 @@ class ShipPollTests(unittest.TestCase):
         self.assertNotIn("test (windows-latest)", self.saved()[0]["jobs"])
         # So a Windows run still going adds no wait, however long it has been going.
         self.remember(("suite-a", {"postgres-1": 400}))
-        self.server.runs = runs(["success"] * 3 + [None])
+        self.server.runs = runs(["success"] * (len(REQUIRED) - 1) + [None])
         self.server.runs.append(
             {
                 "id": 8,
@@ -227,7 +227,7 @@ class ShipPollTests(unittest.TestCase):
         self.assertEqual(self.pause(), 15)
 
     def test_a_history_that_cannot_be_read_or_written_never_stops_a_ship(self):
-        self.server.runs = runs(["success"] * 4)
+        self.server.runs = runs(["success"] * len(REQUIRED))
         self.history.parent.parent.mkdir(parents=True, exist_ok=True)
         self.history.parent.write_text("a file where the folder would go")
         self.assertTrue(self.poll().startswith("passed"))

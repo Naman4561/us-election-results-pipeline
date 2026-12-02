@@ -100,13 +100,13 @@ jobs:
       - run: npm test
 
   # The unit-test jobs run everything else; this runs only the database tests, split in
-  # two. scripts/ship_release.sh waits for both by name.
+  # three. scripts/ship_release.sh waits for all three by name.
   postgres:
     name: postgres-${{ matrix.shard }}
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -135,7 +135,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          python scripts/check_pipeline.py --database-only --shard ${{ matrix.shard }}/2 2>&1 | tee unittest.log
+          python scripts/check_pipeline.py --database-only --shard ${{ matrix.shard }}/3 2>&1 | tee unittest.log
       - name: Annotate test failures
         if: failure()
         shell: bash

@@ -30,7 +30,7 @@ python3 - "$revision" <<'PY'
 import json, sys, urllib.request
 
 revision = sys.argv[1]
-required = {"test (ubuntu-latest)", "dashboard", "postgres-1", "postgres-2"}
+required = {"test (ubuntu-latest)", "dashboard", "postgres-1", "postgres-2", "postgres-3"}
 url = (
     "https://api.github.com/repos/Naman4561/us-election-results-pipeline/commits/"
     f"{revision}/check-runs?per_page=100"

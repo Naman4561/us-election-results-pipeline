@@ -123,6 +123,7 @@ class ShipGateTests(unittest.TestCase):
                 "dashboard",
                 "postgres-1",
                 "postgres-2",
+                "postgres-3",
             },
         )
         ship, stage = gate("scripts/ship_release.sh"), gate("scripts/stage_release.sh")
@@ -144,3 +145,9 @@ class ShipGateTests(unittest.TestCase):
         self.assertEqual(len(runs), 1)
         self.assertIn("--without-database", runs[0])
         self.assertIn("matrix.shard }}/4", runs[0])
+        # The database tests are split the same way: every shard has a job the release waits for.
+        database = workflow["jobs"]["postgres"]
+        self.assertEqual(database["strategy"]["matrix"]["shard"], [1, 2, 3])
+        runs = [s["run"] for s in database["steps"] if "--database-only" in s.get("run", "")]
+        self.assertEqual(len(runs), 1)
+        self.assertIn("matrix.shard }}/3", runs[0])
