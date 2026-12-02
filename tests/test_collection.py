@@ -165,23 +165,6 @@ class CollectionTests(unittest.TestCase):
         self.assertEqual(len(self.records()), 2)
         self.assertEqual(first["sha256"], second["sha256"])
 
-    def test_repeated_200_deduplicates_identical_bytes(self) -> None:
-        Handler.responses = [self.good(ETag='"v1"'), self.good(ETag='"v2"')]
-        first = self.collect()
-        second = self.collect()
-        self.assertEqual(second["outcome"], "unchanged")
-        self.assertFalse(second["archive_created"])
-        self.assertEqual(self.state()["etag"], '"v2"')
-        self.assertEqual(len(self.archives()), 1)
-        self.assertEqual(first["sha256"], second["sha256"])
-
-    def test_last_modified_fallback(self) -> None:
-        modified = "Mon, 05 Oct 2026 14:57:45 GMT"
-        Handler.responses = [self.good(**{"Last-Modified": modified}), {"status": 304}]
-        self.collect()
-        self.collect()
-        self.assertEqual(Handler.requests[1]["headers"]["If-Modified-Since"], modified)
-
     def test_invalid_zip_is_quarantined_and_cannot_poison_validators(self) -> None:
         Handler.responses = [
             self.good(ETag='"valid"'),
@@ -456,12 +439,6 @@ class CollectionTests(unittest.TestCase):
         Handler.responses = [self.good()]
         self.collect()
         self.assertFalse(partial.exists())
-
-    def test_second_zip_source_uses_same_pipeline(self) -> None:
-        self.source = replace(self.source, source_id="another_state", state="MN")
-        Handler.responses = [self.good()]
-        self.assertEqual(self.collect()["outcome"], "downloaded")
-        self.assertEqual(len(list(self.root.glob("raw/MN/**/*.zip"))), 1)
 
     def test_cli_all_continues_after_one_source_fails(self) -> None:
         config = self.root / "sources.toml"

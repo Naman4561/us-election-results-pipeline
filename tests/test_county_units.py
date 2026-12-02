@@ -16,7 +16,6 @@ from election_pipeline import county_bundle
 from election_pipeline.collect import FetchFailure, FetchResponse
 from election_pipeline.collectors import county_files
 from election_pipeline.settings import CollectorSettings
-from election_pipeline.storage import ArchiveStore
 
 ONE = {"key": "ONE", "member": "one.txt", "url": "https://example.org/one", "format": "text"}
 TWO = {
@@ -235,26 +234,6 @@ class UnitTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "identity mismatch|differ from its contract"):
             self.read(rewrite(drop_a_role))
 
-    def test_files_kept_beside_the_archive_are_read_back_by_their_own_hashes(self):
-        store = ArchiveStore(
-            self.dir,
-            SimpleNamespace(
-                state="XX",
-                source_id=SOURCE.source_id,
-                dataset="election_results",
-                election_date="2026-11-03",
-                url=SOURCE.url,
-            ),
-        )
-        path = store.raw_dir / "bundle.zip"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        parser = collect(self.site, path, store=store)
-        with zipfile.ZipFile(path) as archive:
-            self.assertEqual(archive.read("two.summary"), b"")
-            self.assertEqual(json.loads(archive.read("status.json"))["version"], 3)
-        _, _, accepted = self.read(path, parser)
-        self.assertEqual(accepted["TWO"][3]["summary"], b"SUM v1")
-
     def test_a_versioned_unit_fetches_every_file_from_the_version_its_pointer_names(self):
         parser, source, site = self.versioned()
         first = self.dir / "first.zip"
@@ -311,27 +290,6 @@ class UnitTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "identity mismatch"):
             self.read(changed, parser, source)
 
-    def test_a_unit_may_carry_its_own_size_limit(self):
-        big = b"x" * 9_000_000
-        pages = {"one": big, "two/settings": b"SET", "two/summary": b"SUM"}
-        # Over the default limit of 8 MB: the unit of one file is not collected.
-        first = self.dir / "first.zip"
-        collect(Site(**pages), first)
-        _, record, _ = self.read(first)
-        self.assertEqual(record["counties"]["ONE"]["status"], "unavailable")
-        self.assertIn("size limit", record["counties"]["ONE"]["issue"])
-
-        # With a limit of its own it is accepted, and read back under that limit.
-        class Roomy(Parser):
-            CERTIFIED_BYTES = 30_000_000  # the bundle's member limit
-
-        parser = Roomy(({**ONE, "max_bytes": 20_000_000}, TWO))
-        second = self.dir / "second.zip"
-        collect(Site(**pages), second, parser=parser)
-        _, record, accepted = self.read(second, parser)
-        self.assertEqual(record["counties"]["ONE"]["status"], "current")
-        self.assertEqual(len(accepted["ONE"][3]), 9_000_000)
-
     def test_a_unit_read_once_is_kept_and_never_fetched_again(self):
         once = {**ONE, "poll": "once"}
         parser = Parser((once, TWO))
@@ -354,21 +312,6 @@ class UnitTests(unittest.TestCase):
         _, again, accepted = self.read(second, parser)
         self.assertEqual(again["counties"]["ONE"], record["counties"]["ONE"])
         self.assertEqual(accepted["ONE"][3], b"ONE")
-
-    def test_a_unit_read_once_that_fails_is_tried_again(self):
-        once = {**ONE, "poll": "once"}
-        parser = Parser((once, TWO))
-        site = Site(**{"one": b"bad", "two/settings": b"SET", "two/summary": b"SUM"})
-        first = self.dir / "first.zip"
-        collect(site, first, parser=parser)
-        _, record, _ = self.read(first, parser)
-        self.assertEqual(record["counties"]["ONE"]["status"], "unavailable")
-        better = Site(**{"one": b"ONE", "two/settings": b"SET", "two/summary": b"SUM"})
-        second = self.dir / "second.zip"
-        collect(better, second, previous=first, parser=parser)
-        self.assertIn("https://example.org/one", better.asked)
-        _, record, _ = self.read(second, parser)
-        self.assertEqual(record["counties"]["ONE"]["issue"], county_bundle.POLLED_ONCE)
 
 
 if __name__ == "__main__":

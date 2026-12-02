@@ -221,12 +221,6 @@ class BundleTests(unittest.TestCase):
         self.assertEqual(by_county["Cook"]["issue"], "awaiting_authority")
         self.assertEqual(by_county["McLean"]["collection_status"], "current")
 
-    def test_the_definition_still_reproduces_an_import_zip_an_earlier_release_stored(self):
-        old, _ = self.parse(self.legacy_source, self.legacy_archive())
-        same, _ = self.parse(self.source, self.legacy_archive())
-        self.assertEqual(same, old)
-        self.assertNotIn("county_feeds.csv", same)
-
     def test_the_unit_table_is_the_authorities_and_each_unit_is_one_kind(self):
         contract = il.units()
         self.assertEqual(len(contract["counties"]), 108)

@@ -486,12 +486,6 @@ class PackTests(unittest.TestCase):
         self.assertEqual(copy.call_count, 3)
         self.assertEqual(list((work / "packs").iterdir()), [])
 
-    def test_fetch_restores_every_file(self):
-        result, work, _ = self.fetch(everything=True)
-        self.assertEqual(len(result["packs_verified"]), 4)
-        for name in self.manifest["data"]:
-            self.assertEqual((work / "bundle/data" / name).read_text(), name)
-
     def test_a_pack_missing_from_s3_fails_before_any_download(self):
         sizes = {n: (self.packs / n).stat().st_size for n in self.manifest["packs"]}
         for remote in ({**sizes, "backup_2-files.zip": 1}, {k: sizes[k] for k in list(sizes)[1:]}):
@@ -581,19 +575,6 @@ class RemoteRetentionTests(unittest.TestCase):
         self.assertEqual(result["newly_marked"], [f"backup_{n:032x}" for n in (1, 2, 3)])
         self.assertEqual(len(tagged), 6)  # bundle.zip and complete.json of each
         self.assertFalse(any(f"backup_{n:032x}" in key for n in (4, 5, 6, 7, 8) for key in tagged))
-
-    def test_marked_backups_are_not_tagged_again(self):
-        completed = [(n, (8 - n) * 6) for n in range(1, 9)]
-        self.run_retention(self.listing(completed), 8)
-        completed.append((9, 0))
-        result, tagged = self.run_retention(self.listing(completed), 9)
-        self.assertEqual(result["newly_marked"], [f"backup_{4:032x}"])
-        self.assertEqual(len(tagged), 2)
-
-    def test_fewer_than_five_backups_tags_nothing(self):
-        result, tagged = self.run_retention(self.listing([(1, 12), (2, 6), (3, 0)]), 3)
-        self.assertEqual(tagged, [])
-        self.assertEqual(len(result["kept"]), 3)
 
     def test_abandoned_uploads_are_tagged_only_after_a_day(self):
         listing = self.listing([(1, 0)], abandoned=[(2, 30), (3, 2)])

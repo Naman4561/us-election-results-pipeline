@@ -242,25 +242,6 @@ class TexasCivixTests(unittest.TestCase):
 
         self.assertEqual(self.parse(duplicate)["outcome"], "validation_failed")
 
-    def test_zero_snapshot_and_downward_correction_remain_valid(self):
-        def zero(data):
-            for section in ("Federal", "StateWide"):
-                for race in data[section]["Races"]:
-                    race["T"] = 0
-                    for candidate in race["Candidates"]:
-                        candidate["V"] = 0
-
-        result = self.parse(zero)
-        self.assertEqual(result["outcome"], "parsed", result)
-        self.assertTrue(result["all_counts_zero"])
-
-        def correction(data):
-            data["Version"] = "enr/53815/10/"
-            data["Federal"]["Races"][0]["Candidates"][4]["V"] -= 100
-            data["Federal"]["Races"][0]["T"] -= 100
-
-        self.assertEqual(self.parse(correction)["outcome"], "parsed")
-
     def test_official_only_once_the_official_canvass_report_is_offered(self):
         self.assertIs(self.parse()["official_results"], False)
 

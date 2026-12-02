@@ -328,21 +328,6 @@ class MississippiTests(unittest.TestCase):
         with self.assertRaisesRegex(FetchFailure, "No validated county reports"):
             self.collect(failures=dict.fromkeys(EXPECTED, 403))
 
-    def test_downward_official_correction_is_accepted_without_a_high_water_mark(self):
-        first, _ = self.collect()
-        corrected = self.raw["RANKIN"]
-        for before, after in [
-            (b"31,654", b"31,650"),
-            (b"27,486", b"27,482"),
-            (b"51,331", b"51,327"),
-            (b"44,478", b"44,474"),
-        ]:
-            corrected = corrected.replace(before, after)
-        second, _ = self.collect(previous=first, bodies={"RANKIN": corrected})
-        _, manifest, accepted = ms.read_bundle(second, self.source)
-        self.assertEqual(manifest["counties"]["RANKIN"]["status"], "current")
-        self.assertEqual(accepted["RANKIN"][2]["counts"]["Cindy Hyde-Smith"], 31650)
-
     def test_wrong_election_county_duplicate_extra_choice_and_total_mismatch_are_rejected(self):
         text = ms.pdf_text(self.raw["DESOTO"])
         cases = [

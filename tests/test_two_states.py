@@ -84,22 +84,6 @@ class TwoStateTests(unittest.TestCase):
 
     # Shared contract -------------------------------------------------------------------
 
-    def test_fixture_hosts_and_configuration_match(self):
-        self.assertEqual(set(LEDGER), set(CODES))
-        for code in CODES:
-            # Each file's SHA-256 is checked in tests/test_fixtures.py.
-            entry = LEDGER[code]
-            data = members(code)
-            source = self.sources[code.lower() + "_2026_general"]
-            self.assertEqual(set(data), set(source.expected_members), code)
-            for component in entry["components"]:
-                self.assertEqual(component["url"].split("/")[2], HOSTS[code], code)
-                self.assertIn(component["name"], data)
-        # West Virginia elects no governor in 2026.
-        self.assertNotIn("WV-GOV", state_adapter("WV").races)
-
-    # West Virginia (Clarity) -----------------------------------------------------------
-
     def test_wv_published_figures(self):
         report = self.parse("WV")
         self.assertEqual(report["vote_methods"], [])

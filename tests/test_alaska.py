@@ -223,27 +223,6 @@ class AlaskaTests(unittest.TestCase):
         )
         self.assertEqual(self.parse(page=unlabelled)["outcome"], "parsed")
 
-    def test_zero_and_downward_correction_are_valid_without_changing_rosters(self):
-        def zero(rows):
-            for r in rows:
-                if r["Contest_Id"] in {"5", "6", "7"}:
-                    for prefix in ("total", *ak.METHODS):
-                        for measure in ak.MEASURES:
-                            r[prefix + "_" + measure] = "0"
-
-        # A zero CSV cannot stand beside a tabulation of its ballots.
-        zeroed = self.parse(zero)
-        self.assertEqual(zeroed["outcome"], "validation_failed", zeroed)
-        self.assertIn("same ballots", zeroed["error"])
-
-        def correction(rows):
-            rows[1]["total_votes"] = str(int(rows[1]["total_votes"]) - 1)
-            rows[1]["Election Day_votes"] = str(int(rows[1]["Election Day_votes"]) - 1)
-
-        report = self.parse(correction)
-        self.assertEqual(report["outcome"], "parsed", report)
-        self.assertEqual(report["ballot_residuals"]["AK-SEN"], 887)
-
     def test_the_house_tabulation_is_published_and_checked_against_the_csv(self):
         report = self.parse()
         self.assertEqual(

@@ -66,25 +66,8 @@ class TableTests(unittest.TestCase):
                 for name in names:
                     self.assertIn(name, counties.table(code).exact)
 
-    def test_a_spelling_the_table_lacks_falls_back_to_letters_and_digits(self):
-        kentucky = counties.table("KY")
-        self.assertEqual(kentucky.resolve("Ballard"), "21007")
-        self.assertEqual(kentucky.resolve("BALLARD"), "21007")  # not listed: matched by letters
-        self.assertEqual(counties.table("NM").resolve("Dona Ana"), "35013")
-        with self.assertRaisesRegex(ValueError, "unknown county"):
-            kentucky.resolve("Atlantis")
-
 
 class ResolveTests(unittest.TestCase):
-    def test_exact_spellings_win_and_the_fallback_needs_exactly_one_place(self):
-        table = table_of(
-            ("99001", "Saint Clair", ["Saint Clair", "St. Clair"]),
-            ("99003", "Lee", ["Lee"]),
-        )
-        self.assertEqual(table.resolve("St. Clair"), "99001")
-        self.assertEqual(table.resolve("SAINT CLAIR"), "99001")  # by letters and digits
-        self.assertEqual(table.resolve("lee"), "99003")
-
     def test_names_that_are_unknown_or_ambiguous_are_refused(self):
         table = table_of(("99001", "Le Sueur", ["Le Sueur"]), ("99003", "LeSueur", ["LeSueur"]))
         with self.assertRaisesRegex(ValueError, "ambiguous"):

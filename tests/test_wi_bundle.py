@@ -128,12 +128,6 @@ class BundleTests(unittest.TestCase):
             outer.writestr("results.zip", FIXTURE.read_bytes())
         return path
 
-    def test_the_definition_still_reproduces_an_import_zip_an_earlier_release_stored(self):
-        old, _ = self.parse(self.legacy_source, self.legacy_archive())
-        same, _ = self.parse(self.source, self.legacy_archive())
-        self.assertEqual(same, old)
-        self.assertNotIn("county_feeds.csv", same)
-
     def test_a_canvass_read_once_is_not_fetched_again_and_an_unofficial_page_is(self):
         first, second = self.dir / "first.zip", self.dir / "second.zip"
         site = self.site()

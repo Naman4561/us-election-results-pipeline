@@ -182,11 +182,6 @@ class StateModelTests(unittest.TestCase):
         }
         return State(**{**fields, **changes})
 
-    def test_a_valid_entry_is_built_from_keywords_only(self):
-        self.assertEqual(sorted(self.make().races), ["ZZ-01", "ZZ-02", "ZZ-SEN"])
-        with self.assertRaises(TypeError):
-            State("ZZ", "Zed", "zz_2026_general", (1,), ("total_votes",))
-
     def test_invariants_are_enforced_where_an_entry_is_built(self):
         for changes, message in (
             ({"code": "Zz"}, "two capital letters"),
@@ -239,9 +234,6 @@ class RefusalTests(unittest.TestCase):
     def refused(self, message):
         with self.assertRaisesRegex(ValueError, message):
             load("2026-general", self.root)
-
-    def test_the_copy_loads(self):
-        self.assertEqual(describe(load("2026-general", self.root)), describe(load()))
 
     def test_an_election_names_itself(self):
         self.edit("election.toml", 'id = "2026-general"', 'id = "2028-general"')

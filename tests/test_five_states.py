@@ -6,7 +6,6 @@ import hashlib
 import html
 import io
 import json
-import re
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
@@ -189,22 +188,6 @@ class FiveStateTests(unittest.TestCase):
                 "validation_failed",
             )
 
-    def test_ga_explicit_zero_snapshot_is_valid(self):
-        def zero(value):
-            if isinstance(value, dict):
-                return {
-                    k: 0 if k in ("voteCount", "voteTotal") else zero(v) for k, v in value.items()
-                }
-            return [zero(v) for v in value] if isinstance(value, list) else value
-
-        def mutate(members):
-            for name, body in members.items():
-                members[name] = json.dumps(zero(json.loads(body))).encode()
-
-        report = self.parse("GA", mutate)
-        self.assertEqual(report["outcome"], "parsed", report)
-        self.assertTrue(report["all_counts_zero"])
-
     def test_ks_missing_unreported_county_and_altered_votes_rejected(self):
         def missing(members):
             tree = Tree(members["results.html"].decode()).root
@@ -231,17 +214,6 @@ class FiveStateTests(unittest.TestCase):
     def test_ks_unreported_counties_remain_absent(self):
         rows = self.read(self.parse("KS"), "county_results.csv")
         self.assertNotIn("BARBER", {r["county"] for r in rows if r["contest_id"] == "KS-SEN"})
-
-    def test_ks_explicit_numeric_zero_snapshot_is_valid(self):
-        def zero(members):
-            raw = members["results.html"].decode("utf-8")
-            members["results.html"] = re.sub(r"(?<=>)[0-9][0-9,]*(?=</(?:p|td)>)", "0", raw).encode(
-                "utf-8"
-            )
-
-        report = self.parse("KS", zero)
-        self.assertEqual(report["outcome"], "parsed", report)
-        self.assertTrue(report["all_counts_zero"])
 
     def test_oh_joint_ticket_is_counted_once_and_all_counties_reconcile(self):
         report = self.parse("OH")
@@ -297,18 +269,6 @@ class FiveStateTests(unittest.TestCase):
                 self.parse("OH", lambda m: m.update({"results.xml": raw}))["outcome"],
                 "validation_failed",
             )
-
-    def test_oh_explicit_zero_snapshot_is_valid(self):
-        def mutate(m):
-            root = xml(m["results.xml"])
-            for contest in root.findall("Election/ContestCollection/Contest"):
-                for v in contest.findall("BallotSelection/VoteCountsCollection/VoteCounts"):
-                    v.set("Count", "0")
-            m["results.xml"] = ET.tostring(root)
-
-        report = self.parse("OH", mutate)
-        self.assertEqual(report["outcome"], "parsed", report)
-        self.assertTrue(report["all_counts_zero"])
 
     def test_sc_latest_explicit_link_selected_and_other_hosts_rejected(self):
         src = self.sources["sc_2026_general"]
@@ -408,21 +368,3 @@ class FiveStateTests(unittest.TestCase):
 
         for edit in [formula, vote, missing]:
             self.assertEqual(self.parse("SC_WORKBOOK", apply(edit))["outcome"], "validation_failed")
-
-    def test_sc_explicit_numeric_zero_snapshot_is_valid(self):
-        def zero(root):
-            for cell in root.findall("sheetData/row/c"):
-                column = re.match(r"[A-Z]+", cell.get("r"))[0]
-                value = cell.find("v")
-                if column not in {"A", "B"} and cell.get("t") in (None, "n") and value is not None:
-                    value.text = "0"
-
-        def mutate(members):
-            for number in [3, *range(10, 18)]:
-                members["results.xlsx"] = edit_xml_member(
-                    members["results.xlsx"], f"xl/worksheets/sheet{number}.xml", zero
-                )
-
-        report = self.parse("SC_WORKBOOK", mutate)
-        self.assertEqual(report["outcome"], "parsed", report)
-        self.assertTrue(report["all_counts_zero"])

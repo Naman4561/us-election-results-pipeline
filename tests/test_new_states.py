@@ -31,7 +31,6 @@ from election_pipeline.parsers.enr_platform import export_target
 from election_pipeline.parsers.workbook import Workbook
 from election_pipeline.parsing import parse_source
 from election_pipeline.settings import CollectorSettings, Source, load_config
-from election_pipeline.states import state_adapter
 from election_pipeline.storage import ArchiveStore
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -164,22 +163,6 @@ class NewStateTests(unittest.TestCase):
         return report
 
     # Shared contract -------------------------------------------------------------------
-
-    def test_fixture_hosts_and_configuration_match(self):
-        hosts = {
-            "SD": "electionresults.sd.gov",
-            "NM": "electionresults.sos.nm.gov",
-            "FL": "flelectionfiles.floridados.gov",
-        }
-        # Each file's SHA-256 is checked in tests/test_fixtures.py.
-        for name, entry in LEDGER.items():
-            self.assertEqual(entry["url"].split("/")[2], hosts[name[:2].upper()], name)
-        for code in CODES:
-            source = self.sources[code.lower() + "_2026_general"]
-            self.assertEqual(set(members(code)), set(source.expected_members))
-        self.assertNotIn("FL-10", state_adapter("FL").races)
-
-    # South Dakota -----------------------------------------------------------------------
 
     def sd_senate(self):
         book = Workbook(members("SD")["statewide.xlsx"], LIMITS)

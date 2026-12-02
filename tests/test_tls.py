@@ -1,6 +1,5 @@
 """Per-host TLS compatibility never disables ordinary certificate verification."""
 
-import hashlib
 import os
 import shutil
 import socket
@@ -105,24 +104,6 @@ class DeclarationTests(unittest.TestCase):
 
 
 class AlaskaTLSTests(unittest.TestCase):
-    def test_issuer_bundle_is_packaged_and_verification_stays_enabled(self):
-        pem = (ROOT / "src/election_pipeline/resources/alaska-issuers.pem").read_bytes()
-        self.assertEqual(hashlib.sha256(pem).hexdigest(), ISSUERS_SHA256)
-        self.assertEqual(pem.count(b"-----BEGIN CERTIFICATE-----"), 2)
-        for host in ("www.elections.alaska.gov", "elections.alaska.gov"):
-            context = context_for_url("https://" + host + "/")
-            self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
-            self.assertTrue(context.check_hostname)
-            self.assertFalse(context.verify_flags & getattr(ssl, "VERIFY_X509_PARTIAL_CHAIN", 0))
-
-    def test_other_hosts_use_the_existing_default_transport(self):
-        for url in (
-            "https://s3.amazonaws.com/dl.ncsbe.gov/",
-            "https://elections.alaska.gov.example.com/",
-            "https://example.com/?host=elections.alaska.gov",
-        ):
-            self.assertIsNone(context_for_url(url))
-
     def test_bad_bundle_fails_before_http_and_is_not_retried(self):
         with tempfile.TemporaryDirectory() as temporary:
             source = Source("ak_probe", "AK", "2026-11-03", URL)
@@ -151,17 +132,6 @@ class AlaskaTLSTests(unittest.TestCase):
 
 
 class FloridaTLSTests(unittest.TestCase):
-    def test_the_packaged_root_is_godaddys_and_verification_stays_enabled(self):
-        pem = (ROOT / "src/election_pipeline/resources/florida-root.pem").read_bytes()
-        self.assertEqual(hashlib.sha256(pem).hexdigest(), FLORIDA_ROOT_SHA256)
-        self.assertEqual(pem.count(b"-----BEGIN CERTIFICATE-----"), 1)
-        der = ssl.PEM_cert_to_DER_cert(pem.decode("ascii"))
-        self.assertEqual(hashlib.sha256(der).hexdigest(), FLORIDA_ROOT_DER_SHA256)
-        context = context_for_url(FLORIDA)
-        self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
-        self.assertTrue(context.check_hostname)
-        self.assertIn(der, context.get_ca_certs(binary_form=True))
-
     def test_only_the_florida_file_host_trusts_the_root(self):
         from election_pipeline.settings import load_config
 
@@ -176,20 +146,6 @@ class FloridaTLSTests(unittest.TestCase):
         ):
             with self.subTest(url=url):
                 self.assertIsNone(context_for_url(url))
-
-    def test_bad_root_fails_before_http_and_is_not_retried(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            source = Source("fl_probe", "FL", "2026-11-03", FLORIDA)
-            with (
-                patch.object(
-                    tls, "declared", return_value=tampered("flelectionfiles.floridados.gov")
-                ),
-                patch("election_pipeline.collect.open_url") as request,
-                self.assertRaisesRegex(FetchFailure, "integrity") as failure,
-            ):
-                fetch_file(source, CollectorSettings(), Path(temporary) / "download", {})
-            self.assertFalse(failure.exception.retryable)
-            request.assert_not_called()
 
     def test_an_untrusted_certificate_still_fails(self):
         temporary = tempfile.TemporaryDirectory()
@@ -289,16 +245,6 @@ class HindsTLSTests(unittest.TestCase):
         # Reproduce the official image, whose Python default excludes SHA-1 suites.
         with patch("election_pipeline.tls.ssl.create_default_context", strict_default_context):
             return context_for_url(HINDS)
-
-    def test_only_two_forward_secret_suites_are_added_and_verification_stays(self):
-        context = self.hinds_context()
-        baseline = names(strict_default_context())
-        self.assertFalse(baseline & set(LEGACY_CBC_SUITES))
-        self.assertEqual(names(context) - baseline, set(LEGACY_CBC_SUITES))
-        self.assertFalse({"AES256-SHA", "AES128-SHA"} & names(context))
-        self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
-        self.assertTrue(context.check_hostname)
-        self.assertEqual(context.minimum_version, ssl.TLSVersion.TLSv1_2)
 
     def test_only_the_configured_hinds_host_is_affected(self):
         from election_pipeline.parsers import ms

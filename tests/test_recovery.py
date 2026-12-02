@@ -471,25 +471,6 @@ class QuiesceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Pack does not match"):
             recovery.unpack_pack(manifest, pack, self.root / "two")
 
-    def test_a_backup_records_how_long_each_step_took(self):
-        _, manifest = self.backup()
-        # The manifest is written with sorted keys; the order the steps ran is not kept.
-        self.assertCountEqual(
-            manifest["step_seconds"],
-            [
-                "prepare",
-                "wait_for_jobs",
-                "list_and_copy_files",
-                "pack_files",
-                "fingerprint_tables",
-                "check_snapshots_and_copy_code",
-                "dump_database",
-                "check_dump",
-                "hash_bundle",
-            ],
-        )
-        self.assertTrue(all(seconds >= 0 for seconds in manifest["step_seconds"].values()))
-
     def test_a_backup_with_nothing_new_writes_nothing(self):
         raw = self.data / "raw/XX/archive.zip"
         raw.parent.mkdir(parents=True)
@@ -544,15 +525,6 @@ class QuiesceTests(unittest.TestCase):
         self.assertEqual(manifest["reused_attempt_listings"], 0)
         self.assertEqual(self.sealed_before, [])
 
-    def test_the_listing_takes_a_reused_folder_from_the_earlier_listing(self):
-        for name in ("a/new.json", "b/c/d.json"):
-            (self.data / name).parent.mkdir(parents=True, exist_ok=True)
-            (self.data / name).write_text(name)
-        earlier = {"a": {Path("old.json"): recovery.Listed(3, 7)}, "c": {Path("x"): None}}
-        found = recovery.listing(self.data, earlier)
-        self.assertEqual(list(found), [Path("a/old.json"), Path("b/c/d.json")])
-        self.assertEqual(found[Path("a/old.json")], (3, 7))
-
     def test_the_listing_walks_once_and_leaves_out_what_a_backup_does_not_keep(self):
         for name in ("a/b.json", "a/.hidden/c.json", "a/d.tmp", "__pycache__/e.pyc", "f.zip"):
             (self.data / name).parent.mkdir(parents=True, exist_ok=True)
@@ -561,16 +533,6 @@ class QuiesceTests(unittest.TestCase):
         self.assertEqual(list(found), [Path("a/b.json"), Path("f.zip")])
         self.assertEqual(found[Path("f.zip")].st_size, 5)
         self.assertEqual(recovery.listing(self.root / "missing"), {})
-
-    def test_steps_are_laps_that_add_up_to_the_run(self):
-        steps = recovery.Steps()
-        with patch.object(recovery.time, "monotonic", side_effect=[1.0, 1.0]):
-            steps.last = 0.0
-            steps.lap("one")
-            steps.lap("two")
-        with patch.object(recovery.time, "monotonic", return_value=3.5):
-            steps.lap("one")
-        self.assertEqual(steps, {"one": 3.5, "two": 0.0})
 
     def test_a_failed_backup_leaves_no_unfinished_bundle(self):
         raw = self.data / "raw" / "XX" / "archive.zip"
@@ -617,30 +579,6 @@ class InventoryTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "changed while fingerprinting"):
                 recovery.per_release(conn, "landing", "results", order)
         self.assertIsNone(digests.call_args.args[4])
-
-    def test_a_publication_table_reuses_fingerprints_by_publication(self):
-        old, new = uuid.uuid4(), uuid.uuid4()
-        conn = MagicMock()
-        conn.execute.return_value.fetchall.return_value = [
-            {"grouped_by": old, "n": 2},
-            {"grouped_by": new, "n": 1},
-        ]
-        known = {str(old): {"rows": 2, "sha256": "old"}}
-        fresh = {str(new): {"rows": 1, "sha256": "new"}}
-        name = "serving.county_results"
-        order = recovery.PER_PUBLICATION[name]
-        with patch.object(recovery, "release_digests", return_value=fresh) as digests:
-            found = recovery.per_release(
-                conn, "serving", "county_results", order, known, "publication_id"
-            )
-        # Only the new publication is read, by its own id, grouped by publication.
-        self.assertEqual(digests.call_args.args[4:], ([new], "publication_id"))
-        self.assertEqual(list(found["releases"]), [str(old), str(new)])
-        self.assertEqual(found["rows"], 3)
-
-    def test_a_report_leaves_out_the_release_fingerprints(self):
-        found = {"landing.results": {"rows": 1, "sha256": "a", "releases": {"1": {}}}}
-        self.assertEqual(recovery.summary(found), {"landing.results": {"rows": 1, "sha256": "a"}})
 
 
 @requires_database

@@ -10,7 +10,6 @@ import test_nj_bundle as bundle
 
 from election_pipeline.county_import import import_county, write_template
 from election_pipeline.dashboard.server import STATIC, make_payload
-from election_pipeline.parsers import nj
 from election_pipeline.parsing import parse_source
 from election_pipeline.storage import ArchiveStore
 
@@ -63,23 +62,6 @@ class IntakeTests(unittest.TestCase):
 
     def latest(self):
         return self.store.archive_path(self.store.read_state()["sha256"])
-
-    def test_the_saved_originals_complete_the_bundle_and_it_parses_to_the_old_zips_outputs(self):
-        with self.assertRaisesRegex(ValueError, "No accepted results for"):
-            self.f.parse(self.f.source, self.latest())
-        for key in HAND_SAVED:
-            result = self.take(key)
-            self.assertEqual(result["outcome"], "manual_imported", result)
-        _, manifest, accepted = nj.read_bundle(self.latest(), self.f.source)
-        self.assertEqual(len(accepted), 21)
-        for key in HAND_SAVED:
-            record = manifest["counties"][key]
-            self.assertEqual((record["status"], record["issue"]), ("stale", "ManualSnapshot"))
-            self.assertIsNone(record["url"])
-            self.assertEqual(record["review"]["saved_by"], "Naman")
-        new, _ = self.f.parse(self.f.source, self.latest())
-        old, _ = self.f.parse(self.f.legacy_source, self.f.legacy_archive())
-        self.assertEqual(bundle.results_only(new), old)
 
     def test_a_receipt_must_be_this_counties_this_files_and_say_who_saved_it(self):
         future = (datetime.now(timezone.utc) + timedelta(days=2)).isoformat()

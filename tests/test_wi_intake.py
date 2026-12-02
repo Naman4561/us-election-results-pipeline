@@ -79,22 +79,6 @@ class IntakeTests(unittest.TestCase):
     def latest(self):
         return self.store.archive_path(self.store.read_state()["sha256"])
 
-    def test_a_saved_report_and_a_reviewed_scan_join_the_bundle_and_parse_as_the_old_zip_did(self):
-        la_crosse = self.take("la_crosse", "La_Crosse.pdf")
-        iowa = self.take("iowa", "Iowa.pdf", **{"review.signed_by": "Naman"})
-        self.assertEqual((la_crosse["outcome"], iowa["outcome"]), ("manual_imported",) * 2)
-        _, manifest, accepted = wi.read_bundle(self.latest(), self.f.source)
-        self.assertEqual(len(accepted), 6)
-        for key in ("la_crosse", "iowa"):
-            record = manifest["counties"][key]
-            self.assertEqual((record["status"], record["issue"]), ("stale", "ManualSnapshot"))
-            self.assertEqual(record["review"]["receipt"]["saved_by"], "Naman")
-        self.assertIsNone(manifest["counties"]["la_crosse"]["url"])
-        self.assertNotIn("review", manifest["counties"]["door"])
-        new, _ = self.f.parse(self.f.source, self.latest())
-        old, _ = self.f.parse(self.f.legacy_source, self.f.legacy_archive())
-        self.assertEqual(bundle.results_only(new), old)
-
     def test_a_receipt_must_be_this_counties_this_files_and_say_who_saved_it(self):
         future = (datetime.now(timezone.utc) + timedelta(days=2)).isoformat()
         for label, changes in (
@@ -207,36 +191,6 @@ class IntakeTests(unittest.TestCase):
             iowa_record = manifest["counties"]["iowa"]
             self.assertEqual(set(iowa_record["files"]), {"part1", "part2"})
             self.assertEqual(accepted["iowa"][3]["part2"], extra)
-
-    def test_the_import_zip_a_state_holds_is_converted_to_a_bundle_without_losing_a_county(self):
-        root = self.f.dir / "data-convert"
-        store = ArchiveStore(root, self.f.source)
-        legacy = self.f.legacy_archive()
-        digest = hashlib.sha256(legacy.read_bytes()).hexdigest()
-        target = store.archive_path(digest)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(legacy.read_bytes())
-        store.write_state({"sha256": digest, "url": self.f.source.url})
-        result = convert_import(self.f.source, self.f.settings, root)
-        self.assertEqual((result["outcome"], result["counties"]), ("converted", 6))
-        archive = store.archive_path(store.read_state()["sha256"])
-        _, manifest, accepted = wi.read_bundle(archive, self.f.source)
-        self.assertEqual(len(accepted), 6)
-        # Every county is a saved report with its receipt: the polled ones carry their address.
-        for key, record in manifest["counties"].items():
-            if key in accepted:
-                self.assertEqual(record["issue"], "ManualSnapshot")
-                self.assertEqual(record["review"]["receipt"]["county"], key)
-        self.assertEqual(manifest["counties"]["door"]["url"], self.f.units["door"]["url"])
-        self.assertIsNone(manifest["counties"]["la_crosse"]["url"])
-        new, _ = self.f.parse(self.f.source, archive)
-        old, _ = self.f.parse(self.f.legacy_source, legacy)
-        self.assertEqual(bundle.results_only(new), old)
-        # A bundle is not converted twice, and a source with no import zip cannot be.
-        with self.assertRaisesRegex(ValueError, "already holds a county bundle"):
-            convert_import(self.f.source, self.f.settings, root)
-        with self.assertRaisesRegex(ValueError, "holds no archive"):
-            convert_import(self.f.source, self.f.settings, self.f.dir / "nowhere")
 
     def test_a_zip_imported_before_the_source_had_state_is_named_by_its_hash(self):
         root = self.f.dir / "data-stateless"

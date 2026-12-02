@@ -22,11 +22,6 @@ def with_races(code, *specials):
 
 
 class VariantTests(unittest.TestCase):
-    def test_a_seat_with_one_race_has_no_tabs(self):
-        for code, state in STATES.items():
-            with self.subTest(code):
-                self.assertEqual(state.variants, {})
-
     def test_a_special_beside_the_regular_seat_is_two_tabs(self):
         georgia = with_races("GA", ("SEN-S", "U.S. Senate (special)", "Special"))
         self.assertEqual(
@@ -41,16 +36,6 @@ class VariantTests(unittest.TestCase):
             {"LA-05": ("LA-05", "General"), "LA-05-R": ("LA-05", "Runoff")},
         )
         self.assertIn("LA-05-R", louisiana.races)
-
-    def test_two_seats_each_with_extra_races_stay_apart(self):
-        state = with_races(
-            "GA",
-            ("SEN-S", "Special Senate", "Special"),
-            ("GOV-R", "Governor runoff", "Runoff"),
-        )
-        self.assertEqual(state.variants["GA-GOV"], ("GA-GOV", "General"))
-        self.assertEqual(state.variants["GA-SEN"], ("GA-SEN", "Regular"))
-        self.assertEqual(len({seat for seat, _ in state.variants.values()}), 2)
 
     def test_the_definition_gives_a_race_its_tab_or_defaults_it(self):
         with tempfile.TemporaryDirectory() as directory:

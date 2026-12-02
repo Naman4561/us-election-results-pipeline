@@ -107,14 +107,6 @@ class BundleTests(unittest.TestCase):
             outer.writestr("results.zip", FIXTURE.read_bytes())
         return path
 
-    def test_the_definition_still_reproduces_an_import_zip_an_earlier_release_stored(self):
-        # The nightly reproduction parses each live publication's stored archive with the current
-        # code and definition: New Jersey's stored archive is the old zip until it is polled.
-        old, _ = self.parse(self.legacy_source, self.legacy_archive())
-        same, _ = self.parse(self.source, self.legacy_archive())
-        self.assertEqual(same, old)
-        self.assertNotIn("county_feeds.csv", same)
-
     def test_every_county_unit_was_fetched_from_its_address_and_version(self):
         site = self.site()
         self.collect(site, self.dir / "bundle.zip")

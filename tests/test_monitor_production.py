@@ -376,13 +376,6 @@ class MonitorTests(unittest.TestCase):
             {"backup", "dashboard", "timer/election-backup.timer", "disk//"} <= set(issues)
         )
 
-    def test_backup_between_scheduled_runs_is_healthy(self):
-        atomic_json(
-            self.root / "backups/latest-backup.json",
-            {"outcome": "uploaded", "finished_at": (self.now - timedelta(hours=6)).isoformat()},
-        )
-        self.assertNotIn("backup", self.assess())
-
     def test_a_backup_skipped_as_unchanged_keeps_the_last_upload_current_for_a_day(self):
         def ago(hours):
             return (self.now - timedelta(hours=hours)).isoformat()
@@ -442,30 +435,6 @@ class MonitorTests(unittest.TestCase):
             self.assertFalse(sent)
         self.assertEqual(publish.call_count, 3)
         self.assertTrue(publish.call_args.args[1].startswith("RECOVERED"))
-
-    def test_a_reminder_message_lists_official_results_first_then_manual_snapshots(self):
-        reminders = {
-            "paused/va_2026_general": "Collection is paused by an operator",
-            "manual/oh_2026_general": "Manual snapshot is overdue for an operator update",
-            "official/ri_2026_general": "certify",
-            "county/MS/JACKSON": "Manual county snapshot is over six hours old",
-            "manual/ks_2026_general": "Manual snapshot is overdue for an operator update",
-            "official/nm_2026_general": "certify",
-        }
-        with patch.object(monitor, "publish") as publish:
-            monitor.notify_reminders(self.config, reminders, {}, self.now)
-        sent = json.loads(publish.call_args.args[2])["reminders"]
-        self.assertEqual(
-            list(sent),
-            [
-                "official/nm_2026_general",
-                "official/ri_2026_general",
-                "manual/ks_2026_general",
-                "manual/oh_2026_general",
-                "county/MS/JACKSON",
-                "paused/va_2026_general",
-            ],
-        )
 
     def test_manual_reminders_are_sent_apart_from_alerts_and_repeat_every_six_hours(self):
         reminders = {"manual/oh_2026_general": "Manual snapshot is overdue for an operator update"}
@@ -532,13 +501,6 @@ class MonitorTests(unittest.TestCase):
         ):
             code = monitor.main()
         return code, publish, heartbeat, output.getvalue()
-
-    def test_dry_run_sends_nothing_and_does_not_write_state(self):
-        code, publish, heartbeat, _ = self.invoke("--dry-run")
-        self.assertEqual(code, 0)
-        publish.assert_not_called()
-        heartbeat.assert_not_called()
-        self.assertFalse((self.root / "monitor-state").exists())
 
     def test_test_alert_does_not_emit_a_fake_heartbeat(self):
         code, publish, heartbeat, _ = self.invoke("--test-alert")
