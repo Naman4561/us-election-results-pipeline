@@ -70,6 +70,23 @@ class ArizonaTests(unittest.TestCase):
         with (Path(report["output_dir"]) / filename).open(encoding="utf-8", newline="") as handle:
             return list(csv.DictReader(handle))
 
+    def test_the_export_parses_to_reconciled_county_results(self):
+        receipt, report = self.imported(self.raw)
+        self.assertEqual(report["outcome"], "parsed", report)
+        self.assertEqual(receipt["source_generated_at"], "2026-11-18T15:42:07.717016+00:00")
+        self.assertEqual(report["county_reconciliation"], "passed")
+        statewide = {}
+        for found in self.read(report, "contest_results.csv"):
+            statewide.setdefault(found["contest_id"], {})[found["choice"]] = int(
+                found["total_votes"]
+            )
+        self.assertEqual(set(statewide), {"AZ-GOV", *(f"AZ-{n:02}" for n in range(1, 10))})
+        for race, expected in EXPECTED.items():
+            self.assertEqual(statewide[race], expected)
+        counties = {r["county"] for r in self.read(report, "county_results.csv")}
+        self.assertEqual(len(counties), 15)
+        self.assertIn("Santa Cruz", counties)
+
     def test_each_count_is_stored_by_arizonas_five_vote_groups(self):
         _, report = self.imported(self.raw)
         rows = self.read(report, "results.csv")

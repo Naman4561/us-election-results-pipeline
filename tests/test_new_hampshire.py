@@ -16,6 +16,7 @@ from pathlib import Path
 
 from test_new_states import relabel
 
+from election_pipeline.dashboard.server import STATIC
 from election_pipeline.manual import import_file
 from election_pipeline.parsers import nh
 from election_pipeline.parsing import parse_source
@@ -98,6 +99,33 @@ class NewHampshireTests(unittest.TestCase):
         self.assertEqual(
             {n: hashlib.sha256(v).hexdigest() for n, v in members().items()}, ledger["members"]
         )
+
+    def test_every_race_by_county_with_house_towns_added_up(self):
+        report = self.imported((FIXTURE / "results.zip").read_bytes())
+        self.assertEqual(report["outcome"], "parsed", report)
+        self.assertEqual(report["county_reconciliation"], "passed")
+        statewide = {}
+        for found in self.read(report, "contest_results.csv"):
+            statewide.setdefault(found["contest_id"], {})[found["choice"]] = int(
+                found["total_votes"]
+            )
+        self.assertEqual(statewide, EXPECTED)
+        counties = {}
+        for found in self.read(report, "county_results.csv"):
+            counties.setdefault(found["contest_id"], set()).add(found["county"])
+        self.assertEqual(counties["NH-SEN"], set(nh.COUNTIES))
+        self.assertEqual(len(counties["NH-01"]) + len(counties["NH-02"]), 15)
+        # Dover's six wards count for Strafford in District 1.
+        strafford = {
+            r["choice"]: int(r["total_votes"])
+            for r in self.read(report, "county_results.csv")
+            if r["contest_id"] == "NH-01" and r["county"] == "Strafford"
+        }
+        dover = 2070 + 1949 + 2089 + 1980 + 1589 + 1593
+        self.assertGreater(strafford["Stefany Shaheen"], dover)
+        geo = json.loads((STATIC / "nh-map.json").read_text())
+        self.assertEqual({c.upper() for c in nh.COUNTIES}, {f["id"] for f in geo["counties"]})
+        self.assertEqual(len(geo["districts"]), 2)
 
     def test_a_changed_sheet_or_an_unknown_town_is_refused(self):
         senate, district = members()[SENATE], members()[DISTRICT]

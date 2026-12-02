@@ -14,9 +14,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from election_pipeline.dashboard.server import STATIC
 from election_pipeline.manual import import_file
+from election_pipeline.parsers import mi
 from election_pipeline.parsing import parse_source
 from election_pipeline.settings import load_config
+from election_pipeline.states import state_adapter
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests/fixtures/michigan"
@@ -80,6 +83,38 @@ class MichiganTests(unittest.TestCase):
         ledger = json.loads((FIXTURE / "provenance.json").read_text())
         self.assertEqual(hashlib.sha256(self.raw).hexdigest(), ledger["sha256"])
         self.assertEqual(len(self.raw), ledger["bytes"])
+
+    def test_the_export_parses_to_county_sums_with_a_declared_report_time(self):
+        receipt, report = self.imported(self.raw)
+        self.assertEqual(report["outcome"], "parsed", report)
+        self.assertEqual(receipt["source_generated_at"], UPDATED)
+        self.assertEqual(receipt["source_generated_basis"], "operator_declared")
+        statewide = {}
+        for found in self.read(report, "contest_results.csv"):
+            statewide.setdefault(found["contest_id"], {})[found["choice"]] = int(
+                found["total_votes"]
+            )
+        self.assertEqual(set(statewide), set(state_adapter("MI").races))
+        for race, expected in EXPECTED.items():
+            self.assertEqual(statewide[race], expected)
+        self.assertEqual(report["write_in_votes"]["MI-SEN"], 10)
+        self.assertEqual(report["total_voter_turnout"], 105403797)
+        counties = self.read(report, "county_results.csv")
+        self.assertEqual(
+            {r["county"] for r in counties if r["contest_id"] == "MI-SEN"}, set(mi.COUNTIES)
+        )
+        alcona = {
+            r["choice"]: int(r["total_votes"])
+            for r in counties
+            if r["county"] == "Alcona" and r["contest_id"] == "MI-GOV"
+        }
+        self.assertEqual(alcona["Jocelyn Benson"], 2000)
+        self.assertEqual(alcona["John James"], 4141)
+        # Every county is drawn on the map under the same key.
+        geo = json.loads((STATIC / "mi-map.json").read_text())
+        keys = {f["id"] for f in geo["counties"]}
+        self.assertEqual({mi.re.sub(r"[^A-Z0-9]", "", c.upper()) for c in mi.COUNTIES}, keys)
+        self.assertEqual(len(geo["districts"]), 13)
 
     def test_the_canvassed_export_is_labeled_official_by_its_last_line(self):
         ledger = json.loads((FIXTURE / "provenance.json").read_text())["official_export"]

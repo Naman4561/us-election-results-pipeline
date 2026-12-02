@@ -8,6 +8,7 @@ import csv
 import hashlib
 import io
 import json
+import re
 import tempfile
 import unittest
 import zipfile
@@ -20,6 +21,7 @@ from test_new_states import relabel
 from election_pipeline import bundles
 from election_pipeline.collect import FetchFailure, FetchResponse
 from election_pipeline.collectors import alabama
+from election_pipeline.dashboard.server import STATIC
 from election_pipeline.parsing import parse_source
 from election_pipeline.settings import load_config
 from election_pipeline.storage import ArchiveStore
@@ -77,6 +79,33 @@ class AlabamaTests(unittest.TestCase):
         ledger = json.loads((FIXTURE / "provenance.json").read_text())
         digest = hashlib.sha256((FIXTURE / "bundle.zip").read_bytes()).hexdigest()
         self.assertEqual(digest, ledger["sha256"])
+
+    def test_counties_add_up_to_the_statewide_page(self):
+        report = self.parse()
+        self.assertEqual(report["outcome"], "parsed", report)
+        self.assertEqual(report["source_update_text"], "11/04/2026 11:16:06 AM CT")
+        self.assertEqual(report["counties_reported"], "67 of 67")
+        self.assertIs(report["official_results"], False)
+        statewide = {}
+        for found in self.read(report, "contest_results.csv"):
+            statewide.setdefault(found["contest_id"], {})[found["choice"]] = int(
+                found["total_votes"]
+            )
+        self.assertEqual(set(statewide), {"AL-GOV", "AL-SEN", *(f"AL-0{n}" for n in range(1, 8))})
+        for race, expected in EXPECTED.items():
+            self.assertEqual(statewide[race], expected)
+        counties = self.read(report, "county_results.csv")
+        names = {r["county"] for r in counties if r["contest_id"] == "AL-GOV"}
+        self.assertEqual(len(names), 67)
+        jefferson = [r for r in self.read(report, "results.csv") if r["county"] == "Jefferson"]
+        self.assertEqual(
+            {(r["precincts_reporting"], r["precincts_total"]) for r in jefferson}, {("178", "178")}
+        )
+        geo = json.loads((STATIC / "al-map.json").read_text())
+        self.assertEqual(
+            {re.sub(r"[^A-Z0-9]", "", c.upper()) for c in names}, {f["id"] for f in geo["counties"]}
+        )
+        self.assertEqual(len(geo["districts"]), 7)
 
     def test_a_county_or_page_that_disagrees_is_refused(self):
         page = members()["results.html"]

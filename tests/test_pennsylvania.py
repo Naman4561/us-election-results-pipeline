@@ -14,9 +14,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from election_pipeline.dashboard.server import STATIC
 from election_pipeline.manual import import_file
+from election_pipeline.parsers import pa
 from election_pipeline.parsing import parse_source
 from election_pipeline.settings import load_config
+from election_pipeline.states import state_adapter
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests/fixtures/pennsylvania"
@@ -62,6 +65,38 @@ class PennsylvaniaTests(unittest.TestCase):
         ledger = json.loads((FIXTURE / "provenance.json").read_text())
         self.assertEqual(hashlib.sha256(self.raw).hexdigest(), ledger["sha256"])
         self.assertEqual(len(self.raw), ledger["bytes"])
+
+    def test_the_export_parses_to_county_sums_by_vote_method(self):
+        receipt, report = self.imported(self.raw)
+        self.assertEqual(report["outcome"], "parsed", report)
+        self.assertEqual(receipt["source_generated_basis"], "operator_declared")
+        statewide = {}
+        for found in self.read(report, "contest_results.csv"):
+            statewide.setdefault(found["contest_id"], {})[found["choice"]] = int(
+                found["total_votes"]
+            )
+        self.assertEqual(set(statewide), set(state_adapter("PA").races))
+        for race, expected in EXPECTED.items():
+            self.assertEqual(statewide[race], expected)
+        counties = self.read(report, "county_results.csv")
+        self.assertEqual(
+            {r["county"] for r in counties if r["contest_id"] == "PA-GOV"}, set(pa.COUNTIES)
+        )
+        # Bedford's export row, method by method.
+        rows = self.read(report, "results.csv")
+        bedford = next(
+            r for r in rows if r["county"] == "Bedford" and r["choice"] == "JOSH SHAPIRO"
+        )
+        self.assertEqual(
+            [int(bedford[m]) for m in ("total_votes", "election_day", "mail", "provisional")],
+            [4570, 3015, 1542, 13],
+        )
+        self.assertIn("McKean", {r["county"] for r in rows})
+        # Every county is drawn on the map under the same key.
+        geo = json.loads((STATIC / "pa-map.json").read_text())
+        keys = {f["id"] for f in geo["counties"]}
+        self.assertEqual({pa.re.sub(r"[^A-Z0-9]", "", c.upper()) for c in pa.COUNTIES}, keys)
+        self.assertEqual(len(geo["districts"]), 17)
 
     def test_a_changed_export_is_refused(self):
         lines = self.raw.decode("utf-8").splitlines(keepends=True)

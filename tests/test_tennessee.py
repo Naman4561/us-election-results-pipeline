@@ -3,6 +3,7 @@ source. The fixture is the page as the operator saved it ("Final Unofficial Resu
 95 Counties Completed"). It prints no report time, so the operator declares one.
 """
 
+import csv
 import hashlib
 import tempfile
 import unittest
@@ -63,6 +64,25 @@ class TennesseeTests(unittest.TestCase):
         )
         report = parse_source(self.source, self.settings, self.root, sha256=receipt["sha256"])
         return receipt, report
+
+    def test_the_page_parses_to_statewide_totals(self):
+        receipt, report = self.imported(FIXTURE.read_bytes())
+        self.assertEqual(report["outcome"], "parsed", report)
+        self.assertEqual(receipt["source_generated_basis"], "operator_declared")
+        self.assertEqual(report["percentage_reconciliation"], "passed")
+        with (Path(report["output_dir"]) / "contest_results.csv").open(encoding="utf-8") as f:
+            statewide = {}
+            for found in csv.DictReader(f):
+                statewide.setdefault(found["contest_id"], {})[found["choice"]] = int(
+                    found["total_votes"]
+                )
+        self.assertEqual(
+            set(statewide), {"TN-GOV", "TN-SEN", *(f"TN-{n:02}" for n in range(1, 10))}
+        )
+        for race, expected in EXPECTED.items():
+            self.assertEqual(statewide[race], expected)
+        self.assertEqual(statewide["TN-GOV"]["Marsha Blackburn"], 957136)
+        self.assertEqual(len(statewide["TN-GOV"]), 15)
 
     def test_a_page_missing_races_is_refused(self):
         reader, writer = PdfReader(FIXTURE), PdfWriter()

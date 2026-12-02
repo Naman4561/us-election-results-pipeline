@@ -85,6 +85,27 @@ class WyomingTests(unittest.TestCase):
                 outer.writestr(name, value)
         return result.getvalue()
 
+    def test_the_certified_results_parse_to_the_official_totals(self):
+        report = self.imported(FIXTURE.read_bytes())
+        self.assertEqual(report["outcome"], "parsed", report)
+        self.assertEqual(report["certified_format"], "wy_results_workbook")
+        self.assertEqual(report["contest_total_reconciliation"], "passed")
+        statewide = {}
+        for found in self.read(report, "contest_results.csv"):
+            statewide.setdefault(found["contest_id"], {})[found["choice"]] = int(
+                found["total_votes"]
+            )
+        self.assertEqual(statewide, EXPECTED)
+        counties = self.read(report, "county_results.csv")
+        self.assertEqual(len({r["county"] for r in counties}), 23)
+        self.assertEqual(len(counties), 23 * sum(len(v) for v in EXPECTED.values()))
+        teton = {
+            r["choice"]: int(r["total_votes"])
+            for r in counties
+            if r["county"] == "Teton" and r["contest_id"] == "WY-SEN"
+        }
+        self.assertEqual(teton, {"Harriet Hageman": 2744, "James Byrd": 7557, "Write-in": 71})
+
     def test_a_county_that_does_not_add_up_or_an_unknown_party_is_refused(self):
         def off_by_one(sheet):
             return re.sub(r'(<c r="B5"[^>]*><v>)5450(</v>)', r"\g<1>5451\g<2>", sheet)
