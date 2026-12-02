@@ -252,6 +252,13 @@ class DeploymentTests(unittest.TestCase):
             control.mark_unofficial(self.path, KY)
         self.assertEqual(self.path.read_bytes(), before)
 
+    def test_only_a_password_is_taken_out_of_what_the_worker_prints(self):
+        prod = {"POSTGRES_PASSWORD": "hunter2", "EMPTY_PASSWORD": "", "POSTGRES_DB": "elections"}
+        self.assertEqual(
+            control.redacted("hunter2 failed on elections, empty", prod),
+            "[redacted] failed on elections, empty",
+        )
+
     def test_final_counties_are_a_sorted_list_of_mississippi_county_keys(self):
         ms_source = "ms_2026_general_all"
         self.value["sources"][ms_source] = {
@@ -722,6 +729,11 @@ class DeploymentTests(unittest.TestCase):
         self.assertEqual(cycle(), [KY])
         latest = json.loads((self.root / "worker-latest.json").read_text())["results"]
         self.assertIn({"source_id": NC, "outcome": "not_due", "skipped": "idle"}, latest)
+        # Being skipped does not clear the record: the next cycle skips it again.
+        self.assertEqual(cycle(), [KY])
+        self.assertEqual(
+            json.loads((self.root / control.IDLE_LEDGER).read_text())["schema_version"], 1
+        )
 
     @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
     def test_a_paused_or_manual_source_is_published_again_by_the_cycle_when_older_code_made_it(
@@ -732,9 +744,12 @@ class DeploymentTests(unittest.TestCase):
         self.save()
         live = {NC: ("p1", "a" * 64), KY: ("p2", "b" * 64)}
         ran = []
+        forced = {}
 
         def republish(image, name, prod, config):
             ran.append(name)
+            if name in forced:
+                return {"source_id": name, "outcome": forced[name]}
             if name == NC:
                 return {"source_id": name, "outcome": "succeeded", "republished": True}
             return {"source_id": name, "outcome": "already_current"}
@@ -759,6 +774,16 @@ class DeploymentTests(unittest.TestCase):
         self.assertEqual(cycle(), (0, [], []))
         live[KY] = ("p3", "c" * 64)
         self.assertEqual(cycle(), (0, [KY], []))
+        # A republish held off by a backup leaves the record as it was; one that fails clears it.
+        ledger_file = self.root / control.IDLE_LEDGER
+        live[KY] = ("p4", "d" * 64)
+        forced[KY] = "locked"
+        cycle()
+        self.assertEqual(json.loads(ledger_file.read_text())["sources"][KY]["raw_sha256"], "c" * 64)
+        live[KY] = ("p5", "e" * 64)
+        forced[KY] = "failed"
+        cycle()
+        self.assertNotIn(KY, json.loads(ledger_file.read_text())["sources"])
 
     @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
     def test_a_republish_that_fails_fails_the_cycle_and_is_tried_again(self):
@@ -993,6 +1018,8 @@ class DeploymentTests(unittest.TestCase):
             self.assertEqual(changed(package + unused), set(), unused)
         # Shared parsing, the database models and the image: both.
         self.assertEqual(changed(package + "parsers/results.py"), {NC, KY})
+        # The packaged certificates are read by every source's collector.
+        self.assertEqual(changed(package + "resources/florida-root.pem"), {NC, KY})
         # The election definition counts as far as it concerns each state: a state's own file
         # (or its durable facts) changes its key alone, another state's none. The registry's
         # code is shared: any change to it, a comment too, is a change for all.

@@ -81,6 +81,81 @@ class ProductionRecoveryTests(unittest.TestCase):
             job.unpack_bundle(self.archive, destination, self.receipt)
         self.assertFalse(destination.exists())
 
+    def test_a_receipt_naming_another_backup_is_refused(self):
+        receipt = {**self.receipt, "backup_id": "../escape"}
+        with self.assertRaisesRegex(ValueError, "completion record"):
+            job.unpack_bundle(self.archive, self.root / "download", receipt)
+
+    def test_a_directory_or_a_link_in_the_archive_is_refused(self):
+        link = zipfile.ZipInfo("link")
+        link.external_attr = 0o120777 << 16
+        folder = zipfile.ZipInfo("folder/")
+        for name, info, data in (("link", link, b"target"), ("folder", folder, b"")):
+            with self.subTest(name):
+                archive = self.root / f"{name}.zip"
+                with zipfile.ZipFile(archive, "w") as zipped:
+                    zipped.writestr(info, data)
+                receipt = {
+                    **self.receipt,
+                    "bytes": archive.stat().st_size,
+                    "sha256": file_hash(archive),
+                    "expanded_bytes": len(data),
+                }
+                with self.assertRaisesRegex(ValueError, "regular files"):
+                    job.unpack_bundle(archive, self.root / f"download-{name}", receipt)
+
+    def check_restore_report(self, backup_env, error):
+        """The report main prints when the first download fails with `error`."""
+        prod_file = self.root / "production.env"
+        prod_file.write_text(
+            "POSTGRES_DB=elections\nPOSTGRES_USER=admin\nPOSTGRES_PASSWORD=hunter2\n"
+            "PIPELINE_DB_USER=w\nDASHBOARD_DB_USER=r\n" + f"DATA_DIR={self.root / 'live'}\n"
+        )
+        config_file = self.root / "backup.env"
+        config_file.write_text(backup_env)
+        arguments = [
+            "production_recovery.py",
+            "check-restore",
+            "--backup-id",
+            self.bundle.name,
+            "--env-file",
+            str(prod_file),
+            "--backup-env-file",
+            str(config_file),
+            "--destination",
+            str(self.root / "work"),
+        ]
+        with (
+            patch.object(sys, "argv", arguments),
+            patch.object(job, "aws_copy", side_effect=RuntimeError(error)),
+            patch.object(job.os, "umask"),
+            redirect_stdout(io.StringIO()) as output,
+        ):
+            self.assertEqual(job.main(), 1)
+        return output.getvalue()
+
+    def test_a_missing_bucket_or_a_bad_prefix_stops_the_job_before_any_download(self):
+        bucket = "BACKUP_BUCKET=private-bucket\n"
+        cases = {
+            "no bucket": ("BACKUP_PREFIX=election-pipeline\n", False),
+            "leading dash": (bucket + "BACKUP_PREFIX=-bad\n", False),
+            "parent folder": (bucket + "BACKUP_PREFIX=../x\n", False),
+            "a prefix starting with a digit": (bucket + "BACKUP_PREFIX=9valid/ok_1\n", True),
+        }
+        for name, (backup_env, accepted) in cases.items():
+            with self.subTest(name):
+                report = json.loads(self.check_restore_report(backup_env, "download stopped"))
+                self.assertEqual(report["outcome"], "failed")
+                self.assertEqual(report["error"] == "download stopped", accepted, report["error"])
+
+    def test_the_report_hides_the_bucket_and_passwords_and_nothing_else(self):
+        text = self.check_restore_report(
+            "BACKUP_BUCKET=private-bucket\n", "no route to private-bucket for hunter2 on elections"
+        )
+        self.assertNotIn("private-bucket", text)
+        self.assertNotIn("hunter2", text)
+        self.assertIn("elections", text)  # a database name is not a password
+
     def test_traversal_is_rejected_with_matching_outer_checksum(self):
         with zipfile.ZipFile(self.archive, "w") as zipped:
             zipped.writestr("../escaped.txt", b"bad")
@@ -182,6 +257,10 @@ class ProductionRecoveryTests(unittest.TestCase):
                 self.assertTrue(report.exists())
                 self.assertTrue(self.bundle.exists())
                 self.assertNotIn("private-bucket", output.getvalue())
+                self.assertEqual(
+                    json.loads(output.getvalue()).get("restore_work_removed"),
+                    True if passed else None,
+                )
 
     def test_a_restore_check_without_an_id_checks_the_newest_uploaded_backup(self):
         work = self.root / "work"
