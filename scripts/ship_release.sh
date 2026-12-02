@@ -56,11 +56,13 @@ outcome() {
 }
 trap outcome EXIT
 
-# GitHub's unauthenticated API allows 60 requests an hour: poll every two minutes.
+# GitHub's unauthenticated API allows 60 requests an hour (a 304 is counted too). Poll every
+# 15 seconds (SHIP_POLL_SECONDS) while plenty of the allowance is left, then every 30 seconds
+# below 40 requests and every two minutes below 15, so a ship never spends all of it.
 started="$(date +%s)"
 while true; do
     verdict="$(python3 - "$api" "$revision" "$queued_seconds" <<'PY' || echo "waiting api-error"
-import json, sys, urllib.error, urllib.request
+import json, os, sys, urllib.error, urllib.request
 from datetime import datetime, timezone
 
 api, revision, queued = sys.argv[1], sys.argv[2], int(sys.argv[3])
@@ -68,17 +70,28 @@ api, revision, queued = sys.argv[1], sys.argv[2], int(sys.argv[3])
 required = {"test (ubuntu-latest)", "dashboard", "postgres-1", "postgres-2"}
 
 
+left = [60]  # requests left this hour, as GitHub last reported it
+
+
 def get(path):
     request = urllib.request.Request(
         api + path, headers={"Accept": "application/vnd.github+json", "User-Agent": "election-ship"}
     )
     with urllib.request.urlopen(request, timeout=30) as response:
+        left[0] = int(response.headers.get("X-RateLimit-Remaining", left[0]))
         return json.load(response)
+
+
+def pause():
+    poll = int(os.environ.get("SHIP_POLL_SECONDS", "15"))
+    return 120 if left[0] < 15 else max(30, poll) if left[0] < 40 else poll
 
 
 try:
     runs = get(f"/commits/{revision}/check-runs?per_page=100")["check_runs"]
 except urllib.error.HTTPError as error:
+    if error.code in (403, 429):
+        sys.exit(print("waiting rate-limited pause=120"))  # the allowance is spent: ease off
     if error.code != 422:
         raise
     sys.exit(print("failed unknown-revision"))  # GitHub has no such commit
@@ -92,14 +105,15 @@ if any(s and s[0] == "completed" and s[1] != "success" for s in states.values())
 elif all(s == ("completed", "success") for s in states.values()):
     print("passed", summary)
 else:
-    # A run that never starts (a GitHub outage left one queued for hours) is not waited out.
+    # A run that never starts (a GitHub outage left one queued for hours) is not waited out;
+    # it is only looked for while no job has appeared at all.
     now = datetime.now(timezone.utc)
-    stuck = [
+    stuck = not latest and [
         r for r in get(f"/actions/runs?head_sha={revision}")["workflow_runs"]
         if r["status"] == "queued"
         and (now - datetime.fromisoformat(r["created_at"].replace("Z", "+00:00"))).total_seconds() > queued
     ]
-    print("stuck" if stuck and not latest else "waiting", summary)
+    print("stuck" if stuck else "waiting", summary, f"pause={pause()}")
 PY
 )"
     case "$verdict" in
@@ -113,7 +127,9 @@ PY
         printf '== CI did not finish within %s seconds %s; not shipping\n' "$ci_seconds" "$(now)"
         exit 1
     fi
-    sleep 120
+    pause=30
+    [[ "$verdict" == *pause=* ]] && pause="${verdict##*pause=}"
+    sleep "$pause"
 done
 
 # stage_release.sh stages the branch's head: it must still be the approved revision.

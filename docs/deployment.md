@@ -25,7 +25,8 @@ deploy status
 
 `scripts/ship_release.sh refs/heads/BRANCH REVISION` does both steps below for one
 approved revision, run detached (its header shows how). It waits for that revision's CI,
-polling GitHub every two minutes, and gives up without changing anything if a job fails,
+polling GitHub every 15 seconds (`SHIP_POLL_SECONDS`; it slows to 30 seconds and then two
+minutes as the hourly allowance of 60 unauthenticated requests runs down), and gives up without changing anything if a job fails,
 CI stays queued for 30 minutes without starting (`SHIP_QUEUED_SECONDS`) or does not finish
 within six hours (`SHIP_CI_SECONDS`), or the branch has moved past the revision. It then
 stages, waits out a running backup and releases. The worker keeps running: release checks
