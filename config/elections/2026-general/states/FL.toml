@@ -1,5 +1,6 @@
 code = "FL"
 methods = ["total_votes"]
+senate_special = true    # its only Senate race is a special election (a seat its Senator left)
 statewide_from_counties = true    # no statewide rows of its own: its totals are the county sums
 
 [races]

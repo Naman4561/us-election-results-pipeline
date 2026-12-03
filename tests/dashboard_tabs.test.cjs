@@ -250,9 +250,13 @@ test("an uncontested seat is counted, drawn and explained", async (t) => {
 // holds one is coloured by it, and every other seat is drawn as holding none.
 test("the national map follows the election chosen", async (t) => {
   const payload = demoPayload();
+  // Florida and Ohio hold special Senate elections already (they are in the Special tab too).
+  const alone = (c) => payload.states[c]?.races?.[c + "-SEN"]?.variant?.only;
+  const standing = Object.keys(payload.national.coverage).filter(alone).length;
   const covered = Object.keys(payload.national.coverage).filter(
     (c) =>
       payload.national.coverage[c].includes(c + "-SEN") &&
+      !alone(c) &&
       payload.states[c]?.races &&
       !Object.values(payload.states[c].races).some((r) => r.ranked_choice),
   );
@@ -296,7 +300,7 @@ test("the national map follows the election chosen", async (t) => {
   ]);
   assert.notEqual(status(code), "not_in_tab");
   assert.equal(status(other), "not_in_tab");
-  assert.equal(count(), "1");
+  assert.equal(count(), String(1 + standing));
   assert(w.location.hash.endsWith("/Special"), w.location.hash);
 
   // Opening the state shows its special race; the state's own tabs agree.
@@ -319,4 +323,67 @@ test("the national map follows the election chosen", async (t) => {
   await settle();
   assert.equal(w.location.hash.includes("Special"), false);
   assert.equal(d.querySelectorAll(".election-tabs").length, 0);
+});
+
+// A special election with no regular race beside it (Florida's and Ohio's Senate seats) keeps its
+// ordinary ID, says what it is in the payload (variant.only), and is only in the Special tab.
+test("a state whose only Senate race is a special election is on the Special tab alone", async (t) => {
+  const payload = demoPayload();
+  // Florida and Ohio are such states already where the demo has their data.
+  const alone = (c) => payload.states[c]?.races?.[c + "-SEN"]?.variant?.only;
+  const standing = Object.keys(payload.national.coverage).filter(alone).length;
+  const covered = Object.keys(payload.national.coverage).filter(
+    (c) =>
+      payload.national.coverage[c].includes(c + "-SEN") &&
+      !alone(c) &&
+      payload.states[c]?.races &&
+      !Object.values(payload.states[c].races).some((r) => r.ranked_choice),
+  );
+  assert(covered.length >= 2, "two demo states with a Senate race");
+  const [code, other] = covered;
+  const senate = code + "-SEN";
+  for (const races of [
+    payload.national.states[code].races,
+    payload.states[code].races,
+  ]) {
+    races[senate].kind = "special";
+    races[senate].variant = { seat: senate, tab: "Special", only: true };
+    races[senate].stats.total_votes.total = 424242;
+  }
+  const { w, d, click, settle } = await loadPage(t, payload);
+  const bar = () =>
+    [...d.querySelectorAll(".election-tabs button")].map((b) => [
+      b.textContent,
+      b.getAttribute("aria-selected"),
+    ]);
+  const status = (id) =>
+    d.querySelector(`path[data-id="${id}"]`).dataset.status;
+  const count = () =>
+    d.querySelector("#result-content .empty").textContent.split(" ")[0];
+
+  // The regular election: the special's state holds none, every other state does.
+  assert.deepEqual(bar(), [
+    ["Regular", "true"],
+    ["Special", "false"],
+  ]);
+  assert.equal(status(code), "not_in_tab");
+  assert.notEqual(status(other), "not_in_tab");
+
+  // The Special tab draws it (and any other special seat) by its race, no regular state.
+  click('.election-tabs [data-tab="Special"]');
+  await settle();
+  assert.deepEqual(bar(), [
+    ["Regular", "false"],
+    ["Special", "true"],
+  ]);
+  assert.notEqual(status(code), "not_in_tab");
+  assert.equal(status(other), "not_in_tab");
+  assert.equal(count(), String(1 + standing));
+  assert(w.location.hash.endsWith("/Special"), w.location.hash);
+
+  // Opening the state shows its race; it is one race, so the seat has no tabs of its own.
+  click(`path[data-id="${code}"]`);
+  await settle();
+  assert(d.querySelector("#result-content").textContent.includes("424,242"));
+  assert.equal(d.querySelectorAll(".variant-tabs button").length, 0);
 });

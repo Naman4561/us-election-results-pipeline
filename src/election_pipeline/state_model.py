@@ -28,6 +28,10 @@ class State:
     house: tuple[int, ...]
     methods: tuple[str, ...]
     senate: bool = True
+    # The state's only Senate race this cycle is a special election (Florida's and Ohio's, for
+    # seats their Senators left): it keeps its ordinary contest ID, XX-SEN, but is labelled
+    # special, marked so in the payload, and shown on the Special tab, not the regular election.
+    senate_special: bool = False
     governor: bool = False
     county_results: bool = True
     source_page: str = ""
@@ -126,6 +130,10 @@ class State:
             refuse("county feed status belongs to the county_files collection backend")
         if self.statewide_from_counties and not self.county_results:
             refuse("statewide totals can only come from county rows where it has county results")
+        if self.senate_special and (
+            not self.senate or any(s.split("-")[0] == "SEN" for s, _, _ in self.specials)
+        ):
+            refuse("a special Senate seat is its only Senate race: it has one, and no SEN-x tab")
 
     @property
     def county_mode(self):
@@ -155,7 +163,15 @@ class State:
     @property
     def races(self):
         return {
-            **({f"{self.code}-SEN": "U.S. Senate"} if self.senate else {}),
+            **(
+                {
+                    f"{self.code}-SEN": "U.S. Senate (special)"
+                    if self.senate_special
+                    else "U.S. Senate"
+                }
+                if self.senate
+                else {}
+            ),
             **({f"{self.code}-GOV": "Governor"} if self.governor else {}),
             **{f"{self.code}-{suffix}": label for suffix, label, _ in self.specials},
             **{
@@ -173,6 +189,12 @@ class State:
             return self.races
         house = {self.code + ("-AL" if n == 0 else f"-{n:02}") for n in self.house}
         return {k: v for k, v in self.races.items() if k not in house}
+
+    @property
+    def special_seats(self):
+        """Races that are a special election with no regular race beside them, which keep an
+        ordinary contest ID: {race ID: its tab}. (A special beside a regular race is a variant.)"""
+        return {f"{self.code}-SEN": "Special"} if self.senate and self.senate_special else {}
 
     @property
     def runoff_dates(self):

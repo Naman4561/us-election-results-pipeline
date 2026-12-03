@@ -154,8 +154,14 @@ function isSeat(code, id) {
 // A tab names an election held beside the regular one: a special election, a runoff.
 // Chosen on the map it shows each seat's race of that kind (view.tab); a seat with none
 // is drawn as not holding one. The regular election is no tab (null).
+// A special election with no regular race beside it (Florida's and Ohio's Senate seats) is
+// the whole seat and only in its own tab (variant.only).
 const tabOf = (code, id) =>
-  id === seatOf(code, id) ? null : variantOf(code, id)?.tab || null;
+  variantOf(code, id)?.only
+    ? variantOf(code, id).tab
+    : id === seatOf(code, id)
+      ? null
+      : variantOf(code, id)?.tab || null;
 function electionTabs() {
   const labels = new Set();
   let base = "Regular";
@@ -171,6 +177,9 @@ function electionTabs() {
 // The race of a seat under the chosen tab: the seat's own with none chosen, null when the
 // seat holds no election of that kind.
 function raceInTab(code, seat) {
+  const own = variantOf(code, seat);
+  // A special-only seat is in its tab alone: the regular election holds none there.
+  if (own?.only) return view.tab === own.tab ? seat : null;
   if (!view.tab) return seat;
   return (
     (data.coverage[code] || []).find(

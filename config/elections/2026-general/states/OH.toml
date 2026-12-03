@@ -1,5 +1,6 @@
 code = "OH"
 methods = ["total_votes"]
+senate_special = true    # its only Senate race is a special election (a seat its Senator left)
 
 [races]
 governor = true

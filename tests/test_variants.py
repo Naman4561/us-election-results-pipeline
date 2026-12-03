@@ -37,6 +37,22 @@ class VariantTests(unittest.TestCase):
         )
         self.assertIn("LA-05-R", louisiana.races)
 
+    def test_a_special_that_is_a_states_only_senate_race_keeps_its_id_and_is_marked(self):
+        for code in ("FL", "OH"):
+            state = STATES[code]
+            self.assertTrue(state.senate_special)
+            self.assertEqual(state.races[f"{code}-SEN"], "U.S. Senate (special)")
+            self.assertEqual(state.special_seats, {f"{code}-SEN": "Special"})
+            # It has no regular race beside it, so it is no variant of a seat.
+            self.assertNotIn(f"{code}-SEN", state.variants)
+        self.assertEqual(STATES["GA"].races["GA-SEN"], "U.S. Senate")
+        self.assertEqual(STATES["GA"].special_seats, {})
+        # A special beside a regular race is a variant, and a state cannot have both ways.
+        with self.assertRaisesRegex(ValueError, "only Senate race"):
+            dataclasses.replace(STATES["FL"], specials=(("SEN-S", "Special", "Special"),))
+        with self.assertRaisesRegex(ValueError, "only Senate race"):
+            dataclasses.replace(STATES["FL"], senate=False)
+
     def test_the_definition_gives_a_race_its_tab_or_defaults_it(self):
         with tempfile.TemporaryDirectory() as directory:
             config = copied_config(directory)
@@ -89,6 +105,19 @@ class VariantPayloadTests(unittest.TestCase):
         self.assertEqual(races["DE-SEN"]["variant"], {"seat": "DE-SEN", "tab": "Regular"})
         self.assertEqual(races["DE-SEN-S"]["variant"], {"seat": "DE-SEN", "tab": "Special"})
         self.assertNotIn("variant", races[next(r for r in races if r not in delaware.variants)])
+
+    def test_a_special_that_is_the_only_senate_race_says_so_in_the_payload(self):
+        florida = STATES["FL"]
+        geography, rows = self.rows(florida, florida.races)
+        races = make_payload(geography, {}, rows, rows, state="FL")["races"]
+        senate = races["FL-SEN"]
+        self.assertEqual(senate["name"], "U.S. Senate (special)")
+        self.assertEqual(senate["kind"], "special")
+        self.assertEqual(senate["variant"], {"seat": "FL-SEN", "tab": "Special", "only": True})
+        # Every other race of the state, and a regular Senate race, says nothing of the kind.
+        for race in (r for r in races if r != "FL-SEN"):
+            self.assertNotIn("kind", races[race])
+            self.assertNotIn("variant", races[race])
 
 
 if __name__ == "__main__":

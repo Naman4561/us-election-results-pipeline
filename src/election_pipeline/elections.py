@@ -42,6 +42,7 @@ DURABLE_KEYS = {"name", "local_unit", "parser_module"}
 # A state file's keys that are fields of State (the rest are races, the source and how it is
 # acquired). Durable fields are not allowed in a definition.
 STATE_KEYS = {
+    "senate_special",
     "county_results",
     "vote_basis",
     "collection_backend",

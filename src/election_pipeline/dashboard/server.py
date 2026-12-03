@@ -269,6 +269,15 @@ def make_payload(
             # A seat held more than once is shown as tabs: this race's seat and its tab.
             seat, tab = adapter.variants[identity]
             races[identity]["variant"] = {"seat": seat, "tab": tab}
+        if identity in adapter.special_seats:
+            # A special election with no regular race beside it: its ID stays ordinary, so the
+            # payload says what it is, and the national panel shows it on that tab.
+            races[identity]["kind"] = "special"
+            races[identity]["variant"] = {
+                "seat": identity,
+                "tab": adapter.special_seats[identity],
+                "only": True,
+            }
         # A publication made before its state's tabulation was imported has no rounds.
         tabulated = [r for r in rcv_rows if r["contest_id"] == identity]
         if tabulated:
