@@ -141,7 +141,9 @@ zero.
   write-in rows is stored as no party; no party is inferred. North Carolina's absentee
   demographics are a separate dataset in their own tables.
 - **Arizona:** the Enhanced Voting export (JSON, about 72 MB with precinct detail) is
-  collected as one file. Every county adds up to the statewide counts; county party labels vary,
+  collected beside the election's status (`election.json`, the service's data endpoint,
+  whose `isOfficialResults` says whether the results are official; the export has no such
+  flag, and a status from another publish is refused). Every county adds up to the statewide counts; county party labels vary,
   so the statewide party is used. Its five vote groups are stored under Arizona's own
   names (`early_ballot`, `early_ars_16_579`, `late_early`, `election_day`,
   `provisional`; migration 028): its "Early Voting" group is its early ballots, most

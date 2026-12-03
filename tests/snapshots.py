@@ -225,11 +225,9 @@ SNAPSHOTS = {
     "ak_2026_general": archived(alaska),
     "al_2026_general": archived(lambda: (F / "alabama/bundle.zip").read_bytes()),
     "ar_2026_general": batch("expansion", "ar"),
-    "az_2026_general": imported(
-        F / "arizona/export_without_precincts.json.gz",
-        "export.json",
-        "2026-11-19T05:00:00+00:00",
-        read=gunzipped,
+    "az_2026_general": gz_members(
+        "arizona",
+        {"results.json": "export_without_precincts.json", "election.json": "election_status.json"},
     ),
     "ca_2026_general": batch("nine_states", "ca"),
     "co_2026_general": batch("nine_states", "co"),

@@ -1941,13 +1941,19 @@
    "url": "https://app.enhancedvoting.com/cdn/results/Arizona/export-110326GeneralElection.json",
    "format": "bundle",
    "expected_members": [
-    "results.json"
+    "results.json",
+    "election.json"
    ],
    "expected_columns": [],
    "dataset": "election_results",
    "min_interval_seconds": 600,
    "allow_missing": false,
-   "files": [],
+   "files": [
+    [
+     "election.json",
+     "https://app.enhancedvoting.com/results/public/api/elections/Arizona/110326GeneralElection/data"
+    ]
+   ],
    "primary_filename": "results.json",
    "supplemental_members": [],
    "collector_overrides": [

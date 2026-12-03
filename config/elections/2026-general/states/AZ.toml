@@ -16,8 +16,13 @@ page = "https://results.arizona.vote/"
 url = "https://app.enhancedvoting.com/cdn/results/Arizona/export-110326GeneralElection.json"
 format = "bundle"
 primary_filename = "results.json"
-expected_members = ["results.json"]
+expected_members = ["results.json", "election.json"]
 min_interval_seconds = 600
+
+# The election's status, from the same service: it says whether the results are official
+# (isOfficialResults), which the export file does not.
+[source.files]
+"election.json" = "https://app.enhancedvoting.com/results/public/api/elections/Arizona/110326GeneralElection/data"
 
 [source.collector_overrides]
 max_download_bytes = 134217728

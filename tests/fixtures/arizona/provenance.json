@@ -5,5 +5,15 @@
  "source": "https://app.enhancedvoting.com/cdn/results/Arizona/export-110326GeneralElection.json",
  "last_modified": "Wed, 18 Nov 2026 15:42:09 GMT",
  "fixture": "the same export with every ballot option's precinctResults removed (not read by the parser), re-serialized",
- "fixture_sha256": "6e0d4a9634bdefc10fe639d8fbe6ab90ca78aef2ee6cfd4f39dcb17b762e97f3"
+ "fixture_sha256": "6e0d4a9634bdefc10fe639d8fbe6ab90ca78aef2ee6cfd4f39dcb17b762e97f3",
+ "election_status": {
+  "file": "election_status.json.gz",
+  "source": "https://app.enhancedvoting.com/results/public/api/elections/Arizona/110326GeneralElection/data",
+  "captured": "2026-12-03 03:30 UTC, plain request",
+  "original_sha256": "382877d84d283e94bca3c96d0f672e7e42833d4b4afdae2d408cbebf4a6888b1",
+  "original_bytes": 822046,
+  "fixture": "written for the tests from that capture, keeping only what the parser reads (jurisdiction id, shortName and mediaExportPath; the election's id, jurisdictionId, isOfficialResults, electionDate, isProduction, asOf, lastUpdated, publishDate and publishVersionId). The capture was the Nov 23 publish (isOfficialResults true, asOf and publishDate 22:14:34 UTC), 20.7 s before its export's createdAt; the fixture moves its dates to the Nov 18 export fixture's (createdAt 15:42:07.717 UTC) and sets the flag false, as that export was not official. The tests edit the flag.",
+  "fixture_sha256": "f6619a7ea3ba0af03d94183d49d2995fc2160215d88f53f61384fec525f9576b",
+  "gzip_sha256": "05c431b4c92a2088c5192c24fc0de706f4ab1a126e9773899cd0098f42fab76c"
+ }
 }

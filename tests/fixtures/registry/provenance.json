@@ -1,8 +1,8 @@
 {
  "file": "registry_2026.json",
- "sha256": "b38a6074b9a30c690cc034045e2390b1013c8792e656be3b0b3bba014fd02f5e",
- "bytes": 112077,
- "made": "written for the tests: every State and Source field of the 2026 general election, the collector's limits and how each source is acquired, dumped by election_pipeline.elections.describe; step 3.6 added the field specials (races held beside the regular ones), [] for every state; step 3.8 added the fields runoffs (Louisiana's two December 12 runoffs, which the dashboard server held) and uncontested (Florida's District 10), [] for every other state; step 4.4 made New Jersey a county bundle (county_files backend, 52 members, county unit status), keeping its id nj_2026_general; step 4.4 did the same for Wisconsin (72 counties, wi_2026_general); step 4.5 did the same for Illinois (108 election authorities, il_2026_general); on 2026-12-03 Arizona's acquisition became http (its Enhanced Voting export answers a plain request), so az_2026_general reads mode http, no final flag, no freshness limit",
+ "sha256": "ca73b8a04ef2d77a465ba57143d1e8d06dff1353aa6cb45dea7e3c68f6529a2b",
+ "bytes": 112238,
+ "made": "written for the tests: every State and Source field of the 2026 general election, the collector's limits and how each source is acquired, dumped by election_pipeline.elections.describe; step 3.6 added the field specials (races held beside the regular ones), [] for every state; step 3.8 added the fields runoffs (Louisiana's two December 12 runoffs, which the dashboard server held) and uncontested (Florida's District 10), [] for every other state; step 4.4 made New Jersey a county bundle (county_files backend, 52 members, county unit status), keeping its id nj_2026_general; step 4.4 did the same for Wisconsin (72 counties, wi_2026_general); step 4.5 did the same for Illinois (108 election authorities, il_2026_general); on 2026-12-03 Arizona's acquisition became http (its Enhanced Voting export answers a plain request), so az_2026_general reads mode http, no final flag, no freshness limit; on 2026-12-03 Arizona's source gained election.json (the data endpoint's election status: isOfficialResults) beside its export, so az_2026_general reads two expected members",
  "from": "states.STATES and config/sources.toml at af2ee88 (before the election definition existed); acquisition from production's catalog on 2026-11-25 (17 manual sources, with their final flags and 21600 s freshness limits)",
  "purpose": "the golden record the definition in config/elections/2026-general must reproduce exactly (tests/test_elections.py)",
  "parse_outputs": {
@@ -15,9 +15,9 @@
  },
  "readings": {
   "file": "readings_2026.json",
-  "sha256": "d6dab6064c634f60b1e0cd6c55e76c0d896c0c4687f463bcf2c97ca0f11d65b2",
+  "sha256": "56a91cf20e704ae12144967de091bcdda2b932dfeb2aa234f5935a4e90f16d61",
   "bytes": 16135,
-  "made": "written for the tests: election_pipeline.parse_report.read of each of the 50 results sources' fixtures (official status, report time with its basis, reconciliations), taken with the code of 7450e0c plus parse_report",
+  "made": "written for the tests: election_pipeline.parse_report.read of each of the 50 results sources' fixtures (official status, report time with its basis, reconciliations), taken with the code of 7450e0c plus parse_report; on 2026-12-03 Arizona's status changed from not_stated to unofficial, as its parser now reads the election status's isOfficialResults (the fixture's is false)",
   "purpose": "pins what each parser reports (tests/test_every_source.py); its basis none, no_zone and version entries are the sources step 3.7's release-order rule must decide about"
  },
  "parse_outputs_fips": {

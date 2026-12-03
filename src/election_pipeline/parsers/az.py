@@ -1,10 +1,12 @@
 """Arizona Secretary of State: the Enhanced Voting results export.
 
 The collector downloads the Secretary of State's results export,
-``export-110326GeneralElection.json`` (from app.enhancedvoting.com), as one file (an
-operator's saved copy of it imports the same way). It holds the election's statewide ``results``
-and, in ``localResults``, the same contests for each of the 15 counties, with precinct
-detail that is not used here.
+``export-110326GeneralElection.json`` (from app.enhancedvoting.com), and, beside it, the
+election's status from the same service (``election.json``, its data endpoint), whose
+``isOfficialResults`` says whether the results are official: the export itself has no such
+flag. The status must come from the export's own publish. The export holds the election's
+statewide ``results`` and, in ``localResults``, the same contests for each of the 15 counties,
+with precinct detail that is not used here.
 
 Each selected contest (Governor, U.S. House 1-9) is checked: every county's candidates
 add up, candidate by candidate, to the statewide counts, and each candidate keeps one ID
@@ -19,14 +21,16 @@ group. Its ``createdAt`` is the report time.
 import re
 import zipfile
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
+from election_pipeline import parse_report
 from election_pipeline.parsers.readers import count, row, unique_json
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
 from election_pipeline.platforms import party_names
 
 ELECTION = ("2026-11-03", "2026 General Election")
+STATUS = "election.json"  # the election's status from the service's data endpoint
 GOVERNOR = "Governor and Lieutenant Governor"
 HOUSE = re.compile(r"U\.S\. Representative in Congress - District No\. (\d)")
 PARTIES = party_names("AZ")
@@ -43,6 +47,33 @@ COUNTIES = (
     "Apache", "Cochise", "Coconino", "Gila", "Graham", "Greenlee", "La Paz", "Maricopa",
     "Mohave", "Navajo", "Pima", "Pinal", "Santa Cruz", "Yavapai", "Yuma",
 )  # fmt: skip
+
+
+def timestamp(text):
+    return datetime.fromisoformat(re.sub(r"(\.\d{6})\d*Z$", r"\1+00:00", text))
+
+
+def official_results(raw, created):
+    """Whether the election's status says the results are official (the export made at ``created``).
+
+    The status comes from the same service as the export and is collected just before it, so it
+    must describe the same publish: the export is made within a minute after the publish, and a
+    pair more than five minutes apart (the state published between the two requests) is refused,
+    to be collected again, rather than describe the wrong results.
+    """
+    document = unique_json(raw)
+    election = document.get("election") if isinstance(document, dict) else None
+    jurisdiction = document.get("jurisdiction") if isinstance(document, dict) else None
+    if not isinstance(election, dict) or not isinstance(jurisdiction, dict):
+        raise ValueError("Arizona election status is unreadable")
+    if jurisdiction.get("shortName") != "Arizona" or election.get("electionDate") != ELECTION[0]:
+        raise ValueError("Arizona election status belongs to another election")
+    if type(election.get("isOfficialResults")) is not bool:
+        raise ValueError("Arizona election status does not say whether results are official")
+    published = timestamp(str(election.get("publishDate")))
+    if published.tzinfo is None or abs(created - published) > timedelta(minutes=5):
+        raise ValueError("Arizona election status and export are from different publishes")
+    return election["isOfficialResults"]
 
 
 def race_name(name):
@@ -126,13 +157,15 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         if info.file_size > settings.max_uncompressed_bytes:
             raise ValueError("Arizona export is too large")
         data = unique_json(archive.read(info))
+        status = archive.read(STATUS)
     if (data.get("electionDate"), data.get("electionName")) != ELECTION:
         raise ValueError("Arizona export belongs to another election")
     if data["results"].get("name") != "Arizona":
         raise ValueError("Arizona export lacks its statewide results")
-    created = datetime.fromisoformat(re.sub(r"(\.\d{6})\d*Z$", r"\1+00:00", data["createdAt"]))
+    created = timestamp(data["createdAt"])
     if created.tzinfo is None or created < datetime(2026, 11, 3, tzinfo=timezone.utc):
         raise ValueError("Arizona export has an unexpected creation time")
+    official = official_results(status, created)
     wanted = state_adapter("AZ").races
     statewide = contests(data["results"]["ballotItems"], wanted, "statewide")
     if set(statewide) != set(wanted):
@@ -170,3 +203,4 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         source_generated_at=created.isoformat(),
         contest_total_reconciliation="passed",
     )
+    stats.update(**parse_report.fields(official))
