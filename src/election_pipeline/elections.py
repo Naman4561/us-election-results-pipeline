@@ -47,6 +47,7 @@ STATE_KEYS = {
     "collection_backend",
     "county_feed_status",
     "county_privacy_masking",
+    "statewide_from_counties",
     "method_note",
     "statewide_only_votes",
     "optional_house",

@@ -11,7 +11,7 @@ import re
 from datetime import datetime
 
 from election_pipeline.htmltree import Tree
-from election_pipeline.parsers.readers import count
+from election_pipeline.parsers.readers import count, integer
 
 POSTBACK = re.compile(r"__doPostBack\('(ctl00\$MainContent\$[A-Za-z0-9_$]+)',''\)")
 
@@ -97,13 +97,11 @@ def name_key(value):
 
 
 def number(value, *, unreported=False):
-    if type(value) is int:
-        return count(value)
-    if isinstance(value, str) and re.fullmatch(r"[0-9]+", value.strip()):
-        return count(int(value.strip()))
-    if unreported and isinstance(value, str) and value.strip() == "*":
-        return None
-    raise ValueError(f"Invalid county workbook count: {value!r}")
+    if isinstance(value, str):
+        if unreported and value.strip() == "*":
+            return None
+        return count(integer(value.strip(), "county workbook count"))
+    return count(value, "county workbook count")
 
 
 def sheet_rows(book, sheet, race_name, *, title, state_line, unreported=False):

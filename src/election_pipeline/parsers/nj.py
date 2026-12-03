@@ -543,7 +543,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
             party = next(p for n, p in races[race].names.values() if n == candidate)
             rows.append(row(race, race, candidate, candidate, party, votes))
         verify_scope("NJ", race, sorted(races[race].ballot), sorted(places[race]))
-    finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
+    finish(rows, source, settings, output, stats, reference=reference)
     stats.update(
         source_generated_at=max(times).isoformat(),
         source_update_text=f"newest county update {max(times).isoformat()}",

@@ -15,6 +15,7 @@ from election_pipeline import county_bundle, elections
 from election_pipeline.county_bundle import stamp
 from election_pipeline.htmltree import Tree
 from election_pipeline.parsers.local import pdf
+from election_pipeline.parsers.readers import formatted_count
 from election_pipeline.parsers.results import finish
 from election_pipeline.platforms import party_names
 from election_pipeline.storage import file_hash
@@ -111,9 +112,7 @@ def local_stamp(value):
 
 
 def integer(value):
-    if not isinstance(value, str) or not re.fullmatch(NUMBER, value):
-        raise ValueError("County vote is not a nonnegative whole number")
-    return int(value.replace(",", ""))
+    return formatted_count(value, "county vote (a nonnegative whole number)")
 
 
 def one(pattern, text, label, optional=False, flags=0):

@@ -1,5 +1,6 @@
 code = "MS"
 methods = ["total_votes"]
+statewide_from_counties = true    # no statewide rows of its own: its totals are the county sums
 collection_backend = "county_files"
 county_feed_status = true
 optional_house = true

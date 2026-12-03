@@ -19,7 +19,7 @@ import io
 import re
 import zipfile
 
-from election_pipeline.parsers.readers import row, text
+from election_pipeline.parsers.readers import plain_count, row, text
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
 from election_pipeline.platforms import party_names
@@ -57,9 +57,7 @@ PARTIES = party_names("HI")
 
 
 def integer(value, label):
-    if not re.fullmatch(r"0|[1-9][0-9]{0,11}", value):
-        raise ValueError(f"Invalid Hawaii {label}: {value!r}")
-    return int(value)
+    return plain_count(value, f"{label} (Hawaii)")
 
 
 def candidate(value, race):

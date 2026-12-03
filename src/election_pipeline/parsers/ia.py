@@ -24,7 +24,7 @@ import zipfile
 
 from election_pipeline import parse_report
 from election_pipeline.parsers import clarity
-from election_pipeline.parsers.readers import row, text
+from election_pipeline.parsers.readers import plain_count, row, text
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
 
@@ -44,9 +44,7 @@ WIDTH = 30
 
 
 def integer(value):
-    if not re.fullmatch(r"0|[1-9][0-9]{0,11}", value):
-        raise ValueError(f"Invalid Iowa count {value!r}")
-    return int(value)
+    return plain_count(value, "count (Iowa)")
 
 
 def columns(line, count):
@@ -168,7 +166,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
                     }
                 )
         verify_scope(source.state, identity, candidates, sorted(seen))
-    finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
+    finish(rows, source, settings, output, stats, reference=reference)
     stats.update(
         source_update_text=updated,
         **parse_report.fields(final),

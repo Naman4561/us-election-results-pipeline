@@ -158,7 +158,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         verify_scope(source.state, race, names, sorted(counties))
     _, update, reporting, _, _ = pages[0]
     generated = datetime.strptime(update, "%m/%d/%Y %I:%M:%S %p").replace(tzinfo=EASTERN)
-    finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
+    finish(rows, source, settings, output, stats, reference=reference)
     stats.update(
         source_update_text=f"Last Update: {update}; counties reporting {reporting}",
         source_generated_at=generated.isoformat(),

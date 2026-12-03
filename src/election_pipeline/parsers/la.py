@@ -210,7 +210,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
                 name, party = names[key]
                 rows.append(row(contest, identity, key, name, party, votes_, county=place))
         verify_scope("LA", contest, list(statewide), places)
-    finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
+    finish(rows, source, settings, output, stats, reference=reference)
     stats.update(
         source_update_text=text(races.get("WriteTime"), "update time"),
         **parse_report.fields(final),

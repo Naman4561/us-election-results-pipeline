@@ -124,7 +124,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         verify_scope(
             "DE", race, [candidates[k][0] for k in candidates if k[0] == race], list(COUNTIES)
         )
-    finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
+    finish(rows, source, settings, output, stats, reference=reference)
     stats.update(
         source_update_text=text(times.pop(), "report time"),
         **parse_report.fields(STATUS[statuses.pop()]),

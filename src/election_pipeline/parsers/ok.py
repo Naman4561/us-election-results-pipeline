@@ -18,7 +18,7 @@ import zipfile
 from datetime import datetime, timezone
 
 from election_pipeline.parsers import certified
-from election_pipeline.parsers.readers import row
+from election_pipeline.parsers.readers import plain_count, row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
 from election_pipeline.platforms import party_names
@@ -64,9 +64,7 @@ def race_name(description):
 
 
 def number(value, label):
-    if not re.fullmatch(r"0|[1-9]\d*", value or ""):
-        raise ValueError(f"Oklahoma results: invalid {label} {value!r}")
-    return int(value)
+    return plain_count(value or "", f"{label} (Oklahoma)")
 
 
 def parse(archive_path, source, settings, output, stats, reference=None):

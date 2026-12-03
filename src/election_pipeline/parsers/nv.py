@@ -64,9 +64,7 @@ def display(label):
 
 
 def votes(value, label):
-    if type(value) is not int:
-        raise ValueError(f"Nevada results: invalid {label} {value!r}")
-    return count(value)
+    return count(value, f"{label} (Nevada)")
 
 
 def parse(archive_path, source, settings, output, stats, reference=None):
@@ -170,7 +168,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
     generated = datetime.fromisoformat(stamp)
     if generated.tzinfo is None or generated < datetime.fromisoformat("2026-11-03T00:00:00+00:00"):
         raise ValueError("Nevada manifest has an unexpected generation time")
-    finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
+    finish(rows, source, settings, output, stats, reference=reference)
     stats.update(
         source_update_text=f"release {manifest['sequence']}, {manifest['generatedAtUtc']}",
         source_generated_at=generated.isoformat(),

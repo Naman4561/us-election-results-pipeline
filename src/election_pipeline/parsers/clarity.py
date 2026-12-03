@@ -15,7 +15,7 @@ import zipfile
 from datetime import datetime, timedelta, timezone
 
 from election_pipeline import parse_report
-from election_pipeline.parsers.readers import count, row, text, unique_json, xml
+from election_pipeline.parsers.readers import count, plain_count, row, text, unique_json, xml
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
 
@@ -153,9 +153,7 @@ def detail_member(raw, settings, suffix):
 
 
 def number(value, label, state):
-    if not isinstance(value, str) or not re.fullmatch(r"0|[1-9][0-9]{0,11}", value):
-        raise ValueError(f"Invalid {state} {label}")
-    return int(value)
+    return plain_count(value, f"{label} ({state})")
 
 
 def choice_key(value, state):
@@ -268,7 +266,7 @@ def parse_detail_xml(archive_path, source, settings, output, stats, reference):
             if seen != set(precincts):
                 raise ValueError(f"{identity}: candidate lacks a participating county")
         verify_scope(code, identity, candidates, sorted(precincts))
-    finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
+    finish(rows, source, settings, output, stats, reference=reference)
     stats.update(
         source_update_text=updated,
         source_timestamp=text(root.findtext("Timestamp"), "timestamp"),

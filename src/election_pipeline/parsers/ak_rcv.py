@@ -16,6 +16,7 @@ the elected candidate holds a majority of the continuing ballots in the last rou
 import re
 
 from election_pipeline.parsers.local import pdf
+from election_pipeline.parsers.readers import formatted_count
 
 MAX_PAGES = 20
 PREAMBLE = ("RCV Detailed Report", "State of Alaska", "November 03, 2026", "General Election")
@@ -36,9 +37,7 @@ TRANSFERRED = re.compile(r"([\d,]+) ballots have been transferred in the followi
 
 def count(text):
     # Votes print thousands separators; transferred ballot counts do not.
-    if not re.fullmatch(r"\d+|\d{1,3}(?:,\d{3})+", text):
-        raise ValueError(f"Alaska RCV report count is not a number: {text!r}")
-    return int(text.replace(",", ""))
+    return formatted_count(text, "Alaska RCV report count")
 
 
 def lines_of(raw, settings):

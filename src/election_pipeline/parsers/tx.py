@@ -8,6 +8,7 @@ from datetime import datetime
 from urllib.parse import urlsplit
 
 from election_pipeline import parse_report
+from election_pipeline.parsers.readers import count as whole
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_rows
 
@@ -52,9 +53,7 @@ def official_canvass(envelope):
 
 
 def count(value, label):
-    if type(value) is not int or not 0 <= value <= 9223372036854775807:
-        raise ValueError(f"Invalid Texas {label}: expected a nonnegative integer")
-    return value
+    return whole(value, f"{label} (Texas)")
 
 
 def contest_id(name):

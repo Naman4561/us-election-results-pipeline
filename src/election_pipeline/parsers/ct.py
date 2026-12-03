@@ -17,7 +17,7 @@ import re
 import zipfile
 
 from election_pipeline import parse_report
-from election_pipeline.parsers.readers import count, row, unique_json
+from election_pipeline.parsers.readers import formatted_count, row, unique_json
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
 from election_pipeline.platforms import party_names
@@ -41,10 +41,7 @@ def town_status(value):
 
 
 def votes(value, label):
-    text = str(value).replace(",", "")
-    if not re.fullmatch(r"0|[1-9][0-9]*", text):
-        raise ValueError(f"Connecticut results: invalid {label} {value!r}")
-    return count(int(text))
+    return formatted_count(str(value), f"{label} (Connecticut)")
 
 
 def lines(entries, label):
@@ -167,7 +164,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
             key = name if party else WRITE_IN[0]
             rows.append(row(race, office, key, name, party, value, reporting=done, total=total))
         verify_scope("CT", race, sorted({n for n, p in names.values() if p}), places)
-    finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
+    finish(rows, source, settings, output, stats, reference=reference)
     stats.update(
         source_update_text=f"version {number}",
         **parse_report.fields(official == {True}),

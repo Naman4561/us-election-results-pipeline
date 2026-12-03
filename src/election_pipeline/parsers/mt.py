@@ -127,7 +127,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         verify_scope(
             source.state, race, [name for name, _ in listed], [spelled[c] for c in counties]
         )
-    finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
+    finish(rows, source, settings, output, stats, reference=reference)
     stats.update(
         source_update_text=updated,
         **parse_report.fields(official.pop()),

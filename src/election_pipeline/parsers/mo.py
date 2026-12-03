@@ -17,7 +17,7 @@ from datetime import datetime, timedelta, timezone
 
 from election_pipeline import parse_report
 from election_pipeline.parsers.local import pdf
-from election_pipeline.parsers.readers import row
+from election_pipeline.parsers.readers import grouped_count, row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
 from election_pipeline.platforms import party_names
@@ -37,9 +37,7 @@ WRITE_IN = ("write-in", "Write-in")
 
 
 def number(value):
-    if not re.fullmatch(r"\d{1,3}(?:,\d{3})*", value):
-        raise ValueError(f"Missouri results: invalid count {value!r}")
-    return int(value.replace(",", ""))
+    return grouped_count(value, "count (Missouri)")
 
 
 def page_text(raw, settings):

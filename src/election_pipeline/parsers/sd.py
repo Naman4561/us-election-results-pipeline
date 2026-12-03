@@ -118,7 +118,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
             for name, count in votes.items():
                 identity, party, _ = candidates[name]
                 output_rows.append(row(race, race_id, identity, name, party, count, county=county))
-    finish(output_rows, source, settings, output, stats, reference=reference, reconcile=True)
+    finish(output_rows, source, settings, output, stats, reference=reference)
     stats.update(
         source_update_text=updated,
         **parse_report.fields(official),

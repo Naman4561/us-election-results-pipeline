@@ -55,11 +55,7 @@ MAX_BYTES = 5_000_000
 
 
 def number(value, label):
-    if value in (None, ""):
-        return 0
-    if type(value) is not int:
-        raise ValueError(f"Maine results: invalid {label} {value!r}")
-    return count(value)
+    return 0 if value in (None, "") else count(value, f"{label} (Maine)")
 
 
 def candidate(cell, party, race):

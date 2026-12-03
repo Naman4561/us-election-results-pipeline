@@ -126,7 +126,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         verify_scope("VT", race, [k for k in statewide if k != WRITE_IN[0]], sorted(towns))
     if {race for race in OFFICES.values()} != set(wanted):
         raise ValueError("Vermont results lack a selected contest")
-    finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
+    finish(rows, source, settings, output, stats, reference=reference)
     stats.update(
         **parse_report.fields(official),
         contest_total_reconciliation="passed",

@@ -83,13 +83,16 @@ def write_groups(path, groups, dimensions, measures):
 
 
 def finish(
-    rows, source, settings, output, stats, *, reference=None, reconcile=False, units=(), races=None
+    rows, source, settings, output, stats, *, reference=None, reconcile=None, units=(), races=None
 ):
     """Check rows against the state's races and methods; write the shared outputs.
 
     ``reconcile``: the source publishes statewide and county rows that must agree exactly.
     Without it, published statewide rows are authoritative (county detail may be partial
     or privacy-masked), and a contest without statewide rows is summed from its counties.
+    Left out, the state's definition decides (``State.reconciles_counties``, the same policy
+    dbt reconciles by); a parser passes it only where its data decides, such as a report that
+    may hide a county.
     ``races``: the release's races, where the state accepts more than one set (see
     ``State.accepts``); by default every race of the state.
     """
@@ -97,6 +100,8 @@ def finish(
     from election_pipeline.states import state_adapter
 
     adapter = state_adapter(source.state)
+    if reconcile is None:
+        reconcile = adapter.reconciles_counties
     methods = adapter.methods[1:]
     wanted = adapter.races if races is None else races
     if not adapter.accepts(wanted):

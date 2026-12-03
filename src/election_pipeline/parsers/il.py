@@ -864,7 +864,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
             rows.append(row(race, race, candidate, candidate, races[race].party[candidate], votes))
         verify_scope("IL", race, sorted(races[race].ballot), sorted(places[race]), collected=True)
     finish(
-        rows, source, settings, output, stats, reference=reference, reconcile=True,
+        rows, source, settings, output, stats, reference=reference,
         races=sorted(statewide),
     )  # fmt: skip
     canvassed = sum(kinds[a] == "canvassed" for a in results)

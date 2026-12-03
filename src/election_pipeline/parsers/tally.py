@@ -160,7 +160,7 @@ def parse_site(archive_path, source, settings, output, stats, reference=None):
                 name, code = labels[choice_id]
                 rows.append(row(race, identity, choice_id, name, code, votes, county=county))
         verify_scope(site.state, race, list(statewide), places)
-    finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
+    finish(rows, source, settings, output, stats, reference=reference)
     stats.update(
         source_version=published,
         source_update_text=text(info.get("lastUpdated"), "update time"),

@@ -148,7 +148,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         if not counties or (race in {"KS-SEN", "KS-GOV"} and len(counties) != 105):
             raise ValueError("Kansas map must identify all 105 counties, including unreported ones")
         verify_scope("KS", race, list(official), counties)
-    finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
+    finish(rows, source, settings, output, stats, reference=reference)
     stats.update(
         source_update_text=timestamps[0].text,
         source_generated_at=updated.replace(tzinfo=CENTRAL).isoformat(),

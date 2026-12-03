@@ -76,6 +76,47 @@ class DefinitionTests(unittest.TestCase):
                 Acquisition(**options)
 
 
+class CountyReconciliationTests(unittest.TestCase):
+    """The definition is the one policy for whether county rows must add up to statewide ones."""
+
+    def test_a_state_reconciles_where_dbt_does_and_it_prints_statewide_rows(self):
+        from dataclasses import replace
+
+        no_statewide_rows = {"FL", "MI", "MS", "NC", "OK", "PA"}
+        self.assertEqual(
+            {c for c, s in STATES.items() if s.statewide_from_counties}, no_statewide_rows
+        )
+        for code, state in STATES.items():
+            with self.subTest(code):
+                self.assertEqual(
+                    state.reconciles_counties,
+                    state.county_mode == "exact" and code not in no_statewide_rows,
+                )
+        # Masked states (Alaska, Maine, New Mexico) and ones with no county results never do.
+        for code in ("AK", "ME", "NM", "CA", "TX"):
+            self.assertFalse(STATES[code].reconciles_counties, code)
+        self.assertTrue(STATES["CT"].reconciles_counties)
+        # Totals cannot be county sums where there are no county results.
+        with self.assertRaisesRegex(ValueError, "county results"):
+            replace(STATES["FL"], county_results=False)
+
+    def test_finish_takes_the_definitions_policy_unless_a_parser_gives_its_own(self):
+        import inspect
+
+        from election_pipeline.parsers import results
+
+        self.assertIsNone(inspect.signature(results.finish).parameters["reconcile"].default)
+        # Only a parser whose data decides passes its own: a report that may hide a county, a
+        # file that may carry no counties, a site that may not keep them, a recap with both rows.
+        parsers = ROOT / "src/election_pipeline/parsers"
+        passing = {
+            p.name for p in parsers.glob("*.py") if "reconcile=" in p.read_text(encoding="utf-8")
+        }
+        self.assertEqual(
+            passing, {"certified.py", "enhanced_voting.py", "ms.py", "nm.py", "results.py"}
+        )
+
+
 class FingerprintTests(unittest.TestCase):
     def test_a_states_fingerprint_follows_its_file_and_its_durable_facts_alone(self):
         with tempfile.TemporaryDirectory() as directory:

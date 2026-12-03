@@ -197,7 +197,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
             rows.append({**row(race, race, identity, name, party, votes), **split})
         names = [name for identity, (name, *_) in found.items() if identity != WRITE_IN[0]]
         verify_scope("AZ", race, names, places[race])
-    finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
+    finish(rows, source, settings, output, stats, reference=reference)
     stats.update(
         source_update_text=data["createdAt"],
         source_generated_at=created.isoformat(),

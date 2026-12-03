@@ -151,7 +151,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
             for place, values in places.items():
                 rows.append(row(race, race, name, name, party, values[index], county=place))
         verify_scope("MD", race, [n for n, _ in names], sorted(places))
-    finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
+    finish(rows, source, settings, output, stats, reference=reference)
     # Each page is checked on its own; a collection that straddles a refresh keeps each
     # contest as of its own page, and records every contest's time.
     stats.update(

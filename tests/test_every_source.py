@@ -270,11 +270,17 @@ class EverySourceTests(unittest.TestCase):
                     dataclasses.asdict(parse_report.read(report)), GOLDEN_READINGS[source_id]
                 )
                 # One setting, two checks: dbt's mode (from the registry) and the parser's
-                # outcome must agree. Where a state's statewide totals are the sum of its
-                # counties (six exact states), the parser has nothing to compare and says so.
+                # outcome must agree. Where the definition says a state's statewide totals are
+                # the sum of its counties, the parser has nothing to compare and says so; every
+                # other exact state must have compared them (R-020).
                 self.assertIn(
                     (adapter.county_mode, report["county_reconciliation"]), CONSISTENT_MODES
                 )
+                if adapter.county_mode == "exact":
+                    self.assertEqual(
+                        report["county_reconciliation"],
+                        "not_available" if adapter.statewide_from_counties else "passed",
+                    )
                 # Every report states its source's official status; none is left to a default
                 # that reads as "not official".
                 self.assertIn(report["official_status"], parse_report.OFFICIAL_STATUSES)

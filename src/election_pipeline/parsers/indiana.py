@@ -146,7 +146,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         verify_scope("IN", contest, list(identities), counties)
     if seen != set(wanted):
         raise ValueError("Indiana results lack a district's counties")
-    finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
+    finish(rows, source, settings, output, stats, reference=reference)
     stats.update(
         source_update_text=updated,
         **parse_report.fields(certified),

@@ -179,7 +179,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
                     )
                 )
         verify_scope(source.state, race, list(candidates), places)
-    finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
+    finish(rows, source, settings, output, stats, reference=reference)
     stats.update(
         source_update_text=updated,
         **parse_report.fields(final),

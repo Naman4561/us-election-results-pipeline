@@ -42,7 +42,7 @@ def records(handle, required, delimiter, limit):
 
 
 def integer(value, label):
-    if not re.fullmatch(r"[0-9]+", value):
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9]+", value):
         raise ValueError(f"{label}: expected a nonnegative integer, got {value!r}")
 
     return int(value)
@@ -54,10 +54,28 @@ def text(value, label="text"):
     return " ".join(value.split())
 
 
-def count(value):
+def count(value, label=None):
+    """A vote count a source gives as a JSON number; ``label`` names what it is in the error."""
     if type(value) is not int or not 0 <= value <= 9223372036854775807:
+        if label:
+            raise ValueError(f"Invalid {label}: expected a nonnegative integer, got {value!r}")
         raise ValueError("Expected a nonnegative bigint vote count")
     return value
+
+
+def plain_count(value, label=None):
+    """A count a source prints as plain digits: no comma, no leading zero."""
+    if not isinstance(value, str) or not re.fullmatch(r"0|[1-9][0-9]*", value):
+        raise ValueError(f"Invalid {label or 'vote count'}: {value!r}")
+    return count(int(value))
+
+
+def grouped_count(value, label=None):
+    """A count a report always prints in comma groups (``1,234``, and plain below a thousand),
+    so ``1234`` and ``1,23`` are both refused."""
+    if not isinstance(value, str) or not re.fullmatch(r"0|[1-9][0-9]{0,2}(?:,[0-9]{3})*", value):
+        raise ValueError(f"Invalid {label or 'vote count'}: {value!r}")
+    return count(int(value.replace(",", "")))
 
 
 def formatted_count(value, label=None):

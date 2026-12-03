@@ -128,7 +128,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         verify_scope(
             "OH", race, [s.get("ObjectId") for s in contest.findall("BallotSelection")], coverage
         )
-    finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
+    finish(rows, source, settings, output, stats, reference=reference)
     stats.update(
         source_update_text=text(root.get("GeneratedDate")),
         source_status=text(root.get("Status")),

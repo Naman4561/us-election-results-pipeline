@@ -5,11 +5,11 @@ import zipfile
 from datetime import date
 from xml.etree import ElementTree as ET
 
+from election_pipeline.parsers.readers import integer as digits
+
 
 def integer(value):
-    if not isinstance(value, str) or not re.fullmatch(r"[0-9]+", value):
-        raise ValueError("Kentucky count or identifier is not a nonnegative integer")
-    return int(value)
+    return digits(value, "Kentucky count or identifier")
 
 
 def xml_root(archive, name):
@@ -184,6 +184,4 @@ def parse(archive_path, source, settings, output, stats, reference=None):
             raise ValueError("Candidate rows lack reporting-unit metadata")
     # Kentucky is published by total only: its saved results pages have no Election Day
     # split, so the feed's split (Election Day, absentee combined) is checked, not kept.
-    finish(
-        rows, source, settings, output, stats, reference=reference, reconcile=True, units=reporting
-    )
+    finish(rows, source, settings, output, stats, reference=reference, units=reporting)

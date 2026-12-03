@@ -19,7 +19,7 @@ import re
 import zipfile
 
 from election_pipeline import parse_report
-from election_pipeline.parsers.readers import row
+from election_pipeline.parsers.readers import plain_count, row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
 from election_pipeline.platforms import party_names
@@ -62,9 +62,7 @@ NAMES = {re.sub(r"[^A-Z]", "", name.upper()): name for name in COUNTIES}
 
 
 def number(value, label):
-    if not re.fullmatch(r"0|[1-9]\d*", value or ""):
-        raise ValueError(f"Michigan results: invalid {label} {value!r}")
-    return int(value)
+    return plain_count(value or "", f"{label} (Michigan)")
 
 
 def race_name(values):

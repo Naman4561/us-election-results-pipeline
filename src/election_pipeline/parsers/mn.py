@@ -150,7 +150,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         if denominators != dict(sums):
             raise ValueError("Minnesota candidates do not sum to official office totals")
     verify_rows("MN", rows)
-    finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
+    finish(rows, source, settings, output, stats, reference=reference)
 
 
 def governor(archive, counties, limit):

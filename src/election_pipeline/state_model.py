@@ -37,6 +37,10 @@ class State:
     # The state hides small county counts for voter privacy (printed as "*"). Its county
     # rows may then add up to less than an official total, never more.
     county_privacy_masking: bool = False
+    # The state prints no statewide rows of its own: its statewide totals are the sum of its
+    # county rows, so there is nothing for them to disagree with (Florida, Michigan, Mississippi's
+    # county reports, North Carolina, Oklahoma, Pennsylvania).
+    statewide_from_counties: bool = False
     # Parser module under election_pipeline.parsers; defaults to the slug. Oregon's
     # slug "or" is a Python keyword, so its parser module has a different name.
     parser_module: str = ""
@@ -120,6 +124,8 @@ class State:
             refuse("it has no House races to be optional or collected")
         if self.county_feed_status and self.collection_backend != "county_files":
             refuse("county feed status belongs to the county_files collection backend")
+        if self.statewide_from_counties and not self.county_results:
+            refuse("statewide totals can only come from county rows where it has county results")
 
     @property
     def county_mode(self):
@@ -132,6 +138,14 @@ class State:
         if self.county_privacy_masking or self.statewide_only_votes:
             return "masked"
         return "exact"
+
+    @property
+    def reconciles_counties(self):
+        """Whether ``finish`` must find the source's county rows adding up exactly to the
+        statewide rows it prints: where dbt reconciles exactly (``county_mode``) and the state
+        prints statewide rows at all. One policy for the parser and for dbt (R-020); a parser
+        whose data decides it, such as one that may hide a county, passes its own."""
+        return self.county_mode == "exact" and not self.statewide_from_counties
 
     @property
     def slug(self):

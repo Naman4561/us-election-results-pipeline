@@ -137,7 +137,7 @@ def parse_clarity(archive_path, source, settings, output, stats, reference):
                     )
                 )
         verify_scope(code, race, labels, set(precincts))
-    finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
+    finish(rows, source, settings, output, stats, reference=reference)
     stats.update(
         source_update_text=updated,
         source_timestamp=text(root.findtext("Timestamp"), "timestamp"),
@@ -238,7 +238,7 @@ def parse_workbook(archive_path, source, settings, output, stats, reference):
             )
     finally:
         book.close()
-    finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
+    finish(rows, source, settings, output, stats, reference=reference)
     stats.update(
         source_report_url=report_url,
         contest_total_reconciliation="passed",

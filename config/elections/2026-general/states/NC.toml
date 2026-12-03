@@ -1,5 +1,6 @@
 code = "NC"
 methods = ["total_votes", "election_day", "early_voting", "absentee_by_mail", "provisional"]
+statewide_from_counties = true    # no statewide rows of its own: its totals are the county sums
 
 [races]
 house = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]

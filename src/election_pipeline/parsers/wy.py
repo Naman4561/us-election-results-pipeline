@@ -125,7 +125,7 @@ def parse_results(archive_path, name, source, settings, output, stats, reference
                     row(race, race, identity, choice, party, votes(places[place], column), place)
                 )
         verify_scope("WY", race, [c[1] for c in choices if c[1] != WRITE_IN[0]], list(COUNTIES))
-    finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
+    finish(rows, source, settings, output, stats, reference=reference)
     stats.update(
         certified_format="wy_results_workbook",
         contest_total_reconciliation="passed",

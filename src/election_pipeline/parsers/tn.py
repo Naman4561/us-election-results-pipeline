@@ -15,7 +15,7 @@ import re
 import zipfile
 
 from election_pipeline.parsers.local import pdf
-from election_pipeline.parsers.readers import row
+from election_pipeline.parsers.readers import grouped_count, row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
 from election_pipeline.platforms import party_names
@@ -30,9 +30,7 @@ PARTIES = party_names("TN")
 
 
 def number(value):
-    if not re.fullmatch(r"\d{1,3}(?:,\d{3})*", value):
-        raise ValueError(f"Tennessee results: invalid count {value!r}")
-    return int(value.replace(",", ""))
+    return grouped_count(value, "count (Tennessee)")
 
 
 def lines_of(raw, settings):

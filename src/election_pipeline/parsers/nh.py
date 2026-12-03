@@ -21,7 +21,7 @@ import re
 import zipfile
 
 from election_pipeline import elections
-from election_pipeline.parsers.readers import count, row
+from election_pipeline.parsers.readers import plain_count, row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
 from election_pipeline.parsers.workbook import Workbook
@@ -55,10 +55,7 @@ def towns():
 
 
 def number(value, label):
-    text = "0" if value in (None, "") else str(value)
-    if not re.fullmatch(r"0|[1-9][0-9]*", text):
-        raise ValueError(f"New Hampshire results: invalid {label} {value!r}")
-    return count(int(text))
+    return plain_count("0" if value in (None, "") else str(value), f"{label} (New Hampshire)")
 
 
 def heading(cell, race):
@@ -154,5 +151,5 @@ def parse(archive_path, source, settings, output, stats, reference=None):
                 rows.append(row(race, race, key, name, party, votes[i], county))
         names = [name for _, (name, party) in listed if party]
         verify_scope("NH", race, names, sorted(counties))
-    finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
+    finish(rows, source, settings, output, stats, reference=reference)
     stats.update(contest_total_reconciliation="passed")

@@ -15,7 +15,7 @@ import zipfile
 
 from election_pipeline import parse_report
 from election_pipeline.parsers.enr_platform import page_text
-from election_pipeline.parsers.readers import count, row
+from election_pipeline.parsers.readers import formatted_count, row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
 from election_pipeline.parsers.workbook import Workbook
@@ -37,10 +37,7 @@ MAX_ROWS = 20_000
 
 
 def number(value, label):
-    text = str(value).replace(",", "")
-    if not re.fullmatch(r"0|[1-9][0-9]*", text):
-        raise ValueError(f"Alabama results: invalid {label} {value!r}")
-    return count(int(text))
+    return formatted_count(str(value), f"{label} (Alabama)")
 
 
 def statewide(body, title):
@@ -163,7 +160,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
             [n for (c, k), (n, p) in candidates.items() if c == race and k != WRITE_IN[0]],
             sorted(places),
         )
-    finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
+    finish(rows, source, settings, output, stats, reference=reference)
     stats.update(
         source_update_text=updated[0] + " CT",
         **parse_report.fields(False),

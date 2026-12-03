@@ -18,7 +18,7 @@ import io
 import re
 import zipfile
 
-from election_pipeline.parsers.readers import row
+from election_pipeline.parsers.readers import grouped_count, row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
 from election_pipeline.platforms import party_names
@@ -58,9 +58,7 @@ del NAMES["MCKEAN"]
 
 
 def number(value, label):
-    if not re.fullmatch(r"0|[1-9]\d{0,2}(?:,\d{3})*", value or ""):
-        raise ValueError(f"Pennsylvania results: invalid {label} {value!r}")
-    return int(value.replace(",", ""))
+    return grouped_count(value or "", f"{label} (Pennsylvania)")
 
 
 def race_name(values):

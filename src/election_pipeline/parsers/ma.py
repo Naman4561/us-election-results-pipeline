@@ -110,5 +110,5 @@ def parse(archive_path, source, settings, output, stats, reference=None):
                         result_row(race, member, key, name, party, values[index], county=place)
                     )
             verify_scope("MA", race, [name for name, _ in candidates], sorted(towns))
-    finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
+    finish(rows, source, settings, output, stats, reference=reference)
     stats.update(contest_total_reconciliation="passed")

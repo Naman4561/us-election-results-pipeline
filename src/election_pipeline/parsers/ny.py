@@ -26,7 +26,7 @@ import zipfile
 from datetime import datetime, timedelta, timezone
 
 from election_pipeline.parsers.local import pdf
-from election_pipeline.parsers.readers import row
+from election_pipeline.parsers.readers import grouped_count, row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
 from election_pipeline.platforms import party_names
@@ -52,9 +52,7 @@ WRITE_IN = ("write-in", "Write-in")
 
 
 def number(value):
-    if not re.fullmatch(COUNT, value):
-        raise ValueError(f"New York results: invalid count {value!r}")
-    return int(value.replace(",", ""))
+    return grouped_count(value, "count (New York)")
 
 
 def race_name(contest):
@@ -237,7 +235,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         rows.append(row(race, race, WRITE_IN[0], WRITE_IN[1], "", write_ins))
         places = sorted(county for r, county in counties if r == race)
         verify_scope("NY", race, [name for name, _, _ in found], places)
-    finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
+    finish(rows, source, settings, output, stats, reference=reference)
     stats.update(
         source_update_text=" ".join(updated.groups()),
         source_generated_at=generated.isoformat(),
