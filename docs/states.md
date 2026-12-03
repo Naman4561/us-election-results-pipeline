@@ -244,9 +244,15 @@ zero.
   military and overseas (UOCAVA) row to the sheet's total; those totals are formulas
   read from their stored values, so this checks the file is unedited. UOCAVA ballots are
   in no county, so they count statewide only (`statewide_only_votes`). The House counts
-  are the ballots as marked; the ranked-choice summary must name the same ballots and a
-  winner with a first-round majority (District 2, Nov 3, 2026), and is not stored. No
-  report time is printed: it is declared at import.
+  are the first-choice ballots as marked. District 2's ranked-choice summary must name the
+  same ballots and candidates, and its rounds are published (`serving.rcv_rounds`, as
+  Alaska's are, statewide only): each round's candidates and inactive ballots add up to
+  the ballots, the next round is the last plus the eliminated candidate's transfers, and
+  the last elects the winner with a majority of its continuing ballots (Nov 3, 2026:
+  LePage had 50.63% in round 1; RCTab then eliminated the write-in line and the last round
+  gave him 170,890 to Dunlap's 165,432). Overvotes are overvotes, every other inactive
+  ballot is exhausted, and the ballots with no ranking are blanks. The dashboard's round
+  tabs show them, final round first. No report time is printed: it is declared at import.
 - **New Hampshire:** the results site refuses automated clients (Akamai). The operator
   downloads its Senate and Governor county summaries and its two congressional district
   sheets (by town and city ward) and imports them, unchanged, as one zip. Each sheet's

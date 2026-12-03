@@ -19,7 +19,9 @@ total row (labelled "Total", "Totals" or "TOTALS"); a place without a county cod
 (the Senate sheet's Woodstock/Milton Twp) may only sit among them. Counties come from their total
 rows; military and overseas (UOCAVA) ballots are reported in no county, so they count
 statewide only. The House counts are the ballots as marked: District 2's ranked-choice
-summary must name the same ballot total and the leader's majority, and is not stored.
+summary must name the same ballot total, and its rounds are published (``rcv_rounds.csv``,
+statewide only, as the Secretary of State reports them) after they are checked against each
+other and against the spreadsheet's candidates.
 The spreadsheets print no report time: the operator declares it at import.
 """
 
@@ -41,6 +43,35 @@ MEMBERS = {
     "Rep to Congress District 2.xlsx": ("ME-02", "Final", "Total"),
 }
 RCV_SUMMARY = "Nov26 CG2 RCV Summary Report 20261112_0.csv"
+# The race decided by ranked-choice tabulation; its rounds are loaded into landing.rcv_rounds.
+RCV = {"ME-02": RCV_SUMMARY}
+RCV_FIELDS = (
+    "source_line",
+    "election_date",
+    "state",
+    "county",
+    "contest_id",
+    "round",
+    "kind",
+    "choice",
+    "votes",
+    "outcome",
+)
+AUXILIARY = {
+    "rcv_rounds.csv": (
+        ("landing", "rcv_rounds"),
+        {"source_line": "int", "round": "int", "votes": "int", "outcome": "optional"},
+        "rcv_round_rows",
+    )
+}
+# RCTab's inactive ballots, as the published kinds: overvotes, and every ballot that ran out of
+# rankings (skipped, exhausted or repeated) as exhausted; the ballots with no ranking are blanks.
+INACTIVE = {
+    "Inactive Ballots by Overvotes": "overvotes",
+    "Inactive Ballots by Skipped Rankings": "exhausted",
+    "Inactive Ballots by Exhausted Choices": "exhausted",
+    "Inactive Ballots by Repeated Rankings": "exhausted",
+}
 # The import zip's layout, for scripts/pack_import.py (election_pipeline.packing).
 PACK = {"members": (*MEMBERS, RCV_SUMMARY)}
 COUNTIES = {
@@ -131,27 +162,174 @@ def sheet(book, race, name, total_label):
     return columns, counties, uocava, total, uncoded
 
 
-def ranked_choice(raw, ballots):
-    """Check RCTab's District 2 summary against the spreadsheet: the same ballots, and a
-    first-round leader with a majority of the active ballots (no later round decided it)."""
+def result_name(label):
+    """The name the spreadsheets give a candidate, for RCTab's "Last, First" label."""
+    if label == WRITE_IN[1]:
+        return label
+    match = re.fullmatch(r"([^,]+), ([^,]+)", " ".join(label.split()))
+    if not match:
+        raise ValueError(f"Maine ranked-choice summary: unexpected candidate {label!r}")
+    return f"{match[2]} {match[1]}"
+
+
+def ranked_choice(raw, ballots, names):
+    """RCTab's District 2 summary, checked against the spreadsheet (its ballots and its
+    candidates) and round by round: every round's candidates and inactive ballots add up to
+    the ballots; the next round is the last plus its transfers; the candidate eliminated has
+    the fewest votes and gives every ballot away; the last round elects a majority winner.
+    Returns {"rounds": [{"votes", "kinds", "gone"}], "elected", "ballots"}."""
     lines = list(csv.reader(io.StringIO(raw.decode("utf-8-sig"))))
     fields = {line[0]: line[1] for line in lines if len(line) > 1 and line[0]}
     if fields.get("Contest") != "Rep. to Congress" or fields.get("Jurisdiction") != "District 2":
         raise ValueError("Maine ranked-choice summary belongs to another contest")
+    if (
+        fields.get("Type of Election") != "Single-Winner"
+        or fields.get("Number to be Elected") != "1"
+    ):
+        raise ValueError("Maine ranked-choice summary is not a single-winner contest")
     if fields.get("Date") != "11/3/2026" or int(fields["Total Number of Ballots"]) != ballots:
         raise ValueError("Maine ranked-choice summary does not match District 2's ballots")
+    undervotes = int(fields["Number of Undervotes (No Rankings)"])
     start = next(i for i, line in enumerate(lines) if line and line[0] == "Rounds")
-    first = {}
+    header = lines[start]
+    total = (len(header) - 1) // 3
+    if total < 1 or len(header) != 1 + 3 * total:
+        raise ValueError("Maine ranked-choice summary rounds are not in the expected layout")
+    if any(header[1 + 3 * r] != f"Round {r + 1} Votes" for r in range(total)):
+        raise ValueError("Maine ranked-choice summary rounds are not numbered in order")
+
+    def cell(line, r, offset=0):
+        index = 1 + 3 * r + offset
+        return line[index].strip() if len(line) > index else ""
+
+    def whole(line, r, offset=0):
+        value = cell(line, r, offset)
+        if not re.fullmatch(r"-?\d+", value):
+            raise ValueError("Maine ranked-choice summary count is not a whole number")
+        return int(value)
+
+    eliminated, elected, candidates, body = {}, [], {}, {}
+    state = "head"
     for line in lines[start + 1 :]:
-        if line and line[0] == "Active Ballots":
-            active = int(line[1])
-            break
-        if line and line[0] not in ("Eliminated", "Elected") and line[1].isdecimal():
-            first[line[0]] = int(line[1])
-    leader = max(first, key=first.get)
-    if leader != fields.get("Winner(s)") or 2 * first[leader] <= active:
-        raise ValueError("Maine ranked-choice summary: the winner had no first-round majority")
-    return {"winner": leader, "first_round_votes": first[leader], "active_ballots": active}
+        label = line[0] if line else ""
+        if not label:
+            continue
+        if state == "head" and label == "Eliminated":
+            for r in range(total):
+                if cell(line, r):
+                    eliminated[result_name(cell(line, r))] = r
+        elif state == "head" and label == "Elected":
+            elected = [result_name(cell(line, r)) for r in range(total) if cell(line, r)]
+            state = "candidates"
+        elif state == "candidates" and label != "Active Ballots":
+            candidates[result_name(label)] = line
+        else:
+            state = "body"
+            body[label] = line
+    if set(candidates) != set(names):
+        raise ValueError("Maine ranked-choice summary candidates differ from the spreadsheet's")
+    wanted = ("Active Ballots", "Inactive Ballots Total", *INACTIVE)
+    if any(label not in body for label in wanted):
+        raise ValueError("Maine ranked-choice summary lacks its ballot lines")
+    winner = result_name(fields["Winner(s)"])
+    if elected != [winner] or not set(eliminated) <= set(candidates) or winner in eliminated:
+        raise ValueError("Maine ranked-choice summary does not name its winner consistently")
+    rounds, out = [], set()
+    for r in range(total):
+        votes = {name: whole(line, r) for name, line in candidates.items()}
+        active = whole(body["Active Ballots"], r)
+        inactive = {"overvotes": 0, "exhausted": 0}
+        for label, kind in INACTIVE.items():
+            inactive[kind] += whole(body[label], r)
+        if (
+            any(v < 0 for v in votes.values())
+            or sum(votes.values()) != active
+            or sum(inactive.values()) != whole(body["Inactive Ballots Total"], r)
+            or active + sum(inactive.values()) + undervotes != ballots
+        ):
+            raise ValueError("Maine ranked-choice round does not add up to its ballots")
+        for name, line in candidates.items():
+            share = float(cell(line, r, 1).rstrip("%"))
+            # RCTab prints the share cut to hundredths, not rounded (48.9955 is "48.99%").
+            if not 0 <= 100 * votes[name] / active - share < 0.01 + 1e-9:
+                raise ValueError("Maine ranked-choice percentage differs from its votes")
+            if name in out and votes[name]:
+                raise ValueError("Maine ranked-choice round counts an eliminated candidate")
+        gone = [name for name, at in eliminated.items() if at == r]
+        if r == total - 1:
+            if gone or max(votes, key=votes.get) != winner or 2 * votes[winner] <= active:
+                raise ValueError("Maine ranked-choice last round does not elect a majority winner")
+        else:
+            transfers = {name: whole(line, r, 2) for name, line in candidates.items()}
+            standing = [v for n, v in votes.items() if n not in out]
+            if len(gone) > 1 or (
+                gone
+                and (
+                    votes[gone[0]] != min(standing)
+                    or standing.count(votes[gone[0]]) != 1
+                    or transfers[gone[0]] != -votes[gone[0]]
+                )
+            ):
+                raise ValueError("Maine ranked-choice round does not eliminate its last candidate")
+            if any(n not in gone and t < 0 for n, t in transfers.items()) or (
+                not gone and any(transfers.values())
+            ):
+                raise ValueError(
+                    "Maine ranked-choice transfer is not from the eliminated candidate"
+                )
+            moved = whole(body["Inactive Ballots Total"], r, 2)
+            if (
+                sum(transfers.values()) + moved != 0
+                or whole(body["Inactive Ballots Total"], r + 1)
+                != whole(body["Inactive Ballots Total"], r) + moved
+            ):
+                raise ValueError("Maine ranked-choice transfer does not move every ballot")
+            nxt = {name: whole(line, r + 1) for name, line in candidates.items()}
+            if any(nxt[n] != votes[n] + transfers[n] for n in votes):
+                raise ValueError("Maine ranked-choice round is not the previous plus its transfer")
+        rounds.append({"votes": votes, "kinds": {**inactive, "blanks": undervotes}, "gone": gone})
+        out.update(gone)
+    return {"rounds": rounds, "elected": winner, "ballots": ballots}
+
+
+def rcv_rows(contest_id, report):
+    """The tabulation in the shared layout of ``rcv_rounds.csv``: per round, each candidate
+    still in it (``continuing``, ``eliminated`` after it, ``elected`` or ``defeated`` in the
+    last), then its blanks, exhausted ballots and overvotes."""
+    found, out = [], set()
+    for number, current in enumerate(report["rounds"], 1):
+        last = number == len(report["rounds"])
+        for name, votes in sorted(current["votes"].items()):
+            if name in out:
+                continue
+            outcome = (
+                ("elected" if name == report["elected"] else "defeated")
+                if last
+                else ("eliminated" if name in current["gone"] else "continuing")
+            )
+            found.append(
+                {
+                    "contest_id": contest_id,
+                    "round": number,
+                    "kind": "candidate",
+                    "choice": name,
+                    "votes": votes,
+                    "outcome": outcome,
+                }
+            )
+        out.update(current["gone"])
+        for kind in ("blanks", "exhausted", "overvotes"):
+            found.append(
+                {
+                    "contest_id": contest_id,
+                    "round": number,
+                    "kind": kind,
+                    "choice": "",
+                    "votes": current["kinds"][kind],
+                    "outcome": "",
+                }
+            )
+    return found
 
 
 def parse(archive_path, source, settings, output, stats, reference=None):
@@ -173,7 +351,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
     wanted = state_adapter("ME").races
     if {race for race, _, _ in MEMBERS.values()} != set(wanted):
         raise ValueError("Maine spreadsheets do not cover its races")
-    rows, overseas, ballots, uncoded = [], {}, {}, {}
+    rows, overseas, ballots, uncoded, listed = [], {}, {}, {}, {}
     for member, (race, name, total_label) in MEMBERS.items():
         columns, counties, uocava, total, places = sheet(books[member], race, name, total_label)
         if places:
@@ -181,6 +359,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         if race in ("ME-SEN", "ME-GOV") and set(counties) != set(COUNTIES):
             raise ValueError(f"{race}: Maine statewide tabulation lacks a county")
         ballots[race] = total[-1]
+        listed[race] = [choice for choice, _ in columns]
         overseas[race] = sum(uocava[: len(columns)])
         for i, (choice, party) in enumerate(columns):
             key = WRITE_IN[0] if not party else choice
@@ -189,18 +368,42 @@ def parse(archive_path, source, settings, output, stats, reference=None):
                 rows.append(row(race, race, key, choice, party, votes[i], COUNTIES[code]))
         names = [choice for choice, party in columns if party]
         verify_scope("ME", race, names, sorted(COUNTIES[c] for c in counties))
-    tabulation = ranked_choice(summary, ballots["ME-02"])
+    report = ranked_choice(summary, ballots["ME-02"], listed["ME-02"])
     finish(rows, source, settings, output, stats, reference=reference)
+    rounds = rcv_rows("ME-02", report)
+    with (output / "rcv_rounds.csv").open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, RCV_FIELDS)
+        writer.writeheader()
+        for line, item in enumerate(rounds, 2):
+            # Maine reports its rounds statewide only.
+            writer.writerow(
+                {
+                    **item,
+                    "source_line": line,
+                    "election_date": source.election_date,
+                    "state": source.state,
+                    "county": "",
+                }
+            )
+    final = report["rounds"][-1]["votes"]
+    tabulation = {
+        "rounds": len(report["rounds"]),
+        "elected": report["elected"],
+        "elected_votes": final[report["elected"]],
+        "continuing_ballots": sum(final.values()),
+        "ballots": report["ballots"],
+    }
     stats.update(
         contest_total_reconciliation="passed",
         ballot_totals=ballots,
         statewide_only_votes=overseas,
+        rcv_round_rows=len(rounds),
         ranked_choice={"ME-02": tabulation},
         places_without_county_code=uncoded,
     )
     stats["warnings"] += [
         "Military and overseas (UOCAVA) ballots are reported in no county; they count "
         "statewide only.",
-        "House counts are the ballots as marked; District 2's ranked-choice tabulation "
-        "elected the first-round leader.",
+        "House counts are the first-round ballots as marked; District 2's ranked-choice rounds "
+        "are published too (rcv_rounds.csv).",
     ]
