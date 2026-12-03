@@ -461,6 +461,34 @@ test("national/state map navigation and coverage statuses", async (t) => {
       .querySelector("#results-note")
       .textContent.includes("certified official results"),
   );
+  // A race the state has not certified (a recount) reads as unofficial inside an official state.
+  for (const s of [payload.national.states.OH, payload.states.OH])
+    s.publication.attestation = {
+      mode: "approved_snapshot",
+      certified_on: "2026-11-24",
+      pending_contests: ["OH-01"],
+      pending_note: "recount until Dec 8",
+    };
+  click("#refresh");
+  await settle();
+  assert.equal(
+    d.querySelector("#publication-status").textContent,
+    "OFFICIAL RESULTS · OH-01 PENDING",
+  );
+  assert(
+    d
+      .querySelector("#notice")
+      .textContent.includes(
+        "certified by the state on 2026-11-24, except OH-01 (recount until Dec 8), which is not certified yet",
+      ),
+  );
+  assert(
+    d
+      .querySelector("#results-note")
+      .textContent.includes(
+        "except OH-01, which is unofficial until the state certifies",
+      ),
+  );
   w.fetch = async () => {
     throw Error("Network offline");
   };

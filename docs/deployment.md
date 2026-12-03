@@ -317,6 +317,24 @@ The file joins the source's raw archive as a snapshot holding only it. Releases 
 an official source's newest collected snapshot as unofficial; a check publishes
 nothing.
 
+**A race the state has not certified** (a recount holding back one district, as in
+Minnesota's first) does not have to keep the whole state unofficial. Either attested mode
+takes `--pending-contest CONTEST` (once for each race) and `--pending-note TEXT`; the
+contests must be the state's own, and the attestation records them
+(`pending_contests`, `pending_note`). The dashboard then reads "Official results as
+certified by the state on DATE, except MN-01 (NOTE), which is not certified yet and may
+change", with the state's badge saying which race is pending. A feed-marked certification
+takes no pending races. The source is paused as always and the catalog remembers the list.
+Once the state certifies them: `deploy resume --source ...` (which returns the source to
+unofficial collection, so the recounted results land), wait for a collection, then
+`deploy certify` again without the pending races to make the whole state official.
+
+```bash
+deploy certify --source mn_2026_general_all --approve-snapshot RAW_SHA256 \
+    --certified-on 2026-11-19 --attested-by "NAME" --evidence-url https://www.sos.mn.gov/... \
+    --pending-contest MN-01 --pending-note "recount ends Dec 8"
+```
+
 Manual sources and Mississippi's reviewed counties have their own procedures:
 [manual results](manual-results.md) and [Mississippi collection](mississippi-collection.md).
 

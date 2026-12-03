@@ -210,6 +210,46 @@ class PublicationArtifactTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 publication.attestation({**good, **change})
 
+    def test_an_attestation_can_hold_back_the_races_the_state_has_not_certified(self):
+        good = {
+            "mode": "approved_snapshot",
+            "evidence_url": "https://www.sos.state.mn.us/canvass",
+            "certified_on": "2026-11-19",
+            "attested_by": "Operator",
+            "attested_at": "2026-12-03T18:00:00+00:00",
+        }
+        held = {**good, "pending_contests": ["MN-01"], "pending_note": "recount until Dec 8"}
+        self.assertEqual(publication.attestation(held), held)
+        self.assertEqual(
+            publication.attestation({**good, "pending_contests": ["MN-01", "MN-SEN"]}),
+            {**good, "pending_contests": ["MN-01", "MN-SEN"]},
+        )
+        for change in (
+            {"pending_contests": []},
+            {"pending_contests": "MN-01"},
+            {"pending_contests": ["MN-SEN", "MN-01"]},  # not sorted
+            {"pending_contests": ["MN-01", "MN-01"]},  # not distinct
+            {"pending_contests": ["mn-01"]},
+            {"pending_contests": [1]},
+            {"pending_note": "a note with no race"},
+            {**held, "pending_note": " "},
+            {**held, "pending_note": "x" * 201},
+            {**held, "pending_notes": "misspelled"},
+        ):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                publication.attestation({**good, **change})
+
+    def test_the_races_held_back_must_be_the_states_own(self):
+        publication.check_pending("MN", None)
+        publication.check_pending("MN", {"mode": "approved_snapshot"})
+        publication.check_pending("MN", {"pending_contests": ["MN-01", "MN-SEN"]})
+        for state, contests in (("MN", ["WI-01"]), ("MN", ["MN-99"]), ("WI", ["MN-01"])):
+            with (
+                self.subTest(state=state, contests=contests),
+                self.assertRaisesRegex(ValueError, "not .* races"),
+            ):
+                publication.check_pending(state, {"pending_contests": contests})
+
     def test_equivalent_iowa_archive_can_reuse_the_current_publication(self):
         conn = MagicMock()
         conn.__enter__.return_value = conn

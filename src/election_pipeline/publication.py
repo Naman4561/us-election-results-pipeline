@@ -762,12 +762,38 @@ def attestation(value):
     certified result) or ``certified_file`` (the state's separately published certified
     file). ``evidence_url`` is the state's own certification notice or file;
     ``attested_by`` is the operator's name, as they gave it.
+
+    A state certifies race by race, and a recount holds back one: ``pending_contests`` (sorted
+    contest IDs, such as ``["MN-01"]``) names the races the state has not certified, which the
+    dashboard shows as official except those, and ``pending_note`` says why in a few words.
     """
     from datetime import date, datetime
 
     keys = {"mode", "evidence_url", "certified_on", "attested_by", "attested_at"}
-    if not isinstance(value, dict) or set(value) != keys:
-        raise ValueError("An attestation needs exactly: " + ", ".join(sorted(keys)))
+    optional = {"pending_contests", "pending_note"}
+    if not isinstance(value, dict) or not keys <= set(value) or set(value) - keys - optional:
+        raise ValueError(
+            "An attestation needs exactly: "
+            + ", ".join(sorted(keys))
+            + " (and may add "
+            + ", ".join(sorted(optional))
+            + ")"
+        )
+    pending = value.get("pending_contests")
+    if pending is not None and (
+        not isinstance(pending, list)
+        or not pending
+        or pending != sorted(set(pending))
+        or not all(
+            isinstance(c, str) and re.fullmatch(r"[A-Z]{2}-[A-Z0-9]{1,8}", c) for c in pending
+        )
+    ):
+        raise ValueError("pending_contests must be a sorted list of distinct contest IDs")
+    note = value.get("pending_note")
+    if note is not None and (
+        pending is None or not isinstance(note, str) or not note.strip() or len(note) > 200
+    ):
+        raise ValueError("pending_note needs pending_contests and at most 200 characters")
     if value["mode"] not in ATTESTATION_MODES:
         raise ValueError("Attestation mode must be approved_snapshot or certified_file")
     url = value["evidence_url"]
@@ -781,6 +807,16 @@ def attestation(value):
     if attested.tzinfo is None or certified > attested.date():
         raise ValueError("Attestation time needs a timezone and must follow certification")
     return value
+
+
+def check_pending(state, attested):
+    """The contests an attestation holds back must be the state's own races."""
+    pending = (attested or {}).get("pending_contests")
+    if not pending:
+        return
+    wrong = sorted(set(pending) - set(state_adapter(state).races))
+    if wrong:
+        raise ValueError(f"Contests pending certification are not {state}'s races: {wrong}")
 
 
 def prepare(root, db, release_id, status, *, skip_current=False, attested=None):
@@ -805,6 +841,7 @@ def prepare(root, db, release_id, status, *, skip_current=False, attested=None):
             and parse_report.read(metadata["parser_report"] or {}).official != parse_report.OFFICIAL
         ):
             raise ValueError("The state's source does not mark this snapshot as official")
+        check_pending(metadata["state"], attested)
         publication_lock(conn, metadata["state"])
         if attested and attested["mode"] == "approved_snapshot":
             # The operator checked the public dashboard against the certified results, so

@@ -401,6 +401,74 @@ class DeploymentTests(unittest.TestCase):
         entry = catalog.read(self.path)["sources"][NC]
         self.assertEqual((entry["status"], entry["paused"]), ("official", True))
 
+    def certified_except_a_race(self):
+        attested = {
+            "evidence_url": "https://www.ncsbe.gov/news/certified",
+            "certified_on": "2026-11-24",
+            "attested_by": "Operator",
+            "attested_at": "2026-11-24T20:00:00+00:00",
+        }
+        held = {**attested, "pending_contests": ["NC-01"], "pending_note": "recount"}
+        calls = []
+
+        def run(image, name, status, prod, config, *, mode=None, extra=()):
+            calls.append((status, extra))
+            return {"source_id": NC, "outcome": "succeeded", "raw_sha256": "a" * 64}
+
+        def certify(given):
+            with patch.object(control, "run_one", side_effect=run):
+                return control.certify(
+                    self.path, NC, self.prod, self.config, approve="a" * 64, attested=given
+                )
+
+        return attested, held, calls, certify
+
+    @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
+    def test_a_state_certified_except_a_race_is_certified_whole_when_the_race_is(self):
+        attested, held, calls, certify = self.certified_except_a_race()
+        result = certify(held)
+        self.assertEqual((result["outcome"], result["pending_contests"]), ("certified", ["NC-01"]))
+        sent = json.loads(calls[0][1][4])
+        self.assertEqual((sent["pending_contests"], sent["pending_note"]), (["NC-01"], "recount"))
+        entry = catalog.read(self.path)["sources"][NC]
+        self.assertEqual(
+            (entry["status"], entry["paused"], entry["pending_contests"]),
+            ("official", True, ["NC-01"]),
+        )
+        # The same races again: nothing to do. Any other list is a change and publishes.
+        with patch.object(control, "run_one") as unchanged:
+            same = control.certify(
+                self.path, NC, self.prod, self.config, approve="a" * 64, attested=held
+            )
+            unchanged.assert_not_called()
+        self.assertEqual(same["outcome"], "already_official")
+        # Certified again without them, the state is official whole and the record is final.
+        whole = certify(attested)
+        self.assertEqual(whole["outcome"], "certified")
+        self.assertNotIn("pending_contests", whole)
+        self.assertNotIn("pending_contests", json.loads(calls[1][1][4]))
+        entry = catalog.read(self.path)["sources"][NC]
+        self.assertEqual((entry["status"], "pending_contests" in entry), ("official", False))
+        with patch.object(control, "run_one") as final:
+            self.assertEqual(
+                control.certify(
+                    self.path, NC, self.prod, self.config, approve="a" * 64, attested=attested
+                )["outcome"],
+                "already_official",
+            )
+            final.assert_not_called()
+
+    @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
+    def test_resuming_a_state_certified_except_a_race_collects_it_as_unofficial_again(self):
+        _, held, _, certify = self.certified_except_a_race()
+        certify(held)
+        control.pause(self.path, NC, False)
+        entry = catalog.read(self.path)["sources"][NC]
+        # The worker publishes with the catalog's status: official would need the source's own mark.
+        self.assertEqual(entry["status"], "unofficial")
+        self.assertNotIn("pending_contests", entry)
+        self.assertNotIn("paused", entry)
+
     @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
     def test_a_certified_file_from_the_inbox_is_imported_and_published_as_official(self):
         inbox = self.root / "data" / "inbox"

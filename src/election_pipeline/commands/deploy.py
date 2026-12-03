@@ -74,6 +74,14 @@ def main():
     certify.add_argument("--evidence-url", help="The state's certification notice or file")
     certify.add_argument("--certified-on", help="The state's certification date (YYYY-MM-DD)")
     certify.add_argument("--attested-by", help="Who checked and attests, as they sign")
+    certify.add_argument(
+        "--pending-contest",
+        action="append",
+        default=[],
+        metavar="CONTEST",
+        help="A race the state has not certified (a recount), e.g. MN-01; repeat for each",
+    )
+    certify.add_argument("--pending-note", help="Why they are pending, in a few words")
     county = sub.add_parser(
         "import-county", help="Import a county's saved report (Mississippi's, or --source's)"
     )
@@ -200,6 +208,12 @@ def main():
                     "attested_by": args.attested_by,
                     "attested_at": datetime.now(timezone.utc).isoformat(),
                 }
+                if args.pending_contest:
+                    attested["pending_contests"] = sorted(set(args.pending_contest))
+                if args.pending_note:
+                    attested["pending_note"] = args.pending_note
+            elif args.pending_contest or args.pending_note:
+                raise ValueError("Pending races go with an attested certification, not a feed's")
             result = control.certify(
                 path,
                 args.source,

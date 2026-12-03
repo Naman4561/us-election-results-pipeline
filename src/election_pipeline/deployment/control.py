@@ -1105,7 +1105,12 @@ def certify(path, name, prod, config, *, approve=None, certified=None, attested=
       (``certified-<format>``, see ``parsers.certified``); it is imported into the
       source's archive, parsed and published as official.
 
-    Both need ``attested``: evidence_url, certified_on, attested_by and attested_at.
+    Both need ``attested``: evidence_url, certified_on, attested_by and attested_at; it may
+    also name ``pending_contests`` (and a ``pending_note``), the races the state has not
+    certified yet, such as one in a recount. The source is then official except those races,
+    and the catalog remembers them: once the state certifies them, resume the source (which
+    returns it to unofficial collection), let it collect, and certify again, without them,
+    to make the whole state official.
 
     Collection is paused first, so the worker cannot publish an unofficial snapshot over
     the official one; the source then stays paused with status "official". A refused
@@ -1120,7 +1125,10 @@ def certify(path, name, prod, config, *, approve=None, certified=None, attested=
     if not entry["public"] or entry["acquisition"] != "http":
         raise ValueError("Certify a public HTTP source")
     if entry["status"] == "official":
-        return {"outcome": "already_official", "source_id": name}
+        # Certifying again is allowed only to change which races are still pending.
+        held = entry.get("pending_contests")
+        if not held or (attested or {}).get("pending_contests") == held:
+            return {"outcome": "already_official", "source_id": name}
     image = value["release"]["image_id"]
     if approve is not None:
         if not re.fullmatch(r"[0-9a-f]{64}", approve):
@@ -1185,8 +1193,14 @@ def certify(path, name, prod, config, *, approve=None, certified=None, attested=
         pause(path, name, was_paused)
         raise ValueError(f"Official publication failed: {result.get('error', result['outcome'])}")
 
+    pending = (attested or {}).get("pending_contests")
+
     def change(current):
         current["sources"][name]["status"] = "official"
+        if pending:
+            current["sources"][name]["pending_contests"] = pending
+        else:
+            current["sources"][name].pop("pending_contests", None)
 
     catalog.update(path, change)
     return {
@@ -1194,12 +1208,15 @@ def certify(path, name, prod, config, *, approve=None, certified=None, attested=
         "source_id": name,
         "raw_sha256": result.get("raw_sha256"),
         "attested": attested is not None,
+        **({"pending_contests": pending} if pending else {}),
     }
 
 
 def pause(path, name, paused):
     """Stop or restart collecting a source; its last publication stays served either way.
-    Resuming also clears ``final``: a collected source is no longer done."""
+    Resuming also clears ``final``: a collected source is no longer done. A source certified
+    with races still pending (see ``certify``) goes back to unofficial collection, so its
+    recounted results can land and the whole state be certified again."""
 
     def change(value):
         entry = value["sources"][name]
@@ -1208,6 +1225,8 @@ def pause(path, name, paused):
         else:
             entry.pop("paused", None)
             entry.pop("final", None)
+            if entry.pop("pending_contests", None):
+                entry["status"] = "unofficial"
 
     catalog.update(path, change)
     return {"outcome": "paused" if paused else "resumed", "source_id": name}

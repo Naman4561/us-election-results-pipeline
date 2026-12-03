@@ -1057,6 +1057,9 @@ function renderMetadata() {
     publication = state?.publication,
     manual = state?.acquisition?.method === "manual",
     official = publication?.status === "official",
+    // Races a state has not certified (a recount) stay unofficial inside an official state.
+    pending = official ? publication.attestation?.pending_contests || [] : [],
+    pendingNote = publication?.attestation?.pending_note,
     anyManual = Object.values(data.states).some(
       (s) => s.acquisition?.method === "manual",
     ),
@@ -1075,7 +1078,9 @@ function renderMetadata() {
         ? "TEST PUBLICATIONS"
         : publication
           ? official
-            ? "OFFICIAL RESULTS"
+            ? pending.length
+              ? "OFFICIAL RESULTS · " + pending.join(", ") + " PENDING"
+              : "OFFICIAL RESULTS"
             : manual
               ? "UNOFFICIAL · MANUAL SNAPSHOT"
               : "UNOFFICIAL RETURNS"
@@ -1102,6 +1107,14 @@ function renderMetadata() {
             (publication.attestation?.certified_on
               ? " on " + publication.attestation.certified_on
               : "") +
+            (pending.length
+              ? ", except " +
+                pending.join(", ") +
+                (pendingNote ? " (" + pendingNote + ")" : "") +
+                ", which " +
+                (pending.length > 1 ? "are" : "is") +
+                " not certified yet and may change"
+              : "") +
             ". A party lead is not a race call."
           : manual
             ? "Manually imported official results. Source report: " +
@@ -1117,7 +1130,13 @@ function renderMetadata() {
   $("results-note").textContent =
     "Reported candidate votes are not ballot turnout. " +
     (official
-      ? "These are the state's certified official results."
+      ? pending.length
+        ? "These are the state's certified official results, except " +
+          pending.join(", ") +
+          ", which " +
+          (pending.length > 1 ? "are" : "is") +
+          " unofficial until the state certifies."
+        : "These are the state's certified official results."
       : "These are unofficial returns; no projections or race calls.");
   if (
     (national &&
