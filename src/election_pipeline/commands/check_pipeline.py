@@ -33,23 +33,24 @@ def flatten(suite):
 WEIGHTS = {"test_every_source.EverySourceTests": 100, "test_multistate.MultiStateTests": 40}
 
 
-# The database classes, in seconds (measured on one machine, so only their proportions count). The
-# classes generated for each source take about ten seconds each, which is what any class not
-# listed here counts, so a new source needs no entry.
+# The database classes, in seconds, as the three postgres jobs timed them on GitHub's runners
+# (the "Slowest test durations" each prints; a local run weighs the heavy classes quite
+# differently). The classes generated for each source take about five seconds each, which is what
+# any class not listed here counts, so a new source needs no entry.
 DATABASE_WEIGHTS = {
-    "test_publication.PublicationDatabaseTests": 74,
-    "test_workflow.IntegratedWorkflowTests": 51,
-    "test_reproduction.ReproductionTests": 39,
-    "test_mississippi.MississippiDatabaseTests": 33,
-    "test_certified.AttestedPublicationDatabaseTests": 26,
-    "test_alaska.AlaskaDatabaseTests": 15,
-    "test_reproduction.CrossCheckTests": 12,
-    "test_multistate.MultiStateDatabaseTests": 11,
-    "test_manual.ManualDatabaseTests": 11,
-    "test_full_races.FullRaceDatabaseTests": 9,
-    "test_database.DatabaseTests": 5,
-    "test_recovery.InventoryDatabaseTests": 4,
-    "test_unit_status.UnitStatusTests": 3,
+    "test_publication.PublicationDatabaseTests": 45,
+    "test_workflow.IntegratedWorkflowTests": 20,
+    "test_mississippi.MississippiDatabaseTests": 15,
+    "test_reproduction.ReproductionTests": 14,
+    "test_certified.AttestedPublicationDatabaseTests": 14,
+    "test_reproduction.CrossCheckTests": 7,
+    "test_multistate.MultiStateDatabaseTests": 7,
+    "test_full_races.FullRaceDatabaseTests": 6,
+    "test_manual.ManualDatabaseTests": 5,
+    "test_alaska.AlaskaDatabaseTests": 5,
+    "test_database.DatabaseTests": 2,
+    "test_recovery.InventoryDatabaseTests": 1,
+    "test_unit_status.UnitStatusTests": 1,
 }
 
 
@@ -72,7 +73,7 @@ def weight(name, tests):
 
 
 def database_weight(name, tests):
-    return DATABASE_WEIGHTS.get(name, 10)
+    return DATABASE_WEIGHTS.get(name, 5)
 
 
 def selected(tests, database_only, part, without_database=False):
