@@ -36,6 +36,8 @@ FEED_COLUMNS = (
 # operator attests that the state certified them (see ``attestation``).
 STATUSES = ("test", "unofficial", "official")
 ATTESTATION_MODES = ("approved_snapshot", "certified_file")
+# The record a feed-marked publication carries for the races its own feed holds back.
+FEED_MODE = "source_feed"
 DBT_CACHES = ("partial_parse.msgpack", "graph.gpickle")
 
 
@@ -286,7 +288,7 @@ def current_publication(conn, source_id):
     return conn.execute(
         """
         SELECT p.publication_id, p.release_id, p.snapshot_id, p.source_modified_at,
-               p.transform_sha256, p.status, p.raw_sha256
+               p.transform_sha256, p.status, p.raw_sha256, p.attestation
         FROM serving.current_publications c
         JOIN serving.publications p USING (publication_id)
         WHERE c.source_id = %s
@@ -769,6 +771,8 @@ def attestation(value):
     """
     from datetime import date, datetime
 
+    if isinstance(value, dict) and value.get("mode") == FEED_MODE:
+        return feed_record(value)
     keys = {"mode", "evidence_url", "certified_on", "attested_by", "attested_at"}
     optional = {"pending_contests", "pending_note"}
     if not isinstance(value, dict) or not keys <= set(value) or set(value) - keys - optional:
@@ -779,21 +783,7 @@ def attestation(value):
             + ", ".join(sorted(optional))
             + ")"
         )
-    pending = value.get("pending_contests")
-    if pending is not None and (
-        not isinstance(pending, list)
-        or not pending
-        or pending != sorted(set(pending))
-        or not all(
-            isinstance(c, str) and re.fullmatch(r"[A-Z]{2}-[A-Z0-9]{1,8}", c) for c in pending
-        )
-    ):
-        raise ValueError("pending_contests must be a sorted list of distinct contest IDs")
-    note = value.get("pending_note")
-    if note is not None and (
-        pending is None or not isinstance(note, str) or not note.strip() or len(note) > 200
-    ):
-        raise ValueError("pending_note needs pending_contests and at most 200 characters")
+    check_pending_fields(value)
     if value["mode"] not in ATTESTATION_MODES:
         raise ValueError("Attestation mode must be approved_snapshot or certified_file")
     url = value["evidence_url"]
@@ -809,6 +799,51 @@ def attestation(value):
     return value
 
 
+def check_pending_fields(value):
+    """``pending_contests`` (a sorted list of distinct contest IDs, as GA-SEN-S or LA-05-R too)
+    and ``pending_note`` (a few words, and only with the races) of a record."""
+    pending = value.get("pending_contests")
+    if pending is not None and (
+        not isinstance(pending, list)
+        or not pending
+        or pending != sorted(set(pending))
+        or not all(
+            isinstance(c, str) and re.fullmatch(r"[A-Z]{2}-[A-Z0-9]{1,8}(?:-[A-Z0-9]{1,8})?", c)
+            for c in pending
+        )
+    ):
+        raise ValueError("pending_contests must be a sorted list of distinct contest IDs")
+    note = value.get("pending_note")
+    if note is not None and (
+        pending is None or not isinstance(note, str) or not note.strip() or len(note) > 200
+    ):
+        raise ValueError("pending_note needs pending_contests and at most 200 characters")
+
+
+def feed_record(value):
+    """The record a publication carries when the state's own feed marks its results official
+    but holds back some races (a runoff not yet certified), as ``mode`` ``source_feed`` with the
+    races: no one attests it, and it is worked out from the feed again on every collection."""
+    allowed = {"mode", "pending_contests", "pending_note"}
+    if not isinstance(value, dict) or set(value) - allowed or not value.get("pending_contests"):
+        raise ValueError("A source-feed record names the races its feed holds back, and no more")
+    check_pending_fields(value)
+    return value
+
+
+def feed_pending(metadata):
+    """The races a release's own parse says its feed has not certified, as the record to
+    publish, or None when it holds none back."""
+    report = metadata.get("parser_report") or {}
+    pending = report.get("pending_contests")
+    if not pending:
+        return None
+    record = {"mode": FEED_MODE, "pending_contests": sorted(pending)}
+    if report.get("pending_note"):
+        record["pending_note"] = report["pending_note"]
+    return feed_record(record)
+
+
 def check_pending(state, attested):
     """The contests an attestation holds back must be the state's own races."""
     pending = (attested or {}).get("pending_contests")
@@ -817,6 +852,16 @@ def check_pending(state, attested):
     wrong = sorted(set(pending) - set(state_adapter(state).races))
     if wrong:
         raise ValueError(f"Contests pending certification are not {state}'s races: {wrong}")
+
+
+def same_record(current, record):
+    """Whether the live publication already carries the record a new one would. A collection
+    carries no operator attestation of its own and leaves the live one's alone; it does not
+    leave a source-feed record that has changed or gone (a runoff since certified)."""
+    held = current.get("attestation")
+    if record is None:
+        return not held or held.get("mode") != FEED_MODE
+    return held == record
 
 
 def prepare(root, db, release_id, status, *, skip_current=False, attested=None):
@@ -835,13 +880,19 @@ def prepare(root, db, release_id, status, *, skip_current=False, attested=None):
     attempt_id = uuid.uuid4()
     with connect(db) as conn:
         metadata = release_metadata(conn, release_id)
+        # A source-feed record (the races a feed holds back) is no operator's attestation:
+        # the feed must still mark the snapshot official.
+        operator = attested if attested and attested["mode"] != FEED_MODE else None
         if (
             status == "official"
-            and attested is None
+            and operator is None
             and parse_report.read(metadata["parser_report"] or {}).official != parse_report.OFFICIAL
         ):
             raise ValueError("The state's source does not mark this snapshot as official")
-        check_pending(metadata["state"], attested)
+        # What the publication carries: the operator's attestation, else the races this
+        # release's own feed holds back, worked out again from it every time.
+        record = attested or (feed_pending(metadata) if status == "official" else None)
+        check_pending(metadata["state"], record)
         publication_lock(conn, metadata["state"])
         if attested and attested["mode"] == "approved_snapshot":
             # The operator checked the public dashboard against the certified results, so
@@ -857,6 +908,7 @@ def prepare(root, db, release_id, status, *, skip_current=False, attested=None):
                 and current["transform_sha256"] == code_hash
                 and current["status"] == status
                 and attested is None
+                and same_record(current, record)
             ):
                 rules = release_rules.for_source(metadata["source_id"])
                 if current["release_id"] == release_id or rules.equivalent(conn, current, metadata):
@@ -884,7 +936,7 @@ def prepare(root, db, release_id, status, *, skip_current=False, attested=None):
                 schema,
                 code_hash,
                 status,
-                Jsonb(attested) if attested else None,
+                Jsonb(record) if record else None,
             ),
         )
         try:

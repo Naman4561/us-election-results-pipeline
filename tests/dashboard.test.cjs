@@ -489,6 +489,27 @@ test("national/state map navigation and coverage statuses", async (t) => {
         "except OH-01, which is unofficial until the state certifies",
       ),
   );
+  // A state's own feed can hold races back too (Louisiana's runoff): nobody attests it, so there
+  // is no certification date to show.
+  for (const s of [payload.national.states.OH, payload.states.OH])
+    s.publication.attestation = {
+      mode: "source_feed",
+      pending_contests: ["OH-01", "OH-02"],
+      pending_note: "December 12 runoff",
+    };
+  click("#refresh");
+  await settle();
+  assert.equal(
+    d.querySelector("#publication-status").textContent,
+    "OFFICIAL RESULTS · OH-01, OH-02 PENDING",
+  );
+  assert(
+    d
+      .querySelector("#notice")
+      .textContent.includes(
+        "certified by the state, except OH-01, OH-02 (December 12 runoff), which are not certified yet",
+      ),
+  );
   w.fetch = async () => {
     throw Error("Network offline");
   };

@@ -1,6 +1,6 @@
 {
  "state": "LA",
- "provenance": "Louisiana choice IDs and parishes from the official capture recorded in tests/fixtures/expansion/provenance.json (November 10, 2026, 04:29 UTC). Confirmed by the operator before release on November 10, 2026.",
+ "provenance": "Louisiana choice IDs and parishes from the official capture recorded in tests/fixtures/expansion/provenance.json (November 10, 2026, 04:29 UTC). Confirmed by the operator before release on November 10, 2026. The December 12 runoff races (LA-05-R, LA-06-R) from the state's own documents of election 345 as captured on December 3, 2026 (race 71423: Gabe Firment (REP) and Patricia Moore (DEM); race 71424: Chauna Banks (DEM) and Blake Miguez (REP)); the operator saw both candidate lists before release.",
  "races": {
   "LA-01": {
    "candidates": [
@@ -129,6 +129,38 @@
     "Winn"
    ]
   },
+  "LA-05-R": {
+   "candidates": [
+    "129050",
+    "129051"
+   ],
+   "counties": [
+    "Avoyelles",
+    "Caldwell",
+    "Catahoula",
+    "Concordia",
+    "East Carroll",
+    "East Feliciana",
+    "Franklin",
+    "Grant",
+    "Jackson",
+    "Lasalle",
+    "Lincoln",
+    "Madison",
+    "Morehouse",
+    "Ouachita",
+    "Rapides",
+    "Richland",
+    "St. Helena",
+    "St. Landry",
+    "Tangipahoa",
+    "Tensas",
+    "Washington",
+    "West Carroll",
+    "West Feliciana",
+    "Winn"
+   ]
+  },
   "LA-06": {
    "candidates": [
     "124670",
@@ -141,6 +173,25 @@
     "126243",
     "128372",
     "128407"
+   ],
+   "counties": [
+    "Ascension",
+    "Assumption",
+    "East Baton Rouge",
+    "Iberville",
+    "Lafourche",
+    "Livingston",
+    "Pointe Coupee",
+    "St. Charles",
+    "St. John The Baptist",
+    "St. Martin",
+    "West Baton Rouge"
+   ]
+  },
+  "LA-06-R": {
+   "candidates": [
+    "129052",
+    "129053"
    ],
    "counties": [
     "Ascension",

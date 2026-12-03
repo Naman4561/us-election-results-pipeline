@@ -93,16 +93,16 @@
   ]
  },
  "LA": {
-  "archive_sha256": "87be6c5cd3a6d979f8f50bccc2a08d18ba9e3a4c7cc7a91c65bae08a706e8af2",
+  "archive_sha256": "497ab813bbf1f7ddaa6948017d1ea52815f0e4f4067a589f34077f4151d0f326",
   "captured_at": "2026-11-10T04:29:37+00:00",
   "collector": "production collector (election_pipeline.bundles.fetch_bundle), default settings",
   "components": [
    {
-    "bytes": 91491,
+    "bytes": 91777,
     "content_type": "application/json; charset=utf-8",
     "final_url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=ElectionDates.htm",
     "name": "dates.json",
-    "sha256": "3ca905856cca28b22d7363a09d6fa892d4ff52f0888744627590034045d9faec",
+    "sha256": "2a9e9bc5cbb161e7893a2887cb7e859f55c73990f3e0f56dc4551f98c14183e7",
     "url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=ElectionDates.htm"
    },
    {
@@ -138,12 +138,28 @@
     "url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261103/VotesRaceByParish/Votes_70198.htm"
    },
    {
+    "bytes": 6080,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261212/VotesRaceByParish/Votes_71423.htm",
+    "name": "parish-la-05-r.json",
+    "sha256": "c69ec680a26a196f83f639619d0c83e23801843b91bf3d0a38ff08bd5584af42",
+    "url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261212/VotesRaceByParish/Votes_71423.htm"
+   },
+   {
     "bytes": 16377,
     "content_type": "application/json; charset=utf-8",
     "final_url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261103/VotesRaceByParish/Votes_70199.htm",
     "name": "parish-la-05.json",
     "sha256": "3bbb56d540d47af648a5f3f967582fd4f18681f90b8df8889c25db0eeacb213a",
     "url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261103/VotesRaceByParish/Votes_70199.htm"
+   },
+   {
+    "bytes": 2824,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261212/VotesRaceByParish/Votes_71424.htm",
+    "name": "parish-la-06-r.json",
+    "sha256": "eb35b9244f7a3abeb9aa1b357c486d7f730b32a5dc7928ca815bb19dd0c94232",
+    "url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261212/VotesRaceByParish/Votes_71424.htm"
    },
    {
     "bytes": 8172,
@@ -162,12 +178,28 @@
     "url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261103/VotesRaceByParish/Votes_67997.htm"
    },
    {
+    "bytes": 7368,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261212/RacesCandidates_Multiparish.htm",
+    "name": "races-r.json",
+    "sha256": "f06072d7244f9942ae5a898da95994043762bf4bf642110dd257c36e3729eaf7",
+    "url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261212/RacesCandidates_Multiparish.htm"
+   },
+   {
     "bytes": 51488,
     "content_type": "application/json; charset=utf-8",
     "final_url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261103/RacesCandidates_Multiparish.htm",
     "name": "races.json",
     "sha256": "5020d35e8dd98be84239264f6abbdf0da1ad60622c36a027c4e34b4e16da3666",
     "url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261103/RacesCandidates_Multiparish.htm"
+   },
+   {
+    "bytes": 3522,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261212/Votes_Multiparish.htm",
+    "name": "votes-r.json",
+    "sha256": "28bae3c45203dcee318e7996586223a55aa8265f43bc2977c9baa90a62db270f",
+    "url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261212/Votes_Multiparish.htm"
    },
    {
     "bytes": 32769,
@@ -177,7 +209,8 @@
     "sha256": "514be1c0e39c7df7628f3997fa20d9598b3767b0d497a741724c80da28250305",
     "url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261103/Votes_Multiparish.htm"
    }
-  ]
+  ],
+  "extended": "2026-12-03: the November 10 members kept; dates.json replaced by the capture of December 3 (10:00 PM EST), which lists the December 12 runoff (election 345) beside November 3 (344, official); the runoff's races, statewide totals and its two House races by parish added from the same capture (written for the tests: the runoff's counts are all zero, as before the election)"
  },
  "ND": {
   "archive_sha256": "d6f1d9f974806b68041afcf9ea4a04224117656fc1f8741add5979d6e9212ac3",

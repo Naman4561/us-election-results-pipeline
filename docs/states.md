@@ -290,9 +290,16 @@ Every Tally document (Arkansas, North Dakota) repeats the publication's version,
 bundle never pairs two publications. Louisiana's documents carry no shared stamp; its
 parish counts must add up to the statewide totals, so a collection that straddles an
 update fails and is retried. Its U.S. House races are open to every candidate, and one
-without a majority goes to a December runoff; the dashboard shows the November 3 count
-and marks the 5th and 6th districts “Runoff pending · December 12” under their header
-and on the map (`RUNOFFS` in `dashboard/server.py`).
+without a majority goes to a December runoff. The portal keeps the December 12 runoff as
+an election of its own with the same documents, which the bundle holds beside November's
+(`races-r.json`, `votes-r.json`, `parish-la-05-r.json`, `parish-la-06-r.json`): the 5th
+and 6th districts show a General tab (November 3) and a Runoff tab (`LA-05-R`, `LA-06-R`,
+read with the same strictness: parishes add up, candidates are the reviewed roster's).
+The November election's `ResultsOfficial` flag makes the publication official; the
+runoff's says whether its races are certified, and until it is the publication is official
+except them ("OFFICIAL RESULTS · LA-05-R, LA-06-R PENDING"), recorded from the feed itself
+on every collection (`source_feed`, see [deployment](deployment.md)). The runoff tab reads
+zero votes until December 12.
 Indiana's settings, Louisiana's election list and Tally's documents each carry the
 state's own official flag, which the parser records.
 

@@ -117,7 +117,7 @@ PARSED = {
     "in_2026_general": (309, 9),
     "ks_2026_general": (522, 6),
     "ky_2026_general": (1025, 7),
-    "la_2026_general": (718, 7),
+    "la_2026_general": (792, 9),
     "ma_2026_general": (4232, 11),
     "md_2026_general": (282, 9),
     "me_2026_general": (169, 4),
@@ -309,7 +309,13 @@ class EverySourceTests(unittest.TestCase):
                 if adapter.county_results:
                     keys = {c["id"] for c in geography["counties"]}
                     self.assertEqual(len(keys), len(geography["counties"]), "unique county keys")
-                house = {r for r in adapter.races if not r.endswith(("-SEN", "-GOV"))}
+                # A runoff or special race is a tab of its seat, not a district of its own.
+                extra = {f"{adapter.code}-{suffix}" for suffix, _, _ in adapter.specials}
+                house = {
+                    r
+                    for r in adapter.base_races
+                    if not r.endswith(("-SEN", "-GOV")) and r not in extra
+                }
                 self.assertLessEqual(house, {d["id"] for d in geography["districts"]})
                 payload = make_payload(
                     geography,
@@ -327,9 +333,11 @@ class EverySourceTests(unittest.TestCase):
                 self.assertEqual(payload["county_detail"], adapter.county_results)
                 self.assertEqual(payload["methods"], adapter.methods)
                 totals = {r: payload["races"][r]["stats"]["total_votes"]["total"] for r in contests}
-                # A synthetic export fills only some races; a capture has votes in each.
+                # A synthetic export fills only some races; a capture has votes in each, except a
+                # runoff captured before it was held, whose counts are all zero.
+                held = {r: v for r, v in totals.items() if r not in extra}
                 self.assertTrue(
-                    any(totals.values()) if source_id in SYNTHETIC else all(totals.values()), totals
+                    any(totals.values()) if source_id in SYNTHETIC else all(held.values()), totals
                 )
                 for race in contests:
                     stats = payload["races"][race]["stats"]

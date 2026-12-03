@@ -704,12 +704,23 @@
    "county_privacy_masking": false,
    "statewide_from_counties": false,
    "parser_module": "",
-   "method_note": "Louisiana's U.S. House races are open to every candidate; one without a majority goes to a December runoff between the top two. These are the November 3 results.",
+   "method_note": "Louisiana's U.S. House races are open to every candidate; one without a majority goes to a December runoff between the top two. The General tab is the November 3 election and the Runoff tab the December 12 runoff, which stays unofficial until the state certifies it.",
    "local_unit": "county",
    "statewide_only_votes": "",
    "optional_house": false,
    "collected_counties": false,
-   "specials": [],
+   "specials": [
+    [
+     "05-R",
+     "U.S. House runoff",
+     "Runoff"
+    ],
+    [
+     "06-R",
+     "U.S. House runoff",
+     "Runoff"
+    ]
+   ],
    "runoffs": [
     [
      "05",
@@ -3064,7 +3075,11 @@
     "parish-la-03.json",
     "parish-la-04.json",
     "parish-la-05.json",
-    "parish-la-06.json"
+    "parish-la-06.json",
+    "races-r.json",
+    "votes-r.json",
+    "parish-la-05-r.json",
+    "parish-la-06-r.json"
    ],
    "expected_columns": [],
    "dataset": "election_results",
@@ -3092,8 +3107,16 @@
      "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261103/VotesRaceByParish/Votes_70198.htm"
     ],
     [
+     "parish-la-05-r.json",
+     "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261212/VotesRaceByParish/Votes_71423.htm"
+    ],
+    [
      "parish-la-05.json",
      "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261103/VotesRaceByParish/Votes_70199.htm"
+    ],
+    [
+     "parish-la-06-r.json",
+     "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261212/VotesRaceByParish/Votes_71424.htm"
     ],
     [
      "parish-la-06.json",
@@ -3104,8 +3127,16 @@
      "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261103/VotesRaceByParish/Votes_67997.htm"
     ],
     [
+     "races-r.json",
+     "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261212/RacesCandidates_Multiparish.htm"
+    ],
+    [
      "races.json",
      "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261103/RacesCandidates_Multiparish.htm"
+    ],
+    [
+     "votes-r.json",
+     "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261212/Votes_Multiparish.htm"
     ]
    ],
    "primary_filename": "votes.json",

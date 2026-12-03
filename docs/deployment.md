@@ -324,7 +324,8 @@ contests must be the state's own, and the attestation records them
 (`pending_contests`, `pending_note`). The dashboard then reads "Official results as
 certified by the state on DATE, except MN-01 (NOTE), which is not certified yet and may
 change", with the state's badge saying which race is pending. A feed-marked certification
-takes no pending races. The source is paused as always and the catalog remembers the list.
+takes no pending races (a state's own feed holds races back by itself, below). The source is
+paused as always and the catalog remembers the list.
 Once the state certifies them: `deploy resume --source ...` (which returns the source to
 unofficial collection, so the recounted results land), wait for a collection, then
 `deploy certify` again without the pending races to make the whole state official.
@@ -334,6 +335,19 @@ deploy certify --source mn_2026_general_all --approve-snapshot RAW_SHA256 \
     --certified-on 2026-11-19 --attested-by "NAME" --evidence-url https://www.sos.mn.gov/... \
     --pending-contest MN-01 --pending-note "recount ends Dec 8"
 ```
+
+**A feed that holds races back itself** needs no operator: Louisiana's portal keeps the December
+12 runoff as an election of its own, certified on its own, so the parse of a bundle that holds
+both reports `pending_contests` (the runoff's races) while the runoff's flag is unset, and the
+publication carries them as a `source_feed` record (`pending_contests`, `pending_note`, nothing
+attested). It is worked out from the feed on every collection, so the runoff drops out of the
+list on the first collection after the state certifies it, with no command. A collection that
+would leave the live record unchanged still publishes nothing; one that changes or clears it
+publishes again. Louisiana's catalog entry is official and paused (certified November 2026);
+cutting it over to the runoff bundle is: `deploy resume --source la_2026_general` (its entry stays
+official: the feed marks the November election official, so the worker publishes official), then
+a release naming it moved (`--moved-source la_2026_general`, which accepts only an enabled source),
+and the next collection publishes the runoff races, pending, beside the certified November ones.
 
 Manual sources and Mississippi's reviewed counties have their own procedures:
 [manual results](manual-results.md) and [Mississippi collection](mississippi-collection.md).

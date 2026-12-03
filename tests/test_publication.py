@@ -239,6 +239,61 @@ class PublicationArtifactTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 publication.attestation({**good, **change})
 
+    def test_a_feed_that_holds_races_back_is_recorded_without_anyone_attesting_it(self):
+        held = {"mode": "source_feed", "pending_contests": ["LA-05-R", "LA-06-R"]}
+        noted = {**held, "pending_note": "December 12 runoff"}
+        self.assertEqual(publication.attestation(held), held)
+        self.assertEqual(publication.attestation(noted), noted)
+        for bad in (
+            {"mode": "source_feed"},
+            {"mode": "source_feed", "pending_contests": []},
+            {**held, "pending_contests": ["LA-06-R", "LA-05-R"]},
+            {**held, "attested_by": "Operator"},  # no one attests a feed's own record
+            {**held, "pending_note": " "},
+        ):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                publication.attestation(bad)
+        # A contest ID may carry a runoff or special suffix, which an operator's record allows too.
+        publication.check_pending_fields({"pending_contests": ["GA-SEN-S", "LA-05-R", "MN-01"]})
+        with self.assertRaises(ValueError):
+            publication.check_pending_fields({"pending_contests": ["LA-05-r"]})
+
+    def test_a_release_records_the_races_its_own_parse_says_its_feed_holds_back(self):
+        def report(**stats):
+            return {"parser_report": stats}
+
+        self.assertIsNone(publication.feed_pending(report()))
+        self.assertIsNone(publication.feed_pending({"parser_report": None}))
+        self.assertIsNone(publication.feed_pending(report(pending_contests=[])))
+        self.assertEqual(
+            publication.feed_pending(
+                report(pending_contests=["LA-06-R", "LA-05-R"], pending_note="December 12 runoff")
+            ),
+            {
+                "mode": "source_feed",
+                "pending_contests": ["LA-05-R", "LA-06-R"],
+                "pending_note": "December 12 runoff",
+            },
+        )
+
+    def test_a_changed_or_cleared_feed_record_is_never_taken_for_the_live_publication(self):
+        held = {"mode": "source_feed", "pending_contests": ["LA-05-R"]}
+        operator = {"mode": "approved_snapshot", "certified_on": "2026-11-24"}
+        # Nothing held back now: the live publication's own record must not be a feed's (a runoff
+        # since certified), but an operator's attestation is left alone, as before.
+        self.assertTrue(publication.same_record({"attestation": None}, None))
+        self.assertTrue(publication.same_record({}, None))
+        self.assertTrue(publication.same_record({"attestation": operator}, None))
+        self.assertFalse(publication.same_record({"attestation": held}, None))
+        # Races held back: the live publication must hold exactly those.
+        self.assertTrue(publication.same_record({"attestation": held}, held))
+        self.assertFalse(publication.same_record({"attestation": None}, held))
+        self.assertFalse(
+            publication.same_record(
+                {"attestation": held}, {**held, "pending_contests": ["LA-05-R", "LA-06-R"]}
+            )
+        )
+
     def test_the_races_held_back_must_be_the_states_own(self):
         publication.check_pending("MN", None)
         publication.check_pending("MN", {"mode": "approved_snapshot"})

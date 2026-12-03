@@ -306,23 +306,68 @@ class ExpansionTests(unittest.TestCase):
 
     # Louisiana -------------------------------------------------------------------------
 
-    def test_la_parishes_reconcile_are_named_and_official_is_read_from_the_dates(self):
-        report = self.parse("LA")
-        self.assertEqual(report["contest_total_reconciliation"], "passed")
-        self.assertIs(report["official_results"], False)
-        parishes = {r["county"] for r in self.read(report, "county_results.csv")}
-        self.assertEqual(len(parishes), 64)
-        self.assertIn("St. John The Baptist", parishes)
+    @staticmethod
+    def la_flags(**flags):
+        """Edit the election list: ``a`` is November 3 (344), ``b`` the December 12 runoff (345)."""
 
-        def certified(data):
+        def mutate(data):
             def change(value):
                 for date in value["Dates"]["Date"]:
-                    if date["PKElectionID"] == "344":
-                        date["ResultsOfficial"] = "1"
+                    for key, election in (("a", "344"), ("b", "345")):
+                        if key in flags and date["PKElectionID"] == election:
+                            date["ResultsOfficial"] = flags[key]
 
             edit_json(data, "dates.json", change)
 
-        self.assertIs(self.parse("LA", certified)["official_results"], True)
+        return mutate
+
+    def test_la_parishes_reconcile_are_named_and_official_is_read_from_the_dates(self):
+        report = self.parse("LA")
+        self.assertEqual(report["contest_total_reconciliation"], "passed")
+        # The captured list has November 3 official and the runoff, not yet held, not.
+        self.assertIs(report["official_results"], True)
+        parishes = {r["county"] for r in self.read(report, "county_results.csv")}
+        self.assertEqual(len(parishes), 64)
+        self.assertIn("St. John The Baptist", parishes)
+        # The November election's flag alone decides the publication's status.
+        self.assertIs(self.parse("LA", self.la_flags(a="0"))["official_results"], False)
+        self.assertIs(self.parse("LA", self.la_flags(a="1", b="1"))["official_results"], True)
+
+    def test_la_runoff_races_are_read_beside_the_november_ones_and_are_pending_until_certified(
+        self,
+    ):
+        report = self.parse("LA")
+        self.assertEqual(report["contest_count"], 9)
+        self.assertEqual(report["pending_contests"], ["LA-05-R", "LA-06-R"])
+        self.assertEqual(report["pending_note"], "December 12 runoff")
+        totals = {
+            (r["contest_id"], r["choice"]): r["total_votes"]
+            for r in self.read(report, "contest_results.csv")
+        }
+        # Two candidates each, the counts all zero before the election, apart from November's.
+        runoff = {k: v for k, v in totals.items() if k[0].endswith("-R")}
+        self.assertEqual(
+            sorted(runoff),
+            [
+                ("LA-05-R", '"Gabe" Firment'),
+                ("LA-05-R", 'Patricia "Pat" Moore'),
+                ("LA-06-R", "Blake Miguez"),
+                ("LA-06-R", "Chauna Banks"),
+            ],
+        )
+        self.assertEqual(set(runoff.values()), {0})
+        self.assertTrue(any(v for k, v in totals.items() if not k[0].endswith("-R")))
+        counties = [
+            r for r in self.read(report, "county_results.csv") if r["contest_id"] == "LA-05-R"
+        ]
+        self.assertEqual(len({r["county"] for r in counties}), 24)
+        # Once the state certifies the runoff nothing is pending, and the November races, which
+        # never changed, are untouched.
+        certified = self.parse("LA", self.la_flags(b="1"))
+        self.assertNotIn("pending_contests", certified)
+        self.assertEqual(
+            self.read(certified, "contest_results.csv"), self.read(report, "contest_results.csv")
+        )
 
     def test_la_mismatched_parish_unknown_parish_and_lost_election_are_refused(self):
         def parish(data):
@@ -339,17 +384,49 @@ class ExpansionTests(unittest.TestCase):
                 lambda v: v["Parishes"]["Parish"][0].update(ParishValue="65"),
             )
 
-        def election(data):
+        def lost(election):
+            def mutate(data):
+                def change(value):
+                    value["Dates"]["Date"] = [
+                        d for d in value["Dates"]["Date"] if d["PKElectionID"] != election
+                    ]
+
+                edit_json(data, "dates.json", change)
+
+            return mutate
+
+        def runoff_parish(data):
             def change(value):
-                value["Dates"]["Date"] = [
-                    d for d in value["Dates"]["Date"] if d["PKElectionID"] != "344"
+                choice = value["Parishes"]["Parish"][0]["Choice"][0]
+                choice["VoteTotal"] = str(int(choice["VoteTotal"]) + 1)
+
+            edit_json(data, "parish-la-05-r.json", change)
+
+        def runoff_candidate(data):
+            def change(value):
+                value["Races"]["Race"][0]["Choice"][0]["ID"] = "129999"
+                value["Races"]["Race"][1]["Choice"][0]["ID"] = "129998"
+
+            edit_json(data, "votes-r.json", change)
+
+        def runoff_race_gone(data):
+            def change(value):
+                value["Races"]["Race"] = [
+                    r
+                    for r in value["Races"]["Race"]
+                    if "6th Congressional" not in r["SpecificTitle"]
                 ]
 
-            edit_json(data, "dates.json", change)
+            edit_json(data, "races-r.json", change)
 
         self.failed("LA", parish)
         self.failed("LA", unknown, "unknown or duplicate")
-        self.failed("LA", election, "lacks the November 3, 2026 election")
+        self.failed("LA", lost("344"), "lacks the election of 11/03/2026")
+        # The runoff is read with the same strictness: its election, its parishes, its candidates.
+        self.failed("LA", lost("345"), "lacks the election of 12/12/2026")
+        self.failed("LA", runoff_parish)
+        self.failed("LA", runoff_candidate, "LA-05-R")
+        self.failed("LA", runoff_race_gone, "lack a selected contest")
 
     # Rhode Island ----------------------------------------------------------------------
 

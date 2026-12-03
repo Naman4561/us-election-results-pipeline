@@ -1,12 +1,20 @@
 """Louisiana Secretary of State results (voterportal.sos.la.gov): totals by parish.
 
 A bundle holds the documents the official "Live Election Results" page loads for the
-November 3, 2026 election: ``dates.json`` (the election list, with its
+November 3, 2026 election: ``dates.json`` (the election list, with each election's
 ``ResultsOfficial`` flag), ``races.json`` (contest and candidate names and IDs),
 ``votes.json`` (statewide candidate totals) and one ``parish-<race>.json`` per contest
 (its parish breakdown). Parish counts must add up to the statewide totals exactly. The
 documents carry no shared publication stamp, so a collection that straddles an update
 fails that reconciliation and is retried, rather than paired.
+
+The House races that no candidate won outright go to a runoff on December 12, which the
+portal keeps as an election of its own with the same documents (``races-r.json``,
+``votes-r.json``, ``parish-la-05-r.json``, ``parish-la-06-r.json``), read as the contests
+``LA-05-R`` and ``LA-06-R`` beside the November ones. The November election's flag decides
+whether the publication is official; the runoff's decides whether its races are still
+pending certification, which the report says (``pending_contests``) and the publication
+records, so the state reads as official except them until the runoff is certified.
 
 Parishes are given by Louisiana's own parish numbers. ``PARISHES`` is the table the
 official results page uses to name them (its ``parishList``). Louisiana elects a
@@ -21,7 +29,11 @@ from election_pipeline.parsers.readers import count, row, text, unique_json
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
 
-ELECTION_ID = "344"
+# The portal's elections: its ID, its date as dates.json writes it, the suffix its contests take
+# beside the November ones, and the documents that hold its races and statewide totals.
+GENERAL = ("344", "11/03/2026", "", "races.json", "votes.json")
+RUNOFF = ("345", "12/12/2026", "-R", "races-r.json", "votes-r.json")
+PENDING_NOTE = "December 12 runoff"
 ORDINALS = {"1st": 1, "2nd": 2, "3rd": 3, "4th": 4, "5th": 5, "6th": 6}
 PARISHES = {
     "01": "Acadia",
@@ -95,13 +107,13 @@ def member(race):
     return f"parish-{race.lower()}.json"
 
 
-def race(title):
+def race(title, suffix=""):
     if title == "U. S. Senator":
-        return "LA-SEN"
+        return "LA-SEN" if not suffix else None
     match = re.fullmatch(
         r"U\. S\. Representative -- ([1-6](?:st|nd|rd|th)) Congressional District", title
     )
-    return f"LA-0{ORDINALS[match[1]]}" if match and match[1] in ORDINALS else None
+    return f"LA-0{ORDINALS[match[1]]}{suffix}" if match and match[1] in ORDINALS else None
 
 
 def listed(value, label):
@@ -119,12 +131,12 @@ def document(archive, name, key):
     return value[key]
 
 
-def official(dates):
+def official(dates, election_id, day):
     found = [
-        d for d in listed(dates["Date"], "election dates") if d.get("PKElectionID") == ELECTION_ID
+        d for d in listed(dates["Date"], "election dates") if d.get("PKElectionID") == election_id
     ]
-    if len(found) != 1 or found[0].get("ElectionDate") != "11/03/2026":
-        raise ValueError("Louisiana election list lacks the November 3, 2026 election")
+    if len(found) != 1 or found[0].get("ElectionDate") != day:
+        raise ValueError(f"Louisiana election list lacks the election of {day}")
     flag = found[0].get("ResultsOfficial")
     if flag not in ("0", "1"):
         raise ValueError("Unexpected Louisiana official flag")
@@ -144,14 +156,42 @@ def parse(archive_path, source, settings, output, stats, reference=None):
     if source.format != "bundle" or source.election_date != "2026-11-03" or source.state != "LA":
         raise ValueError("Unsupported Louisiana source/election")
     wanted = state_adapter("LA").races
+    rows, finals, update = [], {}, None
     with zipfile.ZipFile(archive_path) as archive:
-        final = official(document(archive, "dates.json", "Dates"))
-        races = document(archive, "races.json", "Races")
-        votes = document(archive, "votes.json", "Races")
-        breakdowns = {r: document(archive, member(r), "Parishes") for r in wanted}
+        dates = document(archive, "dates.json", "Dates")
+        for election_id, day, suffix, races_name, votes_name in (GENERAL, RUNOFF):
+            selected = {c for c in wanted if c.endswith("-R") == bool(suffix)}
+            if not selected:
+                continue
+            finals[suffix] = official(dates, election_id, day)
+            races = document(archive, races_name, "Races")
+            rows += election_rows(
+                selected,
+                suffix,
+                races,
+                document(archive, votes_name, "Races"),
+                {r: document(archive, member(r), "Parishes") for r in selected},
+            )
+            if update is None:
+                update = text(races.get("WriteTime"), "update time")
+    finish(rows, source, settings, output, stats, reference=reference)
+    # The November election's flag makes the publication official; the runoff's says whether its
+    # races are certified yet, and until they are the publication records them as pending.
+    stats.update(
+        source_update_text=update,
+        **parse_report.fields(finals[""]),
+        contest_total_reconciliation="passed",
+    )
+    runoff = sorted(c for c in wanted if c.endswith("-R"))
+    if runoff and not finals.get("-R", True):
+        stats.update(pending_contests=runoff, pending_note=PENDING_NOTE)
+
+
+def election_rows(wanted, suffix, races, votes, breakdowns):
+    """The rows of one election's contests (``wanted``, each ending in ``suffix``)."""
     contests = {}
     for record in listed(races["Race"], "races"):
-        contest = race(" ".join(text(record.get("SpecificTitle"), "contest").split()))
+        contest = race(" ".join(text(record.get("SpecificTitle"), "contest").split()), suffix)
         if contest not in wanted:
             continue
         if contest in contests or record.get("NumberToBeElected") != "1":
@@ -210,9 +250,4 @@ def parse(archive_path, source, settings, output, stats, reference=None):
                 name, party = names[key]
                 rows.append(row(contest, identity, key, name, party, votes_, county=place))
         verify_scope("LA", contest, list(statewide), places)
-    finish(rows, source, settings, output, stats, reference=reference)
-    stats.update(
-        source_update_text=text(races.get("WriteTime"), "update time"),
-        **parse_report.fields(final),
-        contest_total_reconciliation="passed",
-    )
+    return rows
