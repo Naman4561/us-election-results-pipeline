@@ -182,6 +182,44 @@ class IllinoisTests(unittest.TestCase):
                 report = self.parse(mutate)
                 self.assertEqual(report["outcome"], "validation_failed", report)
 
+    def test_each_refused_import_says_why(self):
+        def edited(data):
+            data["clarity/Lake.summary.json"] += b" "  # not the file its manifest listed
+
+        def extra(data):
+            data["notes.txt"] = b"not listed"
+
+        def renamed(name):
+            def mutate(data):
+                manifest = manifest_of(data)
+                manifest[name] = manifest.pop("Sangamon")
+                data["manifest.json"] = json.dumps({"authorities": manifest}).encode()
+
+            return mutate
+
+        def edit_entry(**fields):
+            def mutate(data):
+                manifest = manifest_of(data)
+                manifest["Lake"].update(fields)
+                data["manifest.json"] = json.dumps({"authorities": manifest}).encode()
+
+            return mutate
+
+        cases = (
+            (edited, "differs from its listed SHA-256"),
+            (extra, "do not match its manifest"),
+            (renamed("Atlantis"), "no election authority"),
+            (renamed("Peoria"), "outside Peoria's races"),  # an authority, but not this report's
+            (edit_entry(saved_at="2026-11-23T10:00:00"), "missing a timezone"),
+            (edit_entry(saved_at="2026-01-01T00:00:00+00:00"), "follows saving"),
+            (edit_entry(report="nonsense"), "unknown report kind or format"),
+        )
+        for mutate, reason in cases:
+            with self.subTest(reason):
+                report = self.parse(mutate)
+                self.assertEqual(report["outcome"], "validation_failed", report)
+                self.assertIn(reason, report["error"])
+
 
 def chicago():
     with zipfile.ZipFile(FIXTURE / "chicago.zip") as archive:

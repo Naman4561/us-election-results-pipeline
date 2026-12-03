@@ -128,6 +128,34 @@ class ParsingTests(unittest.TestCase):
 
         self.assertEqual(list(self.root.glob("parsed/*/*/report.json")), [])
 
+    def test_a_record_that_contradicts_the_file_is_refused_for_that_reason(self):
+        # One candidate under two parties, and a row with no county, precinct or contest type.
+        # Each is refused on its own account, so the reason is pinned, not only the refusal.
+        def two_parties(rows):
+            rows[1][7] = "REP"  # the same candidate, in another precinct
+
+        def blank(column):
+            def change(rows):
+                rows[0][column] = ""
+
+            return change
+
+        cases = (
+            (two_parties, "inconsistent party"),
+            (blank(0), "empty County"),
+            (blank(2), "empty Precinct"),
+            (blank(4), "empty Contest Type"),
+            (blank(5), "empty Contest Name"),
+        )
+        for change, reason in cases:
+            with self.subTest(reason):
+                rows = [row.copy() for row in self.rows]
+                change(rows)
+                self.archive(rows)
+                result = self.parse()
+                self.assertEqual(result["outcome"], "validation_failed", result)
+                self.assertIn(reason, result["error"])
+
     def test_nul_only_party_is_missing_and_raw_bytes_and_votes_are_preserved(self):
         from election_pipeline.database import RESULT_TYPES, csv_rows, value
 

@@ -712,6 +712,46 @@ class RecapTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "rejected"):
             self.imported(self.rows, header=["County", "Office", "Candidate", "Votes"])
 
+    def test_each_refused_recap_is_refused_for_its_own_reason(self):
+        def totals(rows, extra=0):
+            sums = {}
+            for row in rows:
+                sums[row[2]] = sums.get(row[2], 0) + int(row[4])
+            return [[*row, str(sums[row[2]] + extra * (row[2] == "Ty Pinkins"))] for row in rows]
+
+        def two_state_totals(rows):
+            rows[0] = [*rows[0][:4], str(int(rows[0][4]) + 1), "1"]
+
+        def missing_county(rows):
+            rows[:] = [r for r in rows if r[0] != "Pearl River"]
+
+        def write_in(rows):
+            rows.append(["Adams", ms.RECAP_OFFICE, "Write-in", "", "3"])
+
+        def duplicate(rows):
+            rows.append(list(rows[0]))
+
+        def wrong_party(rows):
+            rows[1][3] = "Democrat"
+
+        cases = (
+            (two_state_totals, "more than one state total"),
+            (missing_county, "lacks a county or candidate"),
+            (write_in, "unexpected county or candidate"),
+            (duplicate, "duplicate county and candidate"),
+            (wrong_party, "unexpected county or candidate"),
+        )
+        for change, reason in cases:
+            rows = [list(r) for r in self.rows]
+            change(rows)
+            with self.subTest(reason), self.assertRaisesRegex(ValueError, reason):
+                self.imported(rows)
+        # Every row agrees on the state's total, but the counties do not add up to it.
+        with self.assertRaisesRegex(ValueError, "counties do not add up"):
+            self.imported(totals([list(r) for r in self.rows], extra=1))
+        with self.assertRaisesRegex(ValueError, "Unexpected Mississippi recap header"):
+            self.imported(self.rows, header=["County", "Office", "Candidate", "Votes"])
+
     def test_a_certified_recap_is_shown_as_a_complete_result(self):
         report = self.imported(self.rows)
         rows = self.read(report, "county_results.csv")
