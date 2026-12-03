@@ -1,8 +1,8 @@
 {
  "file": "registry_2026.json",
- "sha256": "eebc09b8409c37925bd8db6fadd3c9f0caf5745fdd65925d15781f599f53e1ed",
- "bytes": 112080,
- "made": "written for the tests: every State and Source field of the 2026 general election, the collector's limits and how each source is acquired, dumped by election_pipeline.elections.describe; step 3.6 added the field specials (races held beside the regular ones), [] for every state; step 3.8 added the fields runoffs (Louisiana's two December 12 runoffs, which the dashboard server held) and uncontested (Florida's District 10), [] for every other state; step 4.4 made New Jersey a county bundle (county_files backend, 52 members, county unit status), keeping its id nj_2026_general; step 4.4 did the same for Wisconsin (72 counties, wi_2026_general); step 4.5 did the same for Illinois (108 election authorities, il_2026_general)",
+ "sha256": "b38a6074b9a30c690cc034045e2390b1013c8792e656be3b0b3bba014fd02f5e",
+ "bytes": 112077,
+ "made": "written for the tests: every State and Source field of the 2026 general election, the collector's limits and how each source is acquired, dumped by election_pipeline.elections.describe; step 3.6 added the field specials (races held beside the regular ones), [] for every state; step 3.8 added the fields runoffs (Louisiana's two December 12 runoffs, which the dashboard server held) and uncontested (Florida's District 10), [] for every other state; step 4.4 made New Jersey a county bundle (county_files backend, 52 members, county unit status), keeping its id nj_2026_general; step 4.4 did the same for Wisconsin (72 counties, wi_2026_general); step 4.5 did the same for Illinois (108 election authorities, il_2026_general); on 2026-12-03 Arizona's acquisition became http (its Enhanced Voting export answers a plain request), so az_2026_general reads mode http, no final flag, no freshness limit",
  "from": "states.STATES and config/sources.toml at af2ee88 (before the election definition existed); acquisition from production's catalog on 2026-11-25 (17 manual sources, with their final flags and 21600 s freshness limits)",
  "purpose": "the golden record the definition in config/elections/2026-general must reproduce exactly (tests/test_elections.py)",
  "parse_outputs": {
