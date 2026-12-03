@@ -128,13 +128,19 @@ the regular race first ("Regular", or "General" beside a runoff), then each spec
 chosen tab is in the page address. The Senate and Governor maps and the national view still show the
 regular race; a House district is listed once, whatever its tabs.
 
+The same tabs are on a state's own panel, and its map moves with them (a seat with no election of the
+chosen kind is drawn as holding none). Until a tab is chosen, or comes in the address, the page opens on
+the Runoff tab from the day the runoff is held (the date in `[races.runoff]`, which the payload carries on
+the runoff race), in Eastern time, and on the regular election before it; "Runoff pending" is shown only
+until that day. Choosing a tab, or another office, ends or restarts that default.
+
 A state whose only Senate race this cycle is a special election (Florida's and Ohio's, for seats their
 Senators left) says `senate_special = true` in its state file. It has no regular race beside it, so it
 keeps its ordinary contest ID, `FL-SEN`, which is semantically a special's: the definition cannot rename
 it without changing published IDs, so the field says what it is instead. The race is labelled "U.S.
 Senate (special)", the payload marks it (`kind: "special"`, `variant: {seat, tab: "Special", only: true}`),
-and the national panel shows it on the Special tab alone, not in the regular election; opening the
-state shows one race and no seat tabs. A special that goes to a runoff takes its own single suffix,
+and the national panel shows it in its default view, as its state's one Senate election, and under the
+Special tab, which holds the specials alone; opening the state shows one race and no seat tabs. A special that goes to a runoff takes its own single suffix,
 `SEN-SR`, under `[races.special]` with the tab "Special runoff" (contest IDs allow one suffix after the
 seat). A later election should name its special races `SEN-S` from the start, so the ID says it too.
 

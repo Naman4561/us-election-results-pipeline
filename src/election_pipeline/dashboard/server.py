@@ -269,6 +269,10 @@ def make_payload(
             # A seat held more than once is shown as tabs: this race's seat and its tab.
             seat, tab = adapter.variants[identity]
             races[identity]["variant"] = {"seat": seat, "tab": tab}
+            # A runoff says the day it is held (its seat's, from the definition), which is when
+            # the page starts to show it first.
+            if tab == "Runoff" and seat in adapter.runoff_dates:
+                races[identity]["variant"]["date"] = adapter.runoff_dates[seat]
         if identity in adapter.special_seats:
             # A special election with no regular race beside it: its ID stays ordinary, so the
             # payload says what it is, and the national panel shows it on that tab.

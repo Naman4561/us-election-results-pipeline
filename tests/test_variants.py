@@ -106,6 +106,17 @@ class VariantPayloadTests(unittest.TestCase):
         self.assertEqual(races["DE-SEN-S"]["variant"], {"seat": "DE-SEN", "tab": "Special"})
         self.assertNotIn("variant", races[next(r for r in races if r not in delaware.variants)])
 
+    def test_a_runoff_says_the_day_it_is_held_and_its_seat_does_not(self):
+        louisiana = STATES["LA"]
+        geography, rows = self.rows(louisiana, louisiana.races)
+        races = make_payload(geography, {}, rows, rows, state="LA")["races"]
+        # The page opens on the runoff from that day, and shows "Runoff pending" until it.
+        for seat in ("LA-05", "LA-06"):
+            self.assertEqual(races[f"{seat}-R"]["variant"]["tab"], "Runoff")
+            self.assertEqual(races[f"{seat}-R"]["variant"]["date"], "2026-12-12")
+            self.assertEqual(races[seat]["variant"], {"seat": seat, "tab": "General"})
+        self.assertNotIn("variant", races["LA-01"])
+
     def test_a_special_that_is_the_only_senate_race_says_so_in_the_payload(self):
         florida = STATES["FL"]
         geography, rows = self.rows(florida, florida.races)

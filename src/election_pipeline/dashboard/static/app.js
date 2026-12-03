@@ -51,10 +51,14 @@ const descriptions = {
 const number = (n) => n.toLocaleString("en-US");
 const date = (value) =>
   value ? new Date(value).toLocaleString() : "Unavailable";
-// "Runoff pending · December 12" for a race whose November count goes to a runoff.
+// Today's calendar day (YYYY-MM-DD) in Eastern time, which the election dates are kept in.
+const today = () =>
+  new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+// "Runoff pending · December 12" for a race whose November count goes to a runoff, until the
+// runoff's day: from then on its own tab holds the count.
 const runoffText = (code, race) => {
   const day = data.states[code]?.races?.[race]?.runoff;
-  if (!day) return "";
+  if (!day || day <= today()) return "";
   // The date is a calendar day: read and printed in UTC so no time zone shifts it.
   const when = new Date(day + "T00:00:00Z").toLocaleDateString("en-US", {
     month: "long",
@@ -72,6 +76,9 @@ const view = {
   tab: null,
   method: "total_votes",
 };
+// Whether a tab was chosen (or came in the address): until one is, the page opens on a
+// runoff from the day it is held (see defaultTab).
+let tabChosen = false;
 // The selected round tab of each ranked-choice race (see roundTabs).
 const roundTab = {};
 let data,
@@ -102,6 +109,7 @@ function readLocation() {
   view.race = race || null;
   view.county = county || null;
   view.tab = tab || null;
+  tabChosen = !!tab;
   view.method = "total_votes";
 }
 function writeLocation() {
@@ -162,11 +170,12 @@ const tabOf = (code, id) =>
     : id === seatOf(code, id)
       ? null
       : variantOf(code, id)?.tab || null;
-function electionTabs() {
+// The elections of the office: across the country, or in one state (``only``).
+function electionTabs(only) {
   const labels = new Set();
   let base = "Regular";
-  for (const code of Object.keys(data.coverage))
-    for (const id of data.coverage[code]) {
+  for (const code of only ? [only] : Object.keys(data.coverage))
+    for (const id of data.coverage[code] || []) {
       if (!inOffice(seatOf(code, id))) continue;
       const tab = tabOf(code, id);
       if (tab) labels.add(tab);
@@ -178,8 +187,9 @@ function electionTabs() {
 // seat holds no election of that kind.
 function raceInTab(code, seat) {
   const own = variantOf(code, seat);
-  // A special-only seat is in its tab alone: the regular election holds none there.
-  if (own?.only) return view.tab === own.tab ? seat : null;
+  // A special-only seat is its state's one election of the office, so the default view shows
+  // it as well as its own tab; any other tab holds none there.
+  if (own?.only) return !view.tab || view.tab === own.tab ? seat : null;
   if (!view.tab) return seat;
   return (
     (data.coverage[code] || []).find(
@@ -622,6 +632,10 @@ function renderStatePanel() {
   $("result-runoff").hidden = !runoff;
   const target = $("result-content");
   target.replaceChildren();
+  // The state's own elections to switch between (the map moves with them), then, for a seat
+  // held more than once, that seat's.
+  const bar = electionTabBar(code);
+  if (bar) target.append(bar);
   const tabs = variantTabs(code, race);
   if (tabs) target.append(tabs);
   const result = statusFor(code, race, view.county),
@@ -1003,6 +1017,7 @@ function variantTabs(code, race) {
     button.addEventListener("click", () => {
       view.race = id;
       view.tab = tabOf(code, id);
+      tabChosen = true;
       view.county = null;
       writeLocation();
       render();
@@ -1011,10 +1026,10 @@ function variantTabs(code, race) {
   }
   return tabs;
 }
-// The elections of the office, on the national panel: the regular one, then each kind of
-// special election or runoff some state holds. Choosing one redraws the map for it.
-function electionTabBar() {
-  const { base, labels } = electionTabs();
+// The elections of the office, on the national panel or one state's: the regular one, then each
+// kind of special election or runoff held. Choosing one redraws the map for it.
+function electionTabBar(only) {
+  const { base, labels } = electionTabs(only);
   if (!labels.length) return null;
   const tabs = element("div", undefined, "tabs variant-tabs election-tabs");
   tabs.setAttribute("role", "tablist");
@@ -1026,13 +1041,29 @@ function electionTabBar() {
     button.dataset.tab = label || "";
     button.addEventListener("click", () => {
       view.tab = label;
+      tabChosen = true;
       view.race = null;
+      view.county = null;
       writeLocation();
       render();
     });
     tabs.append(button);
   }
   return tabs;
+}
+// Until a tab is chosen, the page opens on a runoff from the day it is held: the count that is
+// news then. (Before that day, or once a tab is chosen, the regular election is shown.)
+function defaultTab(only) {
+  if (tabChosen || view.tab || !electionTabs(only).labels.includes("Runoff"))
+    return;
+  const days = [];
+  for (const code of only ? [only] : Object.keys(data.coverage))
+    for (const id of data.coverage[code] || []) {
+      const v = variantOf(code, id);
+      if (inOffice(seatOf(code, id)) && v?.tab === "Runoff" && v.date)
+        days.push(v.date);
+    }
+  if (days.length && days.sort()[0] <= today()) view.tab = "Runoff";
 }
 // The round tabs of a ranked-choice race: each round of the tabulation, then the
 // precinct first choices. The choice is kept per race while the page is open.
@@ -1290,7 +1321,11 @@ function renderControls() {
 }
 function render() {
   if (!data) return;
-  if (view.tab && !electionTabs().labels.includes(view.tab)) view.tab = null;
+  // The tabs are the country's, or the open state's.
+  const only = view.scope === "US" ? undefined : view.scope;
+  if (view.tab && !electionTabs(only).labels.includes(view.tab))
+    view.tab = null;
+  defaultTab(only);
   drawMap();
   renderControls();
   renderMetadata();
@@ -1360,6 +1395,7 @@ for (const b of document.querySelectorAll("[data-office]"))
     view.office = b.dataset.office;
     view.race = null;
     view.tab = null;
+    tabChosen = false;
     view.county = null;
     zoom = 1;
     writeLocation();

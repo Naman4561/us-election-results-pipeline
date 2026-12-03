@@ -61,10 +61,9 @@ test("a seat with a special election or a runoff is shown as tabs", async (t) =>
   const payload = demoPayload();
   const { w, d, click, settle } = await loadPage(t, payload);
   const tabs = () =>
-    [...d.querySelectorAll(".variant-tabs button")].map((b) => [
-      b.textContent,
-      b.getAttribute("aria-selected"),
-    ]);
+    [...d.querySelectorAll(".variant-tabs:not(.election-tabs) button")].map(
+      (b) => [b.textContent, b.getAttribute("aria-selected")],
+    );
   // A state with a Senate and a House race, none ranked-choice (whose panel shows rounds).
   const code = Object.keys(payload.national.coverage).find(
     (c) =>
@@ -308,10 +307,9 @@ test("the national map follows the election chosen", async (t) => {
   await settle();
   assert(d.querySelector("#result-content").textContent.includes("424,242"));
   assert.deepEqual(
-    [...d.querySelectorAll(".variant-tabs button")].map((b) => [
-      b.textContent,
-      b.getAttribute("aria-selected"),
-    ]),
+    [...d.querySelectorAll(".variant-tabs:not(.election-tabs) button")].map(
+      (b) => [b.textContent, b.getAttribute("aria-selected")],
+    ),
     [
       ["Regular", "false"],
       ["Special", "true"],
@@ -326,8 +324,9 @@ test("the national map follows the election chosen", async (t) => {
 });
 
 // A special election with no regular race beside it (Florida's and Ohio's Senate seats) keeps its
-// ordinary ID, says what it is in the payload (variant.only), and is only in the Special tab.
-test("a state whose only Senate race is a special election is on the Special tab alone", async (t) => {
+// ordinary ID, says what it is in the payload (variant.only), and is in the default view and the
+// Special tab, no other.
+test("a state whose only Senate race is a special election is in the default view and its own tab", async (t) => {
   const payload = demoPayload();
   // Florida and Ohio are such states already where the demo has their data.
   const alone = (c) => payload.states[c]?.races?.[c + "-SEN"]?.variant?.only;
@@ -361,15 +360,16 @@ test("a state whose only Senate race is a special election is on the Special tab
   const count = () =>
     d.querySelector("#result-content .empty").textContent.split(" ")[0];
 
-  // The regular election: the special's state holds none, every other state does.
+  // The default view shows it: it is its state's one Senate election, as every other
+  // state's race is theirs.
   assert.deepEqual(bar(), [
     ["Regular", "true"],
     ["Special", "false"],
   ]);
-  assert.equal(status(code), "not_in_tab");
+  assert.notEqual(status(code), "not_in_tab");
   assert.notEqual(status(other), "not_in_tab");
 
-  // The Special tab draws it (and any other special seat) by its race, no regular state.
+  // The Special tab draws it (and any other special seat) by its race, and no regular state.
   click('.election-tabs [data-tab="Special"]');
   await settle();
   assert.deepEqual(bar(), [
@@ -385,5 +385,96 @@ test("a state whose only Senate race is a special election is on the Special tab
   click(`path[data-id="${code}"]`);
   await settle();
   assert(d.querySelector("#result-content").textContent.includes("424,242"));
-  assert.equal(d.querySelectorAll(".variant-tabs button").length, 0);
+  assert.equal(
+    d.querySelectorAll(".variant-tabs:not(.election-tabs) button").length,
+    0,
+  );
+});
+
+// From the day a runoff is held the page opens on it, until a tab is chosen; before that day it
+// opens on the regular election. In a state the same tabs are there, and the map moves with them.
+function louisiana(payload, day) {
+  for (const races of [
+    payload.national.states.LA.races,
+    payload.states.LA.races,
+  ])
+    for (const id of ["LA-05-R", "LA-06-R"]) {
+      assert(races[id], id);
+      races[id].variant.date = day;
+    }
+}
+test("the national map opens on the runoff from its election day", async (t) => {
+  const payload = demoPayload();
+  louisiana(payload, "2000-01-01"); // already held
+  const { d, click, settle } = await loadPage(t, payload);
+  click('[data-office="house"]');
+  await settle();
+  const selected = () =>
+    [...d.querySelectorAll(".election-tabs button")].find(
+      (b) => b.getAttribute("aria-selected") === "true",
+    ).textContent;
+  const status = (id) =>
+    d.querySelector(`path[data-id="${id}"]`).dataset.status;
+  assert.equal(selected(), "Runoff");
+  assert.notEqual(status("LA-05"), "not_in_tab");
+  assert.equal(status("LA-01"), "not_in_tab");
+  // Choosing the general election sticks: a refresh does not take it back to the runoff.
+  click('.election-tabs [data-tab=""]');
+  await settle();
+  assert.equal(selected(), "General");
+  assert.equal(status("LA-01") === "not_in_tab", false);
+  click("#refresh");
+  await settle();
+  assert.equal(selected(), "General");
+  // Another office starts from its own default again.
+  click('[data-office="senate"]');
+  await settle();
+  assert.equal(
+    d.querySelectorAll(".election-tabs [aria-selected=true]").length > 0,
+    true,
+  );
+});
+test("before the runoff is held the page opens on the regular election", async (t) => {
+  const payload = demoPayload();
+  louisiana(payload, "2999-12-31"); // not yet held
+  const { d, click, settle } = await loadPage(t, payload);
+  click('[data-office="house"]');
+  await settle();
+  const selected = [...d.querySelectorAll(".election-tabs button")].find(
+    (b) => b.getAttribute("aria-selected") === "true",
+  ).textContent;
+  assert.equal(selected, "General");
+});
+test("a state's election tabs switch its map", async (t) => {
+  const payload = demoPayload();
+  louisiana(payload, "2999-12-31");
+  const { w, d, click, settle } = await loadPage(t, payload);
+  click('[data-office="house"]');
+  await settle();
+  click('path[data-id="LA-01"]');
+  await settle();
+  const tabs = () =>
+    [...d.querySelectorAll(".election-tabs button")].map((b) => [
+      b.textContent,
+      b.getAttribute("aria-selected"),
+    ]);
+  const status = (id) =>
+    d.querySelector(`path[data-id="${id}"]`).dataset.status;
+  // The state's own bar, beside the seat's tabs: the general election, then the runoff.
+  assert.deepEqual(tabs(), [
+    ["General", "true"],
+    ["Runoff", "false"],
+  ]);
+  assert.notEqual(status("LA-01"), "not_in_tab");
+  click('.election-tabs [data-tab="Runoff"]');
+  await settle();
+  assert.deepEqual(tabs(), [
+    ["General", "false"],
+    ["Runoff", "true"],
+  ]);
+  // The map moved with the tab: only the two districts with a runoff are drawn by it.
+  assert.notEqual(status("LA-05"), "not_in_tab");
+  assert.notEqual(status("LA-06"), "not_in_tab");
+  assert.equal(status("LA-01"), "not_in_tab");
+  assert(w.location.hash.endsWith("/Runoff"), w.location.hash);
 });
