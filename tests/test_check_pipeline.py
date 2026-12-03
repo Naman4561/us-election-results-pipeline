@@ -79,6 +79,19 @@ class CheckPipelineTests(unittest.TestCase):
         self.assertEqual(sorted(sum(parts, [])), sorted(classes))
         self.assertEqual(sum(1 for part in parts if set(heavy) & set(part)), len(heavy))
 
+    def test_the_database_parts_are_balanced_by_time_and_a_new_class_counts_ten_seconds(self):
+        heavy = check_pipeline.DATABASE_WEIGHTS
+        weigh = check_pipeline.database_weight
+        classes = {name: [None] for name in heavy}
+        classes |= {f"test_every_source.P{n}": [None] for n in range(50)}
+        parts = [check_pipeline.balanced(classes, (i, 3), weigh) for i in (1, 2, 3)]
+        self.assertEqual(sorted(sum(parts, [])), sorted(classes))
+        loads = [sum(weigh(n, classes[n]) for n in part) for part in parts]
+        # The three heaviest classes lead a part each; no part is a class longer than another.
+        self.assertEqual(sum(1 for part in parts if heavy.keys() & set(part[:1])), 3)
+        self.assertLessEqual(max(loads) - min(loads), 10)
+        self.assertEqual(check_pipeline.database_weight("test_new.Anything", [None, None]), 10)
+
     def test_shard_argument(self):
         self.assertEqual(check_pipeline.shard("2/3"), (2, 3))
         for text in ("0/2", "3/2", "a/b", "2"):

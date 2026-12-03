@@ -33,14 +33,35 @@ def flatten(suite):
 WEIGHTS = {"test_every_source.EverySourceTests": 100, "test_multistate.MultiStateTests": 40}
 
 
-def balanced(classes, part):
+# The database classes, in seconds (measured on one machine, so only their proportions count). The
+# classes generated for each source take about ten seconds each, which is what any class not
+# listed here counts, so a new source needs no entry.
+DATABASE_WEIGHTS = {
+    "test_publication.PublicationDatabaseTests": 74,
+    "test_workflow.IntegratedWorkflowTests": 51,
+    "test_reproduction.ReproductionTests": 39,
+    "test_mississippi.MississippiDatabaseTests": 33,
+    "test_certified.AttestedPublicationDatabaseTests": 26,
+    "test_alaska.AlaskaDatabaseTests": 15,
+    "test_reproduction.CrossCheckTests": 12,
+    "test_multistate.MultiStateDatabaseTests": 11,
+    "test_manual.ManualDatabaseTests": 11,
+    "test_full_races.FullRaceDatabaseTests": 9,
+    "test_database.DatabaseTests": 5,
+    "test_recovery.InventoryDatabaseTests": 4,
+    "test_unit_status.UnitStatusTests": 3,
+}
+
+
+def balanced(classes, part, weigh=None):
     """The classes of part I of N, heaviest first into the lightest part so far."""
     index, count = part
+    weigh = weigh or weight
     loads = [0.0] * count
     mine = []
-    for name in sorted(classes, key=lambda n: (-weight(n, classes[n]), n)):
+    for name in sorted(classes, key=lambda n: (-weigh(n, classes[n]), n)):
         lightest = loads.index(min(loads))
-        loads[lightest] += weight(name, classes[name])
+        loads[lightest] += weigh(name, classes[name])
         if lightest == index - 1:
             mine.append(name)
     return mine
@@ -50,11 +71,15 @@ def weight(name, tests):
     return WEIGHTS.get(name, 0.5 * len(tests))
 
 
+def database_weight(name, tests):
+    return DATABASE_WEIGHTS.get(name, 10)
+
+
 def selected(tests, database_only, part, without_database=False):
     """The tests to run: a module that fails to import always runs, so its error shows.
-    Shards take whole classes in turn (each migrates once): most database classes are one
-    long test, so the number of classes, not of tests, is what is balanced. Without a database,
-    the tests that need one are left to the database jobs."""
+    Shards take whole classes (each migrates once), balanced by how long each class takes:
+    most database classes are one long test, so their number of tests says nothing. Without a
+    database, the tests that need one are left to the database jobs."""
     broken = [t for t in tests if isinstance(t, unittest.loader._FailedTest)]
     classes = {}
     for test in tests:
@@ -64,12 +89,8 @@ def selected(tests, database_only, part, without_database=False):
         if without_database and needs_database:
             continue
         classes.setdefault(f"{type(test).__module__}.{type(test).__qualname__}", []).append(test)
-    index, count = part
-    if without_database:
-        return broken + [t for n in balanced(classes, part) for t in classes[n]]
-    return broken + [
-        t for i, n in enumerate(sorted(classes)) if i % count == index - 1 for t in classes[n]
-    ]
+    weigh = database_weight if database_only else weight
+    return broken + [t for n in balanced(classes, part, weigh) for t in classes[n]]
 
 
 def main():
