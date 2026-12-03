@@ -388,6 +388,11 @@ test("a state whose only Senate race is a special election is in the default vie
   await settle();
   assert(d.querySelector("#result-content").textContent.includes("424,242"));
   assert.equal(d.querySelectorAll(".variant-tabs").length, 0);
+  // With no tab to say so, the title says it is a special election.
+  assert(
+    d.querySelector("#result-title").textContent.endsWith("Special election"),
+    d.querySelector("#result-title").textContent,
+  );
 });
 
 // From the day a runoff is held the page opens on it, until a tab is chosen; before that day it

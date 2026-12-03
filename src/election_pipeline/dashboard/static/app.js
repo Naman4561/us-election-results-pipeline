@@ -612,10 +612,13 @@ function renderStatePanel() {
   $("result-scope").textContent = view.county
     ? "COUNTY RESULTS"
     : "STATE RESULTS";
+  // A seat that is a special election and nothing else (Florida's and Ohio's Senate seats) has
+  // no tab to say so: its title does.
   $("result-title").textContent =
-    view.office === "house"
+    (view.office === "house"
       ? race || offices[view.office]
-      : offices[view.office];
+      : offices[view.office]) +
+    (contest?.kind === "special" ? " · Special election" : "");
   const county = contest?.counties?.[view.county];
   const feed = state.county_feeds?.[view.county];
   const partial = state.county_collection;
