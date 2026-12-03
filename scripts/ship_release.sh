@@ -15,7 +15,10 @@
 #
 # Follow it with `journalctl -u election-ship-SHORT -f`. Its last line is the outcome
 # ("== result: released" or "== result: not shipped"), which stays in the journal after
-# the unit is collected. This is the only ship procedure; do not ship with copies of it.
+# the unit is collected. "released" is printed only after the last step passed: a stop or hangup
+# (a systemd restart, an upgrade) is "not shipped", whatever status it leaves. Check
+# `readlink -f /opt/election-releases/current` as well. This is the only ship procedure; do not
+# ship with copies of it.
 #
 # It gives up without changing anything if CI fails, stays queued (a GitHub outage),
 # or does not finish in time, or if the branch has moved past the approved revision.
@@ -46,15 +49,23 @@ api='https://api.github.com/repos/Naman4561/us-election-results-pipeline'
 ci_seconds="${SHIP_CI_SECONDS:-21600}"
 queued_seconds="${SHIP_QUEUED_SECONDS:-1800}"
 now() { TZ=America/New_York date '+%H:%M:%S %Z'; }
+# "released" is said only after the last step has passed (``shipped``), never for a bare exit
+# status of 0: a process stopped midway (a systemd restart, an upgrade) is not a release.
+shipped=0
 outcome() {
     local status=$?
-    if ((status == 0)); then
+    if ((status == 0 && shipped == 1)); then
         printf '== result: released %s (exit 0) %s\n' "$revision" "$(now)"
+    elif ((status == 0)); then
+        printf '== result: not shipped %s (stopped before the release finished) %s\n' "$revision" "$(now)"
     else
         printf '== result: not shipped %s (exit %s) %s\n' "$revision" "$status" "$(now)"
     fi
 }
 trap outcome EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+trap 'exit 129' HUP
 
 # GitHub's unauthenticated API allows 60 requests an hour (a 304 is counted too). A job cannot
 # finish sooner than it has in the last five runs of the same CI suite, so no poll is made
@@ -256,4 +267,5 @@ if [[ "$(readlink -f /opt/election-releases/current)" != "$release" ]]; then
     printf '== current is not %s after the release\n' "$release"
     exit 1
 fi
+shipped=1
 printf '== released %s %s\n' "$revision" "$(now)"

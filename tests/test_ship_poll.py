@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -262,6 +263,48 @@ class ShipPollTests(unittest.TestCase):
         self.assertIn('SHIP_SUITE="$suite" SHIP_HISTORY="$history"', text)
         self.assertIn('[[ "$verdict" == *pause=* ]] && pause="${verdict##*pause=}"', text)
         self.assertIn('sleep "$pause"', text)
+
+
+@unittest.skipUnless(shutil.which("bash"), "needs bash")
+class ShipOutcomeTests(unittest.TestCase):
+    """The result line says "released" only when the last step passed, not for any exit 0."""
+
+    def run_snippet(self, body):
+        text = script()
+        header = re.search(r"(now\(\) \{.*?trap 'exit 129' HUP\n)", text, re.S)[1]
+        shell = f"revision={REVISION}\n{header}\n{body}\n"
+        # On stdin, with LF line endings on every platform: a path or a -c argument is mangled
+        # by the Windows shells.
+        done = subprocess.run(
+            ["bash", "-s"],
+            input=shell.encode(),
+            capture_output=True,
+            timeout=30,
+            check=False,
+        )
+        return done.stdout.decode()
+
+    def test_a_finished_ship_is_released(self):
+        out = self.run_snippet("shipped=1; exit 0")
+        self.assertIn("== result: released", out)
+
+    def test_a_clean_exit_before_the_last_step_is_not_a_release(self):
+        out = self.run_snippet("exit 0")
+        self.assertIn("== result: not shipped", out)
+        self.assertNotIn("released", out)
+
+    def test_a_failure_is_not_a_release(self):
+        out = self.run_snippet("exit 3")
+        self.assertIn("(exit 3)", out)
+        self.assertNotIn("released", out)
+
+    @unittest.skipIf(sys.platform == "win32", "signals are POSIX")
+    def test_a_stop_signal_is_not_a_release(self):
+        for name, code in (("TERM", 143), ("HUP", 129), ("INT", 130)):
+            with self.subTest(name):
+                out = self.run_snippet(f"kill -{name} $$; sleep 5")
+                self.assertIn(f"(exit {code})", out)
+                self.assertNotIn("released", out)
 
 
 if __name__ == "__main__":
