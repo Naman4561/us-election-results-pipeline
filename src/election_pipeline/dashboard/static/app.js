@@ -632,11 +632,9 @@ function renderStatePanel() {
   $("result-runoff").hidden = !runoff;
   const target = $("result-content");
   target.replaceChildren();
-  // The state's own elections to switch between (the map moves with them), then, for a seat
-  // held more than once, that seat's.
-  const bar = electionTabBar(code);
-  if (bar) target.append(bar);
-  const tabs = variantTabs(code, race);
+  // One bar: the state's elections to switch between, which the map and the open seat follow.
+  // A state with one election has none; a seat held more than once there keeps its own.
+  const tabs = electionTabBar(code) || variantTabs(code, race);
   if (tabs) target.append(tabs);
   const result = statusFor(code, race, view.county),
     stats = result.stats;
@@ -1031,6 +1029,14 @@ function variantTabs(code, race) {
 function electionTabBar(only) {
   const { base, labels } = electionTabs(only);
   if (!labels.length) return null;
+  // A state with one election of the office (Florida's and Ohio's special Senate seats) has
+  // nothing to switch between: no bar.
+  if (only) {
+    const regular = (data.coverage[only] || []).some(
+      (id) => inOffice(seatOf(only, id)) && !tabOf(only, id),
+    );
+    if (labels.length + (regular ? 1 : 0) < 2) return null;
+  }
   const tabs = element("div", undefined, "tabs variant-tabs election-tabs");
   tabs.setAttribute("role", "tablist");
   tabs.setAttribute("aria-label", "Election shown on the map");
@@ -1040,9 +1046,11 @@ function electionTabBar(only) {
     button.setAttribute("aria-selected", String(view.tab === label));
     button.dataset.tab = label || "";
     button.addEventListener("click", () => {
+      // In a state the open seat stays open: it moves to its race of the chosen election.
+      const seat = only ? seatOf(only, raceFor(only)) : null;
       view.tab = label;
       tabChosen = true;
-      view.race = null;
+      view.race = only ? raceInTab(only, seat) || seat : null;
       view.county = null;
       writeLocation();
       render();

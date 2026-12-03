@@ -128,8 +128,10 @@ the regular race first ("Regular", or "General" beside a runoff), then each spec
 chosen tab is in the page address. The Senate and Governor maps and the national view still show the
 regular race; a House district is listed once, whatever its tabs.
 
-The same tabs are on a state's own panel, and its map moves with them (a seat with no election of the
-chosen kind is drawn as holding none). Until a tab is chosen, or comes in the address, the page opens on
+The same tabs are on a state's own panel, as its one bar (a seat has no tabs of its own beside it): its
+map moves with them, and the open seat moves to its race of the chosen election (a seat with no election
+of that kind is drawn as holding none). A state with a single election of the office, such as Florida's
+or Ohio's special Senate seat, has no bar. Until a tab is chosen, or comes in the address, the page opens on
 the Runoff tab from the day the runoff is held (the date in `[races.runoff]`, which the payload carries on
 the runoff race), in Eastern time, and on the regular election before it; "Runoff pending" is shown only
 until that day. Choosing a tab, or another office, ends or restarts that default.
