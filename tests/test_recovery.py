@@ -659,6 +659,57 @@ class InventoryDatabaseTests(unittest.TestCase):
         self.assertEqual(self.inventory(previous=later), later)
         self.assertNotEqual(self.inventory(layout=later), later)
 
+    def test_a_new_column_stops_old_fingerprints_being_reused(self):
+        # On Dec 3 the restore check failed on every release older than the migration that
+        # added county_fips: their fingerprints were reused, made before the column existed.
+        first = self.load(self.f.rows)
+        backup = self.inventory()
+        self.assertIn("columns", backup["landing.results"])
+        with connect(self.db) as conn:
+            conn.execute("ALTER TABLE landing.results ADD COLUMN spare text NOT NULL DEFAULT ''")
+        self.addCleanup(self.drop_spare_column)
+
+        later = self.inventory(previous=backup)
+        self.assertNotEqual(
+            later["landing.results"]["columns"], backup["landing.results"]["columns"]
+        )
+        self.assertNotEqual(
+            later["landing.results"]["releases"][str(first)],
+            backup["landing.results"]["releases"][str(first)],
+        )
+        # A table the migration did not touch keeps its reused fingerprints.
+        self.assertEqual(later["landing.result_methods"], backup["landing.result_methods"])
+        # And the restore check's full recompute agrees with what the backup now records.
+        self.assertEqual(self.inventory(layout=later), later)
+
+        # A backup from before shapes were recorded has none to compare: made afresh.
+        old = {
+            name: {k: v for k, v in entry.items() if k != "columns"}
+            for name, entry in later.items()
+        }
+        with patch.object(recovery, "release_digests", wraps=recovery.release_digests) as digests:
+            again = self.inventory(previous=old)
+        self.assertTrue(digests.call_count >= 1)
+        self.assertEqual(again, later)
+
+    def drop_spare_column(self):
+        with connect(self.db) as conn:
+            conn.execute("ALTER TABLE landing.results DROP COLUMN IF EXISTS spare")
+
+    def test_a_backup_without_recorded_shapes_is_checked_without_them(self):
+        self.load(self.f.rows)
+        current = self.inventory()
+        old = {
+            **current,
+            "landing.results": {
+                k: v for k, v in current["landing.results"].items() if k != "columns"
+            },
+        }
+        checked = self.inventory(layout=old)
+        self.assertNotIn("columns", checked["landing.results"])
+        self.assertIn("columns", checked["landing.result_methods"])
+        self.assertEqual(checked, old)
+
     def test_tables_keyed_by_release_line_are_found_and_others_are_not(self):
         with connect(self.db) as conn:
             found = recovery.keyed_by_line(conn, recovery.SCHEMAS)

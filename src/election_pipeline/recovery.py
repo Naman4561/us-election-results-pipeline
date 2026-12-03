@@ -166,6 +166,18 @@ def release_digests(conn, schema, table, order, releases=None, group="release_id
     }
 
 
+def table_shape(conn, schema, table):
+    """A digest of a table's column names and types, which decide how its rows serialize."""
+    digest = hashlib.sha256()
+    for row in conn.execute(
+        "SELECT column_name, data_type FROM information_schema.columns "
+        'WHERE table_schema = %s AND table_name = %s ORDER BY column_name COLLATE "C"',
+        (schema, table),
+    ).fetchall():
+        digest.update(f"{row['column_name']} {row['data_type']}\n".encode())
+    return digest.hexdigest()
+
+
 def per_release(conn, schema, table, order, known=None, group="release_id"):
     """A table's fingerprint from its releases' (or publications'), reusing ``known`` ones."""
     column = sql.Identifier(group)
@@ -248,10 +260,18 @@ def inventory(conn, schemas=SCHEMAS, *, previous=None, layout=None):
         name = table["table_schema"] + "." + table["table_name"]
         if name in grouped and (layout is None or "releases" in layout.get(name, {})):
             order, group = grouped[name]
-            known = (previous or {}).get(name, {}).get("releases")
+            shape = table_shape(conn, table["table_schema"], table["table_name"])
+            before = (previous or {}).get(name, {})
+            # A release's rows never change, but how they serialize does when the table
+            # gains a column: a fingerprint is reused only for the shape it was made under.
+            # (A backup from before shapes were recorded has none, so it is made afresh.)
+            known = before.get("releases") if before.get("columns") == shape else None
             result[name] = per_release(
                 conn, table["table_schema"], table["table_name"], order, known, group
             )
+            # Checking a backup that recorded no shape compares what it recorded.
+            if layout is None or "columns" in layout[name]:
+                result[name]["columns"] = shape
             continue
 
         digest = hashlib.sha256()

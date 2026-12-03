@@ -67,6 +67,15 @@ check recomputes every release from the restored copy, so a row changed in place
 its release was fingerprinted fails the check. A backup from before per-release
 fingerprints is checked whole, as it was made.
 
+Each per-release table also records a digest of its column names and types (`columns`).
+A previous fingerprint is reused only when that digest is unchanged: adding a column
+changes how every old row serializes without changing any count, and on Dec 3, 2026 the
+reused fingerprints of three tables (`landing.results`, `serving.county_results`,
+`serving.county_method_results`) made the restore check fail after migrations 031 and 032.
+The first backup after a column change reads those tables in full. A backup that recorded
+no digest is checked without one. Backups made between Nov 28 and the release carrying
+this change hold the stale fingerprints and will not pass a restore check.
+
 ## Retention
 
 | Where | Kept | How |
