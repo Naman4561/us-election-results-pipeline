@@ -4638,9 +4638,9 @@
    "max_age_seconds": null
   },
   "az_2026_general": {
-   "mode": "manual",
+   "mode": "http",
    "final": false,
-   "max_age_seconds": 21600
+   "max_age_seconds": null
   },
   "ca_2026_general": {
    "mode": "http",

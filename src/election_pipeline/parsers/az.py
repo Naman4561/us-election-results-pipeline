@@ -1,8 +1,8 @@
-"""Arizona Secretary of State: the Enhanced Voting results export, saved by hand.
+"""Arizona Secretary of State: the Enhanced Voting results export.
 
-The operator saves the Secretary of State's results export,
-``export-110326GeneralElection.json`` (from app.enhancedvoting.com), and imports it as a
-manual source (docs/manual-results.md). It holds the election's statewide ``results``
+The collector downloads the Secretary of State's results export,
+``export-110326GeneralElection.json`` (from app.enhancedvoting.com), as one file (an
+operator's saved copy of it imports the same way). It holds the election's statewide ``results``
 and, in ``localResults``, the same contests for each of the 15 counties, with precinct
 detail that is not used here.
 

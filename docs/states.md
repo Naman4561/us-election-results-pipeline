@@ -10,7 +10,7 @@ this page explains them.
 | Alabama | Secretary of State's statewide page and its Export Data workbook (collected) | Senate, Governor, House 1–7 (9) | All 67 counties | Total only |
 | Alaska | Division of Elections precinct CSV, and the House race's RCV Detailed Report | Senate, Governor, House at-large (3) | By State House district (40) | Total only (first choice); House rounds statewide |
 | Arkansas | Tally (Secretary of State) | Senate, Governor, House 1–4 (6) | All 75 counties | Total only |
-| Arizona | Saved by hand from the Secretary of State's Enhanced Voting export (JSON) | Governor, House 1–9 (10) | All 15 counties | Early ballots, Early A.R.S. 16-579, Late Early, Election Day, provisional (Arizona's own groups) |
+| Arizona | The Secretary of State's Enhanced Voting export (JSON), collected | Governor, House 1–9 (10) | All 15 counties | Early ballots, Early A.R.S. 16-579, Late Early, Election Day, provisional (Arizona's own groups) |
 | California | Secretary of State results API | Governor, House 1–52 (53) | No | Total only |
 | Colorado | Clarity | Senate, Governor, House 1–8 (10) | All 64 counties | Total only |
 | Connecticut | Secretary of the State's results app data files (collected) | Governor, House 1–5 (6) | No (reported by town; 169 towns) | Total only |
@@ -141,7 +141,7 @@ zero.
   write-in rows is stored as no party; no party is inferred. North Carolina's absentee
   demographics are a separate dataset in their own tables.
 - **Arizona:** the Enhanced Voting export (JSON, about 72 MB with precinct detail) is
-  saved by hand. Every county adds up to the statewide counts; county party labels vary,
+  collected as one file. Every county adds up to the statewide counts; county party labels vary,
   so the statewide party is used. Its five vote groups are stored under Arizona's own
   names (`early_ballot`, `early_ars_16_579`, `late_early`, `election_day`,
   `provisional`; migration 028): its "Early Voting" group is its early ballots, most

@@ -15,7 +15,6 @@ from election_pipeline.states import STATES
 ROOT = Path(__file__).resolve().parents[1]
 GOLDEN = ROOT / "tests/fixtures/registry/registry_2026.json"
 MANUAL = {
-    "az_2026_general",
     "ks_2026_general",
     "ky_2026_general",
     "me_2026_general",

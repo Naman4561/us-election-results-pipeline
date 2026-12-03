@@ -4,7 +4,7 @@ Manual acquisition replaces HTTP collection for one source. It keeps the same
 state parser, raw archive contract, database tables, dbt checks, publication gate,
 backup/restore gate and dashboard.
 
-Seventeen states are imported this way: Arizona, Illinois, Kansas, Kentucky, Maine,
+Sixteen states are imported this way: Illinois, Kansas, Kentucky, Maine,
 Michigan, Missouri, New Hampshire, New Jersey, Nevada, New York, Ohio, Oklahoma,
 Pennsylvania, Tennessee, Wisconsin and Wyoming. Each is a source whose site refuses
 automated clients, closed its feed, or posts results only county by county or as
