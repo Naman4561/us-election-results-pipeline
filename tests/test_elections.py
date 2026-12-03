@@ -36,12 +36,15 @@ class DefinitionTests(unittest.TestCase):
         golden = json.loads(GOLDEN.read_text(encoding="utf-8"))
         found = describe(load())
         # Compared part by part so a difference names the state or source it is in.
-        self.assertEqual(found["collector"], golden["collector"])
+        # A change that is meant: python scripts/regenerate_registry_golden.py (it also
+        # records the new SHA-256 in the fixture ledger, which test_fixtures checks).
+        hint = "if the change is meant, run: python scripts/regenerate_registry_golden.py"
+        self.assertEqual(found["collector"], golden["collector"], hint)
         for part in ("states", "sources", "acquisition"):
-            self.assertEqual(set(found[part]), set(golden[part]), part)
+            self.assertEqual(set(found[part]), set(golden[part]), f"{part}: {hint}")
             for name in golden[part]:
-                self.assertEqual(found[part][name], golden[part][name], f"{part} {name}")
-        self.assertEqual(found, golden)
+                self.assertEqual(found[part][name], golden[part][name], f"{part} {name}: {hint}")
+        self.assertEqual(found, golden, hint)
 
     def test_the_registry_and_the_sources_are_the_definition(self):
         election = load()

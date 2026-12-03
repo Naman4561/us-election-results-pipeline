@@ -174,7 +174,10 @@ to reproduce it, including how each source arrives. County units stay a
    limits and how each source is acquired (17 manual, with their final flags and limits, from
    production's catalog on Nov 25). `tests/test_elections.py` requires the definition to
    reproduce it exactly, part by part so a difference names its state or source, and, until
-   3.2, to equal the objects `states.py` and `sources.toml` produce.
+   3.2, to equal the objects `states.py` and `sources.toml` produce. A deliberate later
+   change (Arizona moved to http on Dec 3) is accepted with
+   `scripts/regenerate_registry_golden.py`, which rewrites the snapshot and the SHA-256 the
+   fixture ledger keeps for it together.
 2. **3.1 changes no consumer.** It adds the definition, the loader and the tests only.
    Production code still reads `states.py` and `sources.toml`, so nothing can change.
 3. **3.2 switches the consumers** (`STATES` and sources derive from the definition). Its

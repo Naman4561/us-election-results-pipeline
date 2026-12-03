@@ -48,9 +48,14 @@ class FixtureProvenanceTests(unittest.TestCase):
                 # endings and may check it out with CRLF; its record is of the LF form.
                 if b"\0" not in raw[:8000]:
                     hashes.add(hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest())
+                hint = (
+                    " (the golden registry: python scripts/regenerate_registry_golden.py)"
+                    if path.name == "registry_2026.json"
+                    else ""
+                )
                 self.assertTrue(
                     hashes & set(_hex_values(ledger.read_text(encoding="utf-8"))),
-                    f"{ledger.relative_to(FIXTURES)} does not record this file",
+                    f"{ledger.relative_to(FIXTURES)} does not record this file{hint}",
                 )
 
 

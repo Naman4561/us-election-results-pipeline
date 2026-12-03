@@ -21,7 +21,11 @@ read it, and who is on the ballot.
    members, and `min_interval_seconds = 600` (every 15 minutes; the worker's cycle). A
    manual source says `mode = "manual"` under `[acquisition]` (with `max_age_seconds`, and
    `final` once its issuer posts nothing more); its URL is the page an operator saves
-   files from, and nothing polls it.
+   files from, and nothing polls it. A change to any definition file (a new state, a
+   source's acquisition or settings) must also be accepted in the golden record
+   `tests/fixtures/registry/registry_2026.json` and its SHA-256 in the fixture ledger:
+   `python scripts/regenerate_registry_golden.py` (`--note TEXT` adds a line to the
+   ledger's history) does both and prints what changed; `--check` changes nothing.
 3. **Write the parser** `src/election_pipeline/parsers/<code>.py`. Its `parse` reads the
    official format, reusing a platform reader where the state uses one (`clarity`,
    `enhanced_voting`, `enr_platform`, `tally`, `workbook`, `readers`, `html`), checks
