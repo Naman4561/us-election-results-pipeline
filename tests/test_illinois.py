@@ -237,7 +237,8 @@ class ChicagoTests(unittest.TestCase):
     def test_citywide_counts_and_their_wards_add_up(self):
         responses = chicago()
         self.assertEqual(len(responses), 11)
-        senate = dict(sites.chicago_results(responses["IL-US-SEN-2"], "IL-US-SEN-2"))
+        # The captured files are named as a bundle stores them, before the contest id convention.
+        senate = dict(sites.chicago_results(responses["IL-SEN"], "IL-US-SEN-2"))
         self.assertEqual(
             senate,
             {
@@ -252,7 +253,7 @@ class ChicagoTests(unittest.TestCase):
                 self.assertTrue(sites.chicago_results(body, race))
 
     def test_a_changed_count_is_refused(self):
-        body = chicago()["IL-US-HOU-08"].decode()
+        body = chicago()["IL-08"].decode()
         # The dialog's HTML is JSON-escaped: ">472<" is ">472<".
         for old, new in (("1,271", "1,272"), ("\\u003E472\\u003C", "\\u003E473\\u003C")):
             with self.subTest(old):
