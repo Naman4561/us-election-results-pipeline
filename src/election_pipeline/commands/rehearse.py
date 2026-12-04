@@ -36,7 +36,8 @@ REVISION = re.compile(r"[0-9a-f]{40}")
 # Smallest first, so a problem shows before the long Nebraska run.
 HISTORY = ("mn", "tx", "ms", "nc", "ne")
 FREE_BYTES = 12 * 1024**3
-KEPT_BYTES = 4 * 1024**3  # what a copy (not a link) of the non-raw data may take
+KEPT_BYTES = 4 * 1024**3  # what a copy (not a link) of the other data may take
+LINKED = ("raw", "metadata", "parsed", "publications")  # written once (recovery.py)
 
 
 def names(revision):
@@ -82,13 +83,13 @@ def prepare(args):
         )
     if work.exists():
         raise ValueError(f"{work} exists: clean up the earlier rehearsal first")
+    live_data = Path(live["DATA_DIR"])
+    kept = sum(size(p) for p in live_data.iterdir() if p.name not in LINKED)
+    if kept > KEPT_BYTES:
+        raise ValueError(f"The data to copy is {kept // 1024**2} MB: too big to copy")
     work.mkdir(parents=True, mode=0o700)
     for sub in ("state", "backups", "reports"):
         (work / sub).mkdir(mode=0o700)
-    live_data = Path(live["DATA_DIR"])
-    kept = sum(size(p) for p in live_data.iterdir() if p.name != "raw")
-    if kept > KEPT_BYTES:
-        raise ValueError(f"The non-raw data is {kept // 1024**2} MB: too big to copy")
 
     # The newest backup: its database and the deployment catalog made at the same moment.
     backup = dict(dotenv_values(BACKUP_ENV))
@@ -153,12 +154,19 @@ def prepare(args):
         applied = migrate(conn, root=checkout)
     print(json.dumps({"step": "migrated", "applied": applied}), flush=True)
 
-    # Raw files never change once written: link them. Everything else is copied.
+    # The directories whose files are written once (the backup treats them so: recovery.py) are
+    # linked, not copied, except the ``latest.json`` files in them, which are rewritten. Everything
+    # else is copied. A link shares production's file, so nothing that rewrites a file in place may
+    # reach one: the copies below are the only files the rehearsal could rewrite.
     data = work / "data"
     data.mkdir(mode=0o755)
     for entry in live_data.iterdir():
-        flag = "-al" if entry.name == "raw" else "-a"
+        flag = "-al" if entry.name in LINKED else "-a"
         subprocess.run(["cp", flag, str(entry), str(data / entry.name)], check=True)
+    for name in LINKED:
+        for linked in sorted((data / name).rglob("latest.json")):
+            linked.unlink()
+            shutil.copy2(live_data / linked.relative_to(data), linked)
     print(json.dumps({"step": "data_copied", "kept_mb": kept // 1024**2}), flush=True)
 
     value = json.loads((bundle / "deployment-catalog.json").read_text(encoding="utf-8"))
