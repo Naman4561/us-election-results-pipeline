@@ -173,7 +173,7 @@ class NewStateTests(unittest.TestCase):
         self.assertEqual(report["county_reconciliation"], "passed")
         self.assertEqual(report["vote_methods"], [])
         rows = self.read(report, "county_results.csv")
-        names = {r["choice"] for r in rows if r["contest_id"] == "SD-AL"}
+        names = {r["choice"] for r in rows if r["contest_id"] == "SD-US-HOU-00"}
         # The CSV writes 'Nikki' and the workbook "Nikki"; both are the same candidate.
         self.assertIn("Nicole 'Nikki' Gronli", names)
         self.assertIn("BROOKINGS", {r["county"] for r in rows})  # "(Vote Center)" removed
@@ -269,15 +269,15 @@ class NewStateTests(unittest.TestCase):
     def test_nm_privacy_masked_county_is_left_out_and_never_reconstructed(self):
         report = self.parse("NM")
         self.assertEqual(report["county_reconciliation"], "passed_except_privacy_masked_counties")
-        self.assertEqual(report["privacy_masked_counties"], {"NM-02": ["CHAVES"]})
+        self.assertEqual(report["privacy_masked_counties"], {"NM-US-HOU-02": ["CHAVES"]})
         self.assertEqual(set(report["vote_method_status"].values()), {"not_reported"})
         rows = self.read(report, "county_results.csv")
-        district = [r for r in rows if r["contest_id"] == "NM-02"]
+        district = [r for r in rows if r["contest_id"] == "NM-US-HOU-02"]
         self.assertNotIn("CHAVES", {r["county"] for r in district})
         official = {
             r["choice"]: r["total_votes"]
             for r in self.read(report, "contest_results.csv")
-            if r["contest_id"] == "NM-02"
+            if r["contest_id"] == "NM-US-HOU-02"
         }
         counted = {}
         for r in district:
@@ -286,7 +286,7 @@ class NewStateTests(unittest.TestCase):
         self.assertEqual(official["GREGORY G CUNNINGHAM"] - counted["GREGORY G CUNNINGHAM"], 65)
         self.assertGreater(official["GABRIEL VASQUEZ"] - counted["GABRIEL VASQUEZ"], 0)
         payload = self.payload("NM", report)
-        self.assertTrue(payload["races"]["NM-02"]["county_privacy_masked"])
+        self.assertTrue(payload["races"]["NM-US-HOU-02"]["county_privacy_masked"])
 
     def nm_senate(self, edit):
         raw = members("NM")["county-nm-sen.xlsx"]
@@ -308,10 +308,10 @@ class NewStateTests(unittest.TestCase):
         )
         report = self.parse("NM", masked)
         self.assertEqual(report["outcome"], "parsed", report)
-        self.assertEqual(report["privacy_masked_counties"]["NM-SEN"], ["BERNALILLO"])
+        self.assertEqual(report["privacy_masked_counties"]["NM-US-SEN-2"], ["BERNALILLO"])
         payload = self.payload("NM", report)
-        self.assertTrue(payload["races"]["NM-SEN"]["county_privacy_masked"])
-        self.assertNotIn("BERNALILLO", payload["races"]["NM-SEN"]["counties"])
+        self.assertTrue(payload["races"]["NM-US-SEN-2"]["county_privacy_masked"])
+        self.assertNotIn("BERNALILLO", payload["races"]["NM-US-SEN-2"]["counties"])
 
     def test_nm_masks_that_do_not_add_up_and_altered_counts_rejected(self):
         # "*" without the matching drop in TOTALS, and TOTALS above the statewide CSV.
@@ -365,7 +365,7 @@ class NewStateTests(unittest.TestCase):
 
         report = self.parse("NM", methods(0))
         self.assertEqual(report["outcome"], "parsed", report)
-        self.assertEqual(report["vote_method_status"]["NM-SEN"], "reported_not_stored")
+        self.assertEqual(report["vote_method_status"]["NM-US-SEN-2"], "reported_not_stored")
         self.failed("NM", methods(1))
 
     def test_nm_export_controls_are_found_by_race_id(self):
@@ -387,7 +387,7 @@ class NewStateTests(unittest.TestCase):
         report = self.parse("FL")
         self.assertEqual(report["statewide_totals"], "sum_of_official_county_rows")
         contests = self.read(report, "contest_results.csv")
-        governor = {r["choice"]: r for r in contests if r["contest_id"] == "FL-GOV"}
+        governor = {r["choice"]: r for r in contests if r["contest_id"] == "FL-ST-GOV"}
         self.assertIn("Jolly / Graham", governor)
         self.assertIn("Donalds / Avila", governor)
         self.assertTrue(any(r["choice_party"] == "WRI" for r in governor.values()))

@@ -2,7 +2,7 @@
  "state": "WA",
  "provenance": "Enhanced Voting ballot-option IDs and counties. Reviewed from the official captures recorded in tests/fixtures/nine_states/provenance.json (November 6, 2026 UTC).",
  "races": {
-  "WA-01": {
+  "WA-US-HOU-01": {
    "candidates": [
     "54c40000-9064-bbec-27d0-08df15c0a82a",
     "54c40000-9064-bbec-c919-08df15c0a829",
@@ -13,7 +13,7 @@
     "Snohomish"
    ]
   },
-  "WA-02": {
+  "WA-US-HOU-02": {
    "candidates": [
     "54c40000-9064-bbec-3d49-08df15c0a82a",
     "54c40000-9064-bbec-41f0-08df15c0a82a",
@@ -27,7 +27,7 @@
     "Whatcom"
    ]
   },
-  "WA-03": {
+  "WA-US-HOU-03": {
    "candidates": [
     "54c40000-9064-bbec-56e1-08df15c0a82a",
     "54c40000-9064-bbec-51e8-08df15c0a82a",
@@ -43,7 +43,7 @@
     "Wahkiakum"
    ]
   },
-  "WA-04": {
+  "WA-US-HOU-04": {
    "candidates": [
     "54c40000-9064-bbec-6583-08df15c0a82a",
     "54c40000-9064-bbec-6a14-08df15c0a82a",
@@ -60,7 +60,7 @@
     "Yakima"
    ]
   },
-  "WA-05": {
+  "WA-US-HOU-05": {
    "candidates": [
     "54c40000-9064-bbec-7fed-08df15c0a82a",
     "54c40000-9064-bbec-78b8-08df15c0a82a",
@@ -81,7 +81,7 @@
     "Whitman"
    ]
   },
-  "WA-06": {
+  "WA-US-HOU-06": {
    "candidates": [
     "54c40000-9064-bbec-8e8a-08df15c0a82a",
     "54c40000-9064-bbec-92e2-08df15c0a82a",
@@ -96,7 +96,7 @@
     "Pierce"
    ]
   },
-  "WA-07": {
+  "WA-US-HOU-07": {
    "candidates": [
     "54c40000-9064-bbec-a211-08df15c0a82a",
     "54c40000-9064-bbec-a699-08df15c0a82a",
@@ -106,7 +106,7 @@
     "King"
    ]
   },
-  "WA-08": {
+  "WA-US-HOU-08": {
    "candidates": [
     "54c40000-9064-bbec-b8e0-08df15c0a82a",
     "54c40000-9064-bbec-b482-08df15c0a82a",
@@ -121,7 +121,7 @@
     "Snohomish"
    ]
   },
-  "WA-09": {
+  "WA-US-HOU-09": {
    "candidates": [
     "54c40000-9064-bbec-caaf-08df15c0a82a",
     "54c40000-9064-bbec-c66d-08df15c0a82a",
@@ -131,7 +131,7 @@
     "King"
    ]
   },
-  "WA-10": {
+  "WA-US-HOU-10": {
    "candidates": [
     "54c40000-9064-bbec-dda2-08df15c0a82a",
     "54c40000-9064-bbec-d959-08df15c0a82a",

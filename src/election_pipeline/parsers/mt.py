@@ -115,8 +115,8 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         raise ValueError("Montana export lacks a selected contest")
     if len(official) != 1:
         raise ValueError("Montana export mixes unofficial and official sheets")
-    if set(found[f"{source.state}-SEN"][1]) != set(spelled):
-        raise ValueError("MT-SEN: Montana export lacks a county")
+    if set(found[state_adapter(source.state).senate_id][1]) != set(spelled):
+        raise ValueError("MT-US-SEN-2: Montana export lacks a county")
     rows = []
     for race, (listed, counties, totals, done, total) in found.items():
         for (name, party), votes in zip(listed, totals):

@@ -4,7 +4,8 @@ The live results feed (parsers/ky.py) and its data files refuse automated client
 election week, so the operator saves, from the browser, the Statewide results page with
 one race's "County Results" view open, once for each race (as a single-file web page,
 MHTML), and imports the seven pages unchanged as one zip (``results.zip``; members
-``KY-SEN.mhtml`` and ``KY-01.mhtml`` to ``KY-06.mhtml``).
+``KY-SEN.mhtml`` and ``KY-01.mhtml`` to ``KY-06.mhtml``: names saved pages have always had,
+whatever the races' contest ids are).
 
 Each page holds every contest's statewide totals and its race's votes by county. Every
 page must be the same update of the same election; each race's counties must add up,
@@ -20,11 +21,19 @@ import zipfile
 from datetime import datetime, timedelta, timezone
 from html import unescape
 
-from election_pipeline import parse_report
+from election_pipeline import contests, parse_report
 from election_pipeline.parsers.readers import formatted_count, row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
 from election_pipeline.platforms import kentucky, party_names
+
+
+def member_name(race):
+    """The name of a race's saved page in the import zip: ``KY-SEN.mhtml``, ``KY-01.mhtml``.
+    These are the names the pages were saved and stored under, so they are not the race's
+    contest id."""
+    return f"{contests.legacy(race)}.mhtml"
+
 
 # The feed's PoliticalParties list (PartyId -> Abbreviation), from its Nov 3 capture.
 PARTIES = party_names("KY")
@@ -91,7 +100,7 @@ def read(html, member, site):
         raise ValueError(f"Kentucky {member} has no single race's county results")
     title = " ".join(unescape(titles[0]).split())
     race = site.race(title)
-    if race is None or f"{race}.mhtml" != member:
+    if race is None or member_name(race) != member:
         raise ValueError(f"Kentucky {member} holds {title!r}")
     counties = {}
     for chunk in modal.split('<div class="divTableHeadCell">')[1:]:
@@ -120,7 +129,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
     wanted = state_adapter(source.state).races
     with zipfile.ZipFile(io.BytesIO(raw)) as bundle:
         entries = bundle.infolist()
-        if {e.filename for e in entries} != {f"{race}.mhtml" for race in wanted} or any(
+        if {e.filename for e in entries} != {member_name(race) for race in wanted} or any(
             e.file_size > MAX_BYTES or e.flag_bits & 1 for e in entries
         ):
             raise ValueError("Kentucky import needs one saved page per race, and only those")

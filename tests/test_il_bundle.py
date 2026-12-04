@@ -137,8 +137,8 @@ class IllinoisBundleTests(unittest.TestCase):
                     "authority": "Adams",
                     "report": "canvassed",
                     "transcribed_by": "Claude",
-                    "races": {"IL-SEN": {"Juliana Stratton": 10, "Don Tracy": 20}},
-                    "totals": {"IL-SEN": 30},
+                    "races": {"IL-US-SEN-2": {"Juliana Stratton": 10, "Don Tracy": 20}},
+                    "totals": {"IL-US-SEN-2": 30},
                 }
             ),
             encoding="utf-8",
@@ -188,8 +188,8 @@ class IllinoisBundleTests(unittest.TestCase):
                     "authority": "Adams",
                     "report": "canvassed",
                     "transcribed_by": "Claude",
-                    "races": {"IL-SEN": {"Juliana Stratton": 10, "Don Tracy": 20}},
-                    "totals": {"IL-SEN": 31},
+                    "races": {"IL-US-SEN-2": {"Juliana Stratton": 10, "Don Tracy": 20}},
+                    "totals": {"IL-US-SEN-2": 31},
                 }
             ),
             encoding="utf-8",

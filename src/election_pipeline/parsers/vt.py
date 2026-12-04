@@ -26,8 +26,8 @@ from election_pipeline.parsers.scope import verify_scope
 from election_pipeline.platforms import party_names
 
 OFFICES = {
-    ("federal.json", "REPRESENTATIVE TO CONGRESS"): "VT-AL",
-    ("statewide.json", "GOVERNOR"): "VT-GOV",
+    ("federal.json", "REPRESENTATIVE TO CONGRESS"): "VT-US-HOU-00",
+    ("statewide.json", "GOVERNOR"): "VT-ST-GOV",
 }
 STATEWIDE = "STATE WIDE"
 SHARED = {"BARRE", "NEWPORT", "RUTLAND", "ST. ALBANS"}

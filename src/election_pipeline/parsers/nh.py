@@ -28,10 +28,10 @@ from election_pipeline.parsers.workbook import Workbook
 from election_pipeline.platforms import party_names
 
 MEMBERS = {
-    "2026-ge-us-senator-summary.xlsx": ("NH-SEN", "United States Senator"),
-    "2026-ge-governor-summary.xlsx": ("NH-GOV", "Governor"),
-    "2026-ge-congressional-district-1.xlsx": ("NH-01", "Congressional District 1"),
-    "2026-ge-congressional-district-2.xlsx": ("NH-02", "Congressional District 2"),
+    "2026-ge-us-senator-summary.xlsx": ("NH-US-SEN-2", "United States Senator"),
+    "2026-ge-governor-summary.xlsx": ("NH-ST-GOV", "Governor"),
+    "2026-ge-congressional-district-1.xlsx": ("NH-US-HOU-01", "Congressional District 1"),
+    "2026-ge-congressional-district-2.xlsx": ("NH-US-HOU-02", "Congressional District 2"),
 }
 TITLE = "State of New Hampshire - General Election"
 # The import zip's layout, for scripts/pack_import.py (election_pipeline.packing).
@@ -76,7 +76,7 @@ def sheet(book, race, office):
     rows = [r for r in book.rows(name, sums=True) if any(v not in (None, "") for v in r)]
     if len(rows) < 5:
         raise ValueError(f"{race}: New Hampshire sheet is too short")
-    county_summary = race in ("NH-SEN", "NH-GOV")
+    county_summary = race in ("NH-US-SEN-2", "NH-ST-GOV")
     title, label = (rows[0][1], rows[1][1]) if county_summary else (rows[0][0], rows[1][0])
     date = rows[1][0] if county_summary else rows[2][0]
     if (
@@ -131,7 +131,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
     rows = []
     for member, (race, office) in MEMBERS.items():
         columns, places, totals = sheet(books[member], race, office)
-        if race in ("NH-SEN", "NH-GOV"):
+        if race in ("NH-US-SEN-2", "NH-ST-GOV"):
             if set(places) != set(COUNTIES):
                 raise ValueError(f"{race}: New Hampshire summary lacks a county")
             counties = places

@@ -25,13 +25,17 @@ DOWNLOADED = "2026-11-19T22:12:00+00:00"
 GOVERNOR = "9c3f603616365ee909467b2bb295abda2ea28c1de2f20ea0cf51001d99128ac0.json"
 HOUSE_2 = "d2973c4c2d29445299f29ec8da7fea119d50981a35d2665a776be617c157cfde.json"
 EXPECTED = {
-    "NV-GOV": {
+    "NV-ST-GOV": {
         "Aaron D. Ford": 568433,
         "Joseph Lombardo": 482325,
         "Danielle Ford": 32028,
         "None of These Candidates": 16228,
     },
-    "NV-02": {"Teresa F. Benitez-Thompson": 163773, "David Flippo": 143336, "Lynn Chapman": 17757},
+    "NV-US-HOU-02": {
+        "Teresa F. Benitez-Thompson": 163773,
+        "David Flippo": 143336,
+        "Lynn Chapman": 17757,
+    },
 }
 
 
@@ -97,23 +101,26 @@ class NevadaTests(unittest.TestCase):
         self.assertEqual(receipt["source_generated_at"], "2026-11-13T23:36:19.406545+00:00")
         self.assertEqual(receipt["source_generated_basis"], "document")
         self.assertIs(report["official_results"], False)
-        self.assertEqual(report["masked_counties"], {"NV-02": ["Lincoln"]})
+        self.assertEqual(report["masked_counties"], {"NV-US-HOU-02": ["Lincoln"]})
         statewide = {}
         for found in self.read(report, "contest_results.csv"):
             statewide.setdefault(found["contest_id"], {})[found["choice"]] = int(
                 found["total_votes"]
             )
-        self.assertEqual(set(statewide), {"NV-GOV", "NV-01", "NV-02", "NV-03", "NV-04"})
+        self.assertEqual(
+            set(statewide),
+            {"NV-ST-GOV", "NV-US-HOU-01", "NV-US-HOU-02", "NV-US-HOU-03", "NV-US-HOU-04"},
+        )
         for race, expected in EXPECTED.items():
             self.assertEqual(statewide[race], expected)
         counties = {}
         for found in self.read(report, "county_results.csv"):
             counties.setdefault(found["contest_id"], set()).add(found["county"])
-        self.assertEqual(len(counties["NV-GOV"]), 17)
-        self.assertNotIn("Lincoln", counties["NV-02"])
-        self.assertIn("Lincoln", counties["NV-04"])
+        self.assertEqual(len(counties["NV-ST-GOV"]), 17)
+        self.assertNotIn("Lincoln", counties["NV-US-HOU-02"])
+        self.assertIn("Lincoln", counties["NV-US-HOU-04"])
         geo = json.loads((STATIC / "nv-map.json").read_text())
-        keys = {re.sub(r"[^A-Z0-9]", "", c.upper()) for c in counties["NV-GOV"]}
+        keys = {re.sub(r"[^A-Z0-9]", "", c.upper()) for c in counties["NV-ST-GOV"]}
         self.assertEqual(keys, {f["id"] for f in geo["counties"]})
 
     def test_a_file_the_manifest_does_not_vouch_for_is_refused(self):

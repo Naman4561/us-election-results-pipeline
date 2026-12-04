@@ -127,7 +127,7 @@ class IntakeTests(unittest.TestCase):
         )
         # A district lists the counties of its roster that have no count yet.
         self.assertTrue(
-            all("missing_counties" in r for k, r in payload["races"].items() if k != "NJ-SEN")
+            all("missing_counties" in r for k, r in payload["races"].items() if k != "NJ-US-SEN-2")
         )
 
 

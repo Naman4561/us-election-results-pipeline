@@ -306,7 +306,7 @@ class ParsingTests(unittest.TestCase):
         self.assertNotEqual(corrected["output_dir"], first["output_dir"])
 
         totals = self.read_output(corrected, "contest_results.csv")
-        senate = next(row for row in totals if row["contest_id"] == "NC-SEN")
+        senate = next(row for row in totals if row["contest_id"] == "NC-US-SEN-2")
 
         self.assertEqual(senate["total_votes"], "19")
         self.assertTrue(Path(first["output_dir"]).exists())

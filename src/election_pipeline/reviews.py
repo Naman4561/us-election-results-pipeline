@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import re
 
+from election_pipeline import contests
 from election_pipeline.parsers.readers import count
 
 SCHEMA = "election-review/1"
@@ -62,6 +63,9 @@ def read(document, sha256s, label):
         raise ValueError(f"{label}: review is unsigned or for another file")
     found = {}
     for race, counts in document["races"].items():
+        # A review signed before contest ids named their level names its races as they were.
+        if contests.current(race) in found:
+            raise ValueError(f"{label}: review names {race} twice")
         lines = [(name, count(votes)) for name, votes in counts.items()]
         printed = (document.get("totals") or {}).get(race)
         if printed is not None and sum(v for _, v in lines) != printed:
@@ -72,7 +76,7 @@ def read(document, sha256s, label):
             if reporting > total or total == 0:
                 raise ValueError(f"{label} {race}: unexpected precincts reporting")
             precincts = (reporting, total)
-        found[race] = (lines, precincts)
+        found[contests.current(race)] = (lines, precincts)
     return found
 
 

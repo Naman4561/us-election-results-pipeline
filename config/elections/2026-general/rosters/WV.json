@@ -2,7 +2,7 @@
  "state": "WV",
  "provenance": "Clarity choice keys and counties. Reviewed from the official capture recorded in tests/fixtures/two_states/provenance.json (November 8, 2026 UTC).",
  "races": {
-  "WV-SEN": {
+  "WV-US-SEN-2": {
    "candidates": [
     "100-1",
     "100-2",
@@ -66,7 +66,7 @@
     "Wyoming"
    ]
   },
-  "WV-01": {
+  "WV-US-HOU-01": {
    "candidates": [
     "150-1",
     "150-2",
@@ -103,7 +103,7 @@
     "Wyoming"
    ]
   },
-  "WV-02": {
+  "WV-US-HOU-02": {
    "candidates": [
     "200-1",
     "200-2"

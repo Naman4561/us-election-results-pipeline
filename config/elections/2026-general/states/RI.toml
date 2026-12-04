@@ -33,7 +33,7 @@ county_names = "none"
 "Mail Ballots" = "absentee_by_mail"
 
 [platform.titles]                  # the contest title as the site writes it
-"Representative in Congress District 1" = "RI-01"
-"Representative in Congress District 2" = "RI-02"
-"Governor" = "RI-GOV"
-"Senator in Congress" = "RI-SEN"
+"Representative in Congress District 1" = "RI-US-HOU-01"
+"Representative in Congress District 2" = "RI-US-HOU-02"
+"Governor" = "RI-ST-GOV"
+"Senator in Congress" = "RI-US-SEN-2"

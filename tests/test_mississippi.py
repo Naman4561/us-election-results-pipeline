@@ -391,7 +391,7 @@ class MississippiTests(unittest.TestCase):
         self.assertEqual(payload["county_collection"]["with_results"], 13)
         self.assertFalse(payload["county_collection"]["complete"])
         self.assertEqual(payload["county_feeds"]["JACKSON"]["collection_status"], "not_collected")
-        self.assertNotIn("JACKSON", payload["races"]["MS-SEN"]["counties"])
+        self.assertNotIn("JACKSON", payload["races"]["MS-US-SEN-2"]["counties"])
         now = max(
             ms.stamp(r["last_success_at"]) for r in feeds if r["last_success_at"]
         ) + timedelta(minutes=61)
@@ -767,7 +767,7 @@ class RecapTests(unittest.TestCase):
         payload = make_payload(geo, certified, rows, contests, state="MS")
         self.assertEqual(payload["vote_basis"], "reported_votes")
         self.assertNotIn("county_collection", payload)
-        self.assertEqual(len(payload["races"]["MS-SEN"]["counties"]), 82)
+        self.assertEqual(len(payload["races"]["MS-US-SEN-2"]["counties"]), 82)
         # A county feed's publication still needs its collection register.
         with self.assertRaisesRegex(ValueError, "provenance"):
             make_payload(geo, {**certified, "attestation": None}, rows, contests, state="MS")

@@ -29,9 +29,9 @@ from election_pipeline.storage import ArchiveStore
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests/fixtures/alabama"
 EXPECTED = {
-    "AL-GOV": {"Tommy Tuberville": 872561, "Doug Jones": 806253, "Write-in": 5921},
-    "AL-SEN": {"Barry Moore": 917860, "Everett Wess": 758465, "Write-in": 2047},
-    "AL-02": {"Shomari C. Figures": 124422, "Rhett Marques": 107049, "Write-in": 338},
+    "AL-ST-GOV": {"Tommy Tuberville": 872561, "Doug Jones": 806253, "Write-in": 5921},
+    "AL-US-SEN-2": {"Barry Moore": 917860, "Everett Wess": 758465, "Write-in": 2047},
+    "AL-US-HOU-02": {"Shomari C. Figures": 124422, "Rhett Marques": 107049, "Write-in": 338},
 }
 
 
@@ -91,11 +91,13 @@ class AlabamaTests(unittest.TestCase):
             statewide.setdefault(found["contest_id"], {})[found["choice"]] = int(
                 found["total_votes"]
             )
-        self.assertEqual(set(statewide), {"AL-GOV", "AL-SEN", *(f"AL-0{n}" for n in range(1, 8))})
+        self.assertEqual(
+            set(statewide), {"AL-ST-GOV", "AL-US-SEN-2", *(f"AL-US-HOU-0{n}" for n in range(1, 8))}
+        )
         for race, expected in EXPECTED.items():
             self.assertEqual(statewide[race], expected)
         counties = self.read(report, "county_results.csv")
-        names = {r["county"] for r in counties if r["contest_id"] == "AL-GOV"}
+        names = {r["county"] for r in counties if r["contest_id"] == "AL-ST-GOV"}
         self.assertEqual(len(names), 67)
         jefferson = [r for r in self.read(report, "results.csv") if r["county"] == "Jefferson"]
         self.assertEqual(

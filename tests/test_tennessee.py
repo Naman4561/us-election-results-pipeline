@@ -20,7 +20,7 @@ FIXTURE = ROOT / "tests/fixtures/tennessee/followed_races.pdf"
 DOWNLOADED = "2026-11-19T05:00:00+00:00"
 DECLARED = "2026-11-18T23:00:00-05:00"
 EXPECTED = {
-    "TN-SEN": {
+    "TN-US-SEN-2": {
         "Bill Hagerty": 1138436,
         "Marquita Bradshaw": 886974,
         "Robert Jones": 9398,
@@ -32,7 +32,7 @@ EXPECTED = {
         "Yoshi D. Matthews": 3026,
         "James William Macon III": 2576,
     },
-    "TN-04": {
+    "TN-US-HOU-04": {
         "Victoria Broderick": 95585,
         "Scott DesJarlais": 95305,
         "Jacob Kristopher Anders": 2833,
@@ -77,12 +77,13 @@ class TennesseeTests(unittest.TestCase):
                     found["total_votes"]
                 )
         self.assertEqual(
-            set(statewide), {"TN-GOV", "TN-SEN", *(f"TN-{n:02}" for n in range(1, 10))}
+            set(statewide),
+            {"TN-ST-GOV", "TN-US-SEN-2", *(f"TN-US-HOU-{n:02}" for n in range(1, 10))},
         )
         for race, expected in EXPECTED.items():
             self.assertEqual(statewide[race], expected)
-        self.assertEqual(statewide["TN-GOV"]["Marsha Blackburn"], 957136)
-        self.assertEqual(len(statewide["TN-GOV"]), 15)
+        self.assertEqual(statewide["TN-ST-GOV"]["Marsha Blackburn"], 957136)
+        self.assertEqual(len(statewide["TN-ST-GOV"]), 15)
 
     def test_a_page_missing_races_is_refused(self):
         reader, writer = PdfReader(FIXTURE), PdfWriter()

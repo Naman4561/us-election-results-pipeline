@@ -36,7 +36,7 @@ def members(code):
         for race in state_adapter(code).races:
             title = (
                 "US SENATE"
-                if race == "NC-SEN"
+                if race == "NC-US-SEN-2"
                 else "US HOUSE OF REPRESENTATIVES DISTRICT " + race[-2:]
             )
             for choice, party in (("Example A", "DEM"), ("Example B", "REP")):
@@ -224,7 +224,8 @@ class FullRaceParserTests(unittest.TestCase):
                 )
                 expected = state_adapter(code).races
                 self.assertEqual(
-                    set(expected) - {code + "-SEN", code + "-GOV"},
+                    set(expected)
+                    - {state_adapter(code).senate_id, state_adapter(code).governor_id},
                     {r["id"] for r in geo["districts"]},
                 )
 
@@ -243,11 +244,12 @@ class FullRaceParserTests(unittest.TestCase):
                 )
                 self.assertEqual(set(payload["races"]), set(expected))
                 if code == "MN":
-                    self.assertEqual(result["county_counts"]["MN-GOV"], 87)
+                    self.assertEqual(result["county_counts"]["MN-ST-GOV"], 87)
                     self.assertEqual(result["county_reconciliation"], "passed")
                 if code == "TX":
                     self.assertEqual(
-                        len(payload["races"]["TX-13"]["stats"]["total_votes"]["candidates"]), 1
+                        len(payload["races"]["TX-US-HOU-13"]["stats"]["total_votes"]["candidates"]),
+                        1,
                     )
 
     def test_new_house_race_missing_from_each_full_export_blocks_publication(self):

@@ -66,12 +66,12 @@ def race_name(values):
     if office == "Governor":
         if district != "Statewide":
             raise ValueError("Pennsylvania results: unexpected Governor row")
-        return "PA-GOV"
+        return "PA-ST-GOV"
     if office == "Representative in Congress":
         match = HOUSE.fullmatch(district)
         if not match:
             raise ValueError(f"Pennsylvania results: unexpected district {district!r}")
-        return f"PA-{int(match[1]):02}"
+        return f"PA-US-HOU-{int(match[1]):02}"
     return None
 
 
@@ -123,8 +123,8 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         totals[key] = (votes, split)
     if set(counties) != set(wanted):
         raise ValueError("Pennsylvania results lack a selected office")
-    if counties["PA-GOV"] != set(COUNTIES):
-        raise ValueError("PA-GOV: Pennsylvania results lack a county")
+    if counties["PA-ST-GOV"] != set(COUNTIES):
+        raise ValueError("PA-ST-GOV: Pennsylvania results lack a county")
     rows = []
     for (race, county, name), (votes, split) in sorted(totals.items()):
         party = identities[(race, name)]

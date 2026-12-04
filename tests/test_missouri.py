@@ -21,9 +21,13 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests/fixtures/missouri/all_results.pdf"
 DOWNLOADED = "2026-11-19T05:00:00+00:00"
 EXPECTED = {
-    "MO-01": {"Wesley Bell": 189175, "Paul Berry III": 32308, "Tom Schmitz": 10613},
-    "MO-02": {"Fred Wellman": 169477, "Ann Wagner": 153132, "Brandon Coulter Daugherty": 8782},
-    "MO-04": {
+    "MO-US-HOU-01": {"Wesley Bell": 189175, "Paul Berry III": 32308, "Tom Schmitz": 10613},
+    "MO-US-HOU-02": {
+        "Fred Wellman": 169477,
+        "Ann Wagner": 153132,
+        "Brandon Coulter Daugherty": 8782,
+    },
+    "MO-US-HOU-04": {
         "Mark Alford": 154236,
         "Jordan Herrera": 89182,
         "Thomas Holbrook": 7289,
@@ -67,10 +71,10 @@ class MissouriTests(unittest.TestCase):
                 statewide.setdefault(found["contest_id"], {})[found["choice"]] = int(
                     found["total_votes"]
                 )
-        self.assertEqual(set(statewide), {f"MO-{n:02}" for n in range(1, 9)})
+        self.assertEqual(set(statewide), {f"MO-US-HOU-{n:02}" for n in range(1, 9)})
         for race, expected in EXPECTED.items():
             self.assertEqual(statewide[race], expected)
-        self.assertNotIn("Write-in", statewide["MO-01"])  # No write-in line printed.
+        self.assertNotIn("Write-in", statewide["MO-US-HOU-01"])  # No write-in line printed.
 
     def test_a_page_missing_a_district_is_refused(self):
         reader, writer = PdfReader(FIXTURE), PdfWriter()

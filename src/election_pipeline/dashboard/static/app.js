@@ -133,12 +133,33 @@ function variantOf(code, id) {
 function seatOf(code, id) {
   return variantOf(code, id)?.seat || id;
 }
+// A contest id is STATE-LEVEL-OFFICE[-NUMBER][-EXTRAS] (docs/architecture/contest-ids.md).
+const officeOf = (id) =>
+  /^[A-Z]{2}-US-SEN-/.test(id)
+    ? "senate"
+    : /^[A-Z]{2}-ST-GOV(-|$)/.test(id)
+      ? "governor"
+      : "house";
 function inOffice(id) {
-  return view.office === "senate"
-    ? id.endsWith("-SEN")
-    : view.office === "governor"
-      ? id.endsWith("-GOV")
-      : !/-SEN$|-GOV$/.test(id);
+  return officeOf(id) === view.office;
+}
+// A contest id as people read it (MN-01, LA-05-R, AK-AL): the id's level and the office's code
+// are for data; a banner naming a race that is not yet certified says the district.
+function shortId(id) {
+  const m =
+    /^([A-Z]{2})-(?:US|ST)-(SEN|HOU|GOV)(?:-([0-9]+))?((?:-[SR])*)$/.exec(id);
+  if (!m) return id;
+  const seat = m[2] === "HOU" ? (m[3] === "00" ? "AL" : m[3]) : m[2];
+  return `${m[1]}-${seat}${m[4]}`;
+}
+// The id of a state's Senate or governor race (a seat has one id; a special or runoff
+// beside it is a tab of it).
+function statewideSeat(code, office) {
+  const ids = Object.keys(data.states[code]?.races || {});
+  return (
+    ids.find((id) => officeOf(id) === office && seatOf(code, id) === id) ||
+    code + (office === "senate" ? "-US-SEN" : "-ST-GOV")
+  );
 }
 // The seats a state's office covers: a special or runoff race is a tab of its seat.
 function racesFor(code) {
@@ -211,7 +232,7 @@ function raceFor(code) {
       ? seatsFor(code).includes(seatOf(code, view.race))
         ? seatOf(code, view.race)
         : seatsFor(code)[0]
-      : code + (view.office === "senate" ? "-SEN" : "-GOV");
+      : statewideSeat(code, view.office);
   const chosen = view.race || (view.tab ? raceInTab(code, seat) : null);
   return chosen &&
     seatOf(code, chosen) === seat &&
@@ -362,9 +383,7 @@ function featureStatus(f) {
   if (view.scope === "US") {
     const code = view.office === "house" ? f.state : f.id;
     const seat =
-      view.office === "house"
-        ? f.id
-        : code + (view.office === "senate" ? "-SEN" : "-GOV");
+      view.office === "house" ? f.id : statewideSeat(code, view.office);
     const race = raceInTab(code, seat);
     if (race) return statusFor(code, race);
     return { status: isElection(code) ? "not_in_tab" : "no_election" };
@@ -510,7 +529,7 @@ function drawMap() {
       t.setAttribute("x", x);
       t.setAttribute("y", y);
       t.setAttribute("class", f.callout ? "map-label callout" : "map-label");
-      t.textContent = f.id;
+      t.textContent = shortId(f.id);
       labels.append(t);
     }
   }
@@ -616,7 +635,7 @@ function renderStatePanel() {
   // no tab to say so: its title does.
   $("result-title").textContent =
     (view.office === "house"
-      ? race || offices[view.office]
+      ? shortId(race) || offices[view.office]
       : offices[view.office]) +
     (contest?.kind === "special" ? " · Special election" : "");
   const county = contest?.counties?.[view.county];
@@ -1109,7 +1128,9 @@ function renderMetadata() {
     manual = state?.acquisition?.method === "manual",
     official = publication?.status === "official",
     // Races a state has not certified (a recount) stay unofficial inside an official state.
-    pending = official ? publication.attestation?.pending_contests || [] : [],
+    pending = official
+      ? (publication.attestation?.pending_contests || []).map(shortId)
+      : [],
     pendingNote = publication?.attestation?.pending_note,
     anyManual = Object.values(data.states).some(
       (s) => s.acquisition?.method === "manual",

@@ -2,7 +2,7 @@
  "state": "AZ",
  "provenance": "Arizona candidates (by name, with the export's candidate IDs and parties checked for consistency) and counties from the Secretary of State's Enhanced Voting export, export-110326GeneralElection.json (SHA-256 c13d02eaad2fc1cd9c3f3aac21a4490053259f980c132466ce4251afab095384), created 2026-11-18T15:42:07Z, downloaded from app.enhancedvoting.com on November 19, 2026. The generic write-in lines are excluded; named write-in candidates are listed. Confirmed by the operator before release.",
  "races": {
-  "AZ-01": {
+  "AZ-US-HOU-01": {
    "candidates": [
     "Amish Shah",
     "Thomas \"Jay\" Feely IV",
@@ -14,7 +14,7 @@
     "Maricopa"
    ]
   },
-  "AZ-02": {
+  "AZ-US-HOU-02": {
    "candidates": [
     "Eli Crane",
     "Jonathan Nez",
@@ -32,7 +32,7 @@
     "Yavapai"
    ]
   },
-  "AZ-03": {
+  "AZ-US-HOU-03": {
    "candidates": [
     "Yassamin Ansari",
     "Alan Aversa",
@@ -43,7 +43,7 @@
     "Maricopa"
    ]
   },
-  "AZ-04": {
+  "AZ-US-HOU-04": {
    "candidates": [
     "Greg Stanton",
     "Zuhdi Jasser",
@@ -54,7 +54,7 @@
     "Maricopa"
    ]
   },
-  "AZ-05": {
+  "AZ-US-HOU-05": {
    "candidates": [
     "Mark Lamb",
     "Elizabeth Lee"
@@ -64,7 +64,7 @@
     "Pinal"
    ]
   },
-  "AZ-06": {
+  "AZ-US-HOU-06": {
    "candidates": [
     "JoAnna Mendoza",
     "Juan Ciscomani",
@@ -80,7 +80,7 @@
     "Pinal"
    ]
   },
-  "AZ-07": {
+  "AZ-US-HOU-07": {
    "candidates": [
     "Adelita Grijalva",
     "Daniel Francis Butierez Sr."
@@ -94,7 +94,7 @@
     "Yuma"
    ]
   },
-  "AZ-08": {
+  "AZ-US-HOU-08": {
    "candidates": [
     "Abraham \"Abe\" Hamadeh",
     "Bernadette Greene-Placentia"
@@ -103,7 +103,7 @@
     "Maricopa"
    ]
   },
-  "AZ-09": {
+  "AZ-US-HOU-09": {
    "candidates": [
     "Paul Gosar",
     "Danielle \"Dani\" Sterbinsky",
@@ -117,7 +117,7 @@
     "Yuma"
    ]
   },
-  "AZ-GOV": {
+  "AZ-ST-GOV": {
    "candidates": [
     "Katie Hobbs / John Giles",
     "Andy Biggs / Sine Kerr",

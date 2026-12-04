@@ -71,11 +71,11 @@ def races(lookup, wanted):
         ((identity, office),) = entry.items()
         name = office["NM"]
         if name == GOVERNOR and office["OT"] == "SW":
-            race = "CT-GOV"
+            race = "CT-ST-GOV"
         elif (match := HOUSE.fullmatch(name)) and office["OT"] == "C":
             if office["D"] != match[1]:
                 raise ValueError(f"{name}: district does not match its office")
-            race = f"CT-{int(match[1]):02}"
+            race = f"CT-US-HOU-{int(match[1]):02}"
         else:
             continue
         if race not in wanted or race in found or office["ID"] != identity:

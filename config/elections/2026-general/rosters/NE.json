@@ -2,7 +2,7 @@
  "state": "NE",
  "provenance": "Nebraska candidates (as the Secretary of State's results print them; statewide totals only, so no counties) from the pipeline's archived snapshot 7f8cc55f04c04389e324e8eade0ffe79d248e7d776a5f771b1a866ce35e406b1, collected Nov 24, 2026 5:01 PM EST and published; proposed by scripts/review_rosters.py. Confirmed by the operator (Naman) on Nov 24, 2026.",
  "races": {
-  "NE-01": {
+  "NE-US-HOU-01": {
    "candidates": [
     "Chris Backemeyer",
     "Dan Hartong",
@@ -11,7 +11,7 @@
    ],
    "counties": []
   },
-  "NE-02": {
+  "NE-US-HOU-02": {
    "candidates": [
     "Brinker Harding",
     "Denise Powell",
@@ -19,7 +19,7 @@
    ],
    "counties": []
   },
-  "NE-03": {
+  "NE-US-HOU-03": {
    "candidates": [
     "Adrian Smith",
     "Becky Kelly Stille",
@@ -29,7 +29,7 @@
    ],
    "counties": []
   },
-  "NE-GOV": {
+  "NE-ST-GOV": {
    "candidates": [
     "Brett Lindstrom and Michael Picard",
     "Jim Pillen and Joe Kelly",
@@ -38,7 +38,7 @@
    ],
    "counties": []
   },
-  "NE-SEN": {
+  "NE-US-SEN-2": {
    "candidates": [
     "Chuck Conboy",
     "Dan Osborn",

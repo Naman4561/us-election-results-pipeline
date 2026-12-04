@@ -82,8 +82,33 @@ presidency are not built yet; the form above is where they will go.
 
 ## Before this convention
 
-Until the release that moves to it, ids are `XX-SEN`, `XX-GOV`, `XX-AL`, `XX-NN` and `XX-NN-R`,
-which the database enforces (migrations 024, 029 and 032). They carried no level and no class,
-so `FL-SEN` was Florida's 2026 special and, in another year, a different seat.
-`contests.from_legacy` translates each old id to its new one, given a Senate race's class, and
-`tests/test_contests.py` checks that every id the 2026 registry produces has exactly one new id.
+Until the release of December 2026, ids were `XX-SEN`, `XX-GOV`, `XX-AL`, `XX-NN` and `XX-NN-R`.
+They carried no level and no class, so `FL-SEN` was Florida's 2026 special and, in another year,
+a different seat. `contests.from_legacy` translates each old id to its new one, given a Senate
+race's class; `contests.legacy` writes a new one as it was; `contests.current` reads either; and
+`tests/test_contests.py` checks, against `tests/fixtures/registry/legacy_races_2026.json`, that every
+id the 2026 registry produced has exactly one new id.
+
+Nothing stored is rewritten. Rows, snapshots and signed documents keep the ids they were made with,
+and the code that reads them reads either form:
+
+* **Publications.** A source is republished from its raw snapshots (as after any release that
+  changes its parser, `republish.py`) and the new publication carries the new ids. Until it is, the
+  dashboard reads the old rows' ids as the races they named (`dashboard.server.as_current_ids`), so
+  no state is ever unreadable. The database accepts both shapes (migration 034).
+* **Certifications.** A record's pending races (`MN-01`) are read as the races they named
+  (`publication.modern`), and a republished official publication carries them in the new form.
+* **Signed county reviews** (Wisconsin, Illinois and New Jersey counties, Mississippi's House
+  totals) name their races as they were when signed; `reviews.read` and `ms_reports` read them as
+  the races they named.
+
+Some names are the names things were **saved under**, so they do not change with the ids: the saved
+pages of Kentucky (`KY-SEN.mhtml`, `KY-01.mhtml`), the member files of Enhanced Voting, Louisiana's
+parishes and New Mexico's counties (`item-ga-sen.json`, `parish-la-05-r.json`, `county-nm-01.xlsx`),
+the roles of Chicago's files in a stored bundle, and Mississippi's contract
+(`contest_id: "MS-SEN"`, which every saved county review repeats). `contests.legacy` is the one
+place that writes them. Changing any of them would make stored archives and reviews unreadable.
+
+A release that moves to the convention must have its migration, its worker and its dashboard
+current together: the new worker writes the new ids, which the previous dashboard cannot read, so
+collection is held (the worker timer stopped) from the release until the dashboard is activated.

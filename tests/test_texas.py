@@ -169,13 +169,13 @@ class TexasCivixTests(unittest.TestCase):
         self.assertEqual(
             totals,
             {
-                "TX-SEN": 153561,
-                "TX-GOV": 134265,
-                "TX-28": 20440,
-                "TX-15": 0,
-                "TX-23": 0,
-                "TX-34": 0,
-                "TX-35": 0,
+                "TX-US-SEN-2": 153561,
+                "TX-ST-GOV": 134265,
+                "TX-US-HOU-28": 20440,
+                "TX-US-HOU-15": 0,
+                "TX-US-HOU-23": 0,
+                "TX-US-HOU-34": 0,
+                "TX-US-HOU-35": 0,
             },
         )
         self.assertTrue(any(row["choice"] == "MARLÓN DURÁN" for row in rows))
@@ -195,8 +195,10 @@ class TexasCivixTests(unittest.TestCase):
             rows,
             state="TX",
         )
-        self.assertEqual(payload["races"]["TX-SEN"]["stats"]["total_votes"]["total"], 153561)
-        self.assertEqual(payload["races"]["TX-15"]["stats"]["total_votes"]["status"], "unreported")
+        self.assertEqual(payload["races"]["TX-US-SEN-2"]["stats"]["total_votes"]["total"], 153561)
+        self.assertEqual(
+            payload["races"]["TX-US-HOU-15"]["stats"]["total_votes"]["status"], "unreported"
+        )
 
     def test_wrong_election_and_malformed_metadata_are_rejected(self):
         changes = [

@@ -20,7 +20,7 @@ parse and the previous publication stays live.
 import zipfile
 from datetime import datetime
 
-from election_pipeline import parse_report
+from election_pipeline import contests, parse_report
 from election_pipeline.parsers.readers import count, party, row, text, unique_json
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
@@ -48,7 +48,7 @@ def party_code(option, site, label):
 
 
 def member(race):
-    return f"item-{race.lower()}.json"
+    return f"item-{contests.legacy(race).lower()}.json"
 
 
 def election(data, site, source):

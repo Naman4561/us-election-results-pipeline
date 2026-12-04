@@ -213,16 +213,16 @@ class FiveStateTests(unittest.TestCase):
 
     def test_ks_unreported_counties_remain_absent(self):
         rows = self.read(self.parse("KS"), "county_results.csv")
-        self.assertNotIn("BARBER", {r["county"] for r in rows if r["contest_id"] == "KS-SEN"})
+        self.assertNotIn("BARBER", {r["county"] for r in rows if r["contest_id"] == "KS-US-SEN-2"})
 
     def test_oh_joint_ticket_is_counted_once_and_all_counties_reconcile(self):
         report = self.parse("OH")
         rows = self.read(report, "contest_results.csv")
-        acton = [r for r in rows if r["contest_id"] == "OH-GOV" and r["choice"] == "Amy Acton"]
+        acton = [r for r in rows if r["contest_id"] == "OH-ST-GOV" and r["choice"] == "Amy Acton"]
         self.assertEqual(len(acton), 1)
         self.assertEqual(acton[0]["total_votes"], 1502912)
-        self.assertEqual(report["county_counts"]["OH-SEN"], 88)
-        self.assertEqual(report["county_counts"]["OH-GOV"], 88)
+        self.assertEqual(report["county_counts"]["OH-US-SEN-3"], 88)
+        self.assertEqual(report["county_counts"]["OH-ST-GOV"], 88)
 
     def test_oh_missing_zero_county_reference_bad_votes_duplicate_and_date_rejected(self):
         def apply(edit):
@@ -294,7 +294,7 @@ class FiveStateTests(unittest.TestCase):
         totals = {
             r["choice"]: r["total_votes"]
             for r in self.read(report, "contest_results.csv")
-            if r["contest_id"] == "SC-GOV"
+            if r["contest_id"] == "SC-ST-GOV"
         }
         self.assertEqual(totals["Alan Wilson / Mike Reichenbach"], 1051010)
 

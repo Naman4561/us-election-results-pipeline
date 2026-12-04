@@ -35,7 +35,7 @@ RESULTS_URL = "https://www.elections.alaska.gov/enr/26GENR/results/"
 # The races decided by ranked-choice tabulation: each one's bundle member and the report's
 # name on the results site. The Senate and Governor races were won with first-round
 # majorities (Nov 3, 2026).
-RCV = {"AK-AL": ("rcv-usrep.pdf", "RCV-USRep.pdf")}
+RCV = {"AK-US-HOU-00": ("rcv-usrep.pdf", "RCV-USRep.pdf")}
 RCV_FIELDS = (
     "source_line",
     "election_date",
@@ -56,7 +56,7 @@ AUXILIARY = {
         "rcv_round_rows",
     )
 }
-SCOPE_SHA256 = "c5e4176549074331cb6e307550dfa4c95c7216ded34be0d125dbe3e0fb6ee873"
+SCOPE_SHA256 = "2c1990a1e8c60074c4efc8a6c0791657ed6c600d05229ad2668ec8df93d38541"
 METHODS = ("Election Day", "Absentee", "Early Voting", "Question", "Remote")
 HOUSE_DISTRICTS = 40
 OVERSEAS = 99

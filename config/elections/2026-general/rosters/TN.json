@@ -2,7 +2,7 @@
  "state": "TN",
  "provenance": "Tennessee candidates from the Secretary of State's election night dashboard, Followed Race Results, saved as a PDF by the operator: 'Followed Races Election Night Reporting Dashboard.pdf' (SHA-256 8aa1eb96fe0dd221bdb0dd0498c8510929bdf4987ca414d1111c9e8879bd4bdd), Final Unofficial Results, 95 of 95 counties completed. Confirmed by the operator before release.",
  "races": {
-  "TN-01": {
+  "TN-US-HOU-01": {
    "candidates": [
     "Diana Harshbarger",
     "Kristi Burke",
@@ -14,7 +14,7 @@
    ],
    "counties": []
   },
-  "TN-02": {
+  "TN-US-HOU-02": {
    "candidates": [
     "Tim Burchett",
     "Michaela Barnett",
@@ -23,7 +23,7 @@
    ],
    "counties": []
   },
-  "TN-03": {
+  "TN-US-HOU-03": {
    "candidates": [
     "Chuck Fleischmann",
     "Anna Golladay",
@@ -35,7 +35,7 @@
    ],
    "counties": []
   },
-  "TN-04": {
+  "TN-US-HOU-04": {
    "candidates": [
     "Victoria Broderick",
     "Scott DesJarlais",
@@ -44,7 +44,7 @@
    ],
    "counties": []
   },
-  "TN-05": {
+  "TN-US-HOU-05": {
    "candidates": [
     "Charlie Hatcher",
     "Chaz Molder",
@@ -53,7 +53,7 @@
    ],
    "counties": []
   },
-  "TN-06": {
+  "TN-US-HOU-06": {
    "candidates": [
     "Johnny Garrett",
     "Mike Croley",
@@ -62,7 +62,7 @@
    ],
    "counties": []
   },
-  "TN-07": {
+  "TN-US-HOU-07": {
    "candidates": [
     "Matt Van Epps",
     "Darden Copeland",
@@ -71,7 +71,7 @@
    ],
    "counties": []
   },
-  "TN-08": {
+  "TN-US-HOU-08": {
    "candidates": [
     "David Kustoff",
     "Heidi Kuhn",
@@ -84,7 +84,7 @@
    ],
    "counties": []
   },
-  "TN-09": {
+  "TN-US-HOU-09": {
    "candidates": [
     "Brent Taylor",
     "Justin J. Pearson",
@@ -93,7 +93,7 @@
    ],
    "counties": []
   },
-  "TN-GOV": {
+  "TN-ST-GOV": {
    "candidates": [
     "Marsha Blackburn",
     "Jerri Green",
@@ -113,7 +113,7 @@
    ],
    "counties": []
   },
-  "TN-SEN": {
+  "TN-US-SEN-2": {
    "candidates": [
     "Bill Hagerty",
     "Marquita Bradshaw",

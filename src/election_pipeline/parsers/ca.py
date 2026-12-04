@@ -14,6 +14,7 @@ exactly. Each document's "precincts reporting" line is stored with its statewide
 import re
 import zipfile
 
+from election_pipeline import contests
 from election_pipeline.parsers.readers import formatted_count, row, text, unique_json
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
@@ -27,13 +28,14 @@ TIME = re.compile(r"[A-Z][a-z]+ [0-9]{1,2}, 2026, [0-9]{1,2}:[0-9]{2} [ap]\.m\."
 
 
 def member(race):
-    return "governor.json" if race == "CA-GOV" else f"us-rep-{race[3:]}.json"
+    return "governor.json" if race == "CA-ST-GOV" else f"us-rep-{contests.parse(race).number}.json"
 
 
 def title(race):
-    if race == "CA-GOV":
+    if race == "CA-ST-GOV":
         return "Governor - Statewide Results"
-    return f"U.S. House of Representatives District {int(race[3:])} - Districtwide Results"
+    district = contests.parse(race).district
+    return f"U.S. House of Representatives District {district} - Districtwide Results"
 
 
 def document(raw, race):

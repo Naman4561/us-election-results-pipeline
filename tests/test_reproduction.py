@@ -26,11 +26,11 @@ class ComparisonTests(unittest.TestCase):
     def test_rows_compare_as_multisets(self):
         from collections import Counter
 
-        same = Counter({("AK-AL", "Begich, Nick", 1): 1})
+        same = Counter({("AK-US-HOU-00", "Begich, Nick", 1): 1})
         self.assertIsNone(compared(same, Counter(same)))
-        found = compared(same, Counter({("AK-AL", "Begich, Nick", 2): 1}))
+        found = compared(same, Counter({("AK-US-HOU-00", "Begich, Nick", 2): 1}))
         self.assertEqual((found["published_only"], found["rebuilt_only"]), (1, 1))
-        self.assertEqual(found["published_only_sample"], [["AK-AL", "Begich, Nick", "1"]])
+        self.assertEqual(found["published_only_sample"], [["AK-US-HOU-00", "Begich, Nick", "1"]])
         # A duplicated row is a difference too.
         self.assertEqual(compared(same, same + same)["rebuilt_only"], 1)
 
@@ -129,7 +129,7 @@ class CrossCheckTests(unittest.TestCase):
         with connect(db) as conn:
             conn.execute(
                 "UPDATE landing.results SET total_votes = total_votes + 1 "
-                "WHERE release_id = %s AND unit_type = 'state' AND contest_id = 'AK-SEN' "
+                "WHERE release_id = %s AND unit_type = 'state' AND contest_id = 'AK-US-SEN-2' "
                 "AND choice = 'Peltola, Mary'",
                 (loaded["release_id"],),
             )

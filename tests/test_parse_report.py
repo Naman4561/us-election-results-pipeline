@@ -121,7 +121,9 @@ class ReportTimeTests(unittest.TestCase):
         self.assertEqual(
             read({"source_timestamp": "11/5/2026 8:04:45 PM"}).reported_at_basis, "no_zone"
         )
-        self.assertEqual(read({"source_update_times": {"MD-01": "x"}}).reported_at_basis, "no_zone")
+        self.assertEqual(
+            read({"source_update_times": {"MD-US-HOU-01": "x"}}).reported_at_basis, "no_zone"
+        )
         version = read({"source_update_text": "version 55530"})
         self.assertEqual(
             (version.reported_at_basis, version.reported_at_text), ("version", "version 55530")
@@ -147,8 +149,8 @@ class ReconciliationTests(unittest.TestCase):
                 "county_reconciliation": "passed",
                 "internal_reconciliation": "passed",
                 "vote_method_reconciliation": "not_available",
-                "contests": ["NC-SEN"],
-                "county_counts": {"NC-SEN": 100},
+                "contests": ["NC-US-SEN-2"],
+                "county_counts": {"NC-US-SEN-2": 100},
             }
         ).reconciliation
         self.assertEqual(

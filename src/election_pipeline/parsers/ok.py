@@ -30,7 +30,7 @@ HEADER = [
     "cand_party", "cand_absmail_votes", "cand_early_votes", "cand_elecday_votes",
     "cand_tot_votes", "race_county_owner",
 ]  # fmt: skip
-OFFICES = {"FOR UNITED STATES SENATOR": "OK-SEN", "FOR GOVERNOR": "OK-GOV"}
+OFFICES = {"FOR UNITED STATES SENATOR": "OK-US-SEN-2", "FOR GOVERNOR": "OK-ST-GOV"}
 HOUSE = re.compile(r"FOR UNITED STATES REPRESENTATIVE DISTRICT (\d\d)")
 # The parties on Oklahoma's 2026 ballot for these offices; any other is refused.
 PARTIES = set(party_names("OK"))
@@ -60,7 +60,7 @@ def race_name(description):
     if description in OFFICES:
         return OFFICES[description]
     match = HOUSE.fullmatch(description)
-    return f"OK-{match[1]}" if match else None
+    return f"OK-US-HOU-{match[1]}" if match else None
 
 
 def number(value, label):
@@ -129,7 +129,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         counties.setdefault(race, set()).add(county)
     if set(counties) != set(wanted):
         raise ValueError("Oklahoma results lack a selected office")
-    for race in ("OK-SEN", "OK-GOV"):
+    for race in ("OK-US-SEN-2", "OK-ST-GOV"):
         if counties[race] != set(COUNTIES):
             raise ValueError(f"{race}: Oklahoma results lack a county")
     for race in wanted:

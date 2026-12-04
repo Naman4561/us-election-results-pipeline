@@ -22,20 +22,20 @@ from election_pipeline.storage import ArchiveStore
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests/fixtures/massachusetts"
 EXPECTED = {
-    "MA-SEN": {
+    "MA-US-SEN-2": {
         ("Edward J. Markey", "DEM"): 1718276,
         ("John Deaton", "REP"): 855969,
         ("Shiva Ayyadurai", "IND"): 61085,
         ("Joe Tache", "IND"): 59097,
         ("Write-in", ""): 3811,
     },
-    "MA-GOV": {
+    "MA-ST-GOV": {
         ("Healey and Driscoll", "DEM"): 1691156,
         ("Minogue and Oliver", "REP"): 930508,
         ("James and Kittredge", "IND"): 89951,
         ("Write-in", ""): 2496,
     },
-    "MA-07": {("Ayanna S. Pressley", "DEM"): 185849, ("Write-in", ""): 5245},
+    "MA-US-HOU-07": {("Ayanna S. Pressley", "DEM"): 185849, ("Write-in", ""): 5245},
 }
 
 
@@ -103,17 +103,19 @@ class MassachusettsTests(unittest.TestCase):
         for found in self.read(report, "contest_results.csv"):
             choice = (found["choice"], found["choice_party"])
             statewide.setdefault(found["contest_id"], {})[choice] = int(found["total_votes"])
-        self.assertEqual(set(statewide), {"MA-SEN", "MA-GOV", *(f"MA-0{n}" for n in range(1, 10))})
+        self.assertEqual(
+            set(statewide), {"MA-US-SEN-2", "MA-ST-GOV", *(f"MA-US-HOU-0{n}" for n in range(1, 10))}
+        )
         for race, expected in EXPECTED.items():
             self.assertEqual(statewide[race], expected)
         towns = self.read(report, "county_results.csv")
-        senate = {r["county"] for r in towns if r["contest_id"] == "MA-SEN"}
+        senate = {r["county"] for r in towns if r["contest_id"] == "MA-US-SEN-2"}
         self.assertEqual(len(senate), 351)
         # Abbreviated directions are written out as the map writes them.
         self.assertIn("North Adams", senate)
         self.assertNotIn("N. Adams", senate)
         # A city split between districts is in each.
-        for race in ("MA-07", "MA-08"):
+        for race in ("MA-US-HOU-07", "MA-US-HOU-08"):
             self.assertIn("Boston", {r["county"] for r in towns if r["contest_id"] == race})
         geo = json.loads((STATIC / "ma-map.json").read_text())
         keys = {re.sub(r"[^A-Z0-9]", "", t.upper()) for t in senate}

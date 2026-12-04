@@ -24,7 +24,7 @@ from fastapi.staticfiles import StaticFiles
 from psycopg import sql
 from psycopg.rows import dict_row
 
-from election_pipeline import elections
+from election_pipeline import contests, elections
 from election_pipeline.parsers.rosters import ROSTERS
 from election_pipeline.states import STATES, state_adapter
 
@@ -499,7 +499,7 @@ def demo_payload(geography, state="NC"):
     ):
         seed = int(hashlib.sha256(feature["id"].encode()).hexdigest()[:8], 16)
         for race in races_config:
-            house = [r for r in races_config if not r.endswith(("-SEN", "-GOV"))]
+            house = [r for r in races_config if not contests.parse(r).statewide]
             if race in house and seed % len(house) != house.index(race):
                 continue
             base = 0 if seed % 9 == 0 else 1200 + seed % 28000
@@ -772,6 +772,7 @@ class PublishedResults:
                     self.geography, None, [], [], state=self.state.code, races=self.races
                 )
             identity = str(metadata["publication_id"])
+            metadata = as_current(metadata)
             # County feed health is refreshed in place between publications
             # (publication.refresh_county_feeds), so it is read every time.
             feeds = (
@@ -792,6 +793,7 @@ class PublishedResults:
                     else []
                 )
                 contests = published_rows(conn, identity, "contest_results", (), methods)
+                counties, contests = as_current_ids(counties), as_current_ids(contests)
                 rounds = (
                     conn.execute(
                         "SELECT county, contest_id, round, kind, choice, votes, outcome "
@@ -802,6 +804,7 @@ class PublishedResults:
                     if self.state.ranked_choice
                     else ()
                 )
+                rounds = as_current_ids(rounds)
                 payload = make_payload(
                     self.geography,
                     metadata,
@@ -818,6 +821,26 @@ class PublishedResults:
             if self.state.county_feed_status and not certified_file(metadata) and feeds is not None:
                 payload = with_county_feeds(payload, self.geography, feeds)
             return payload
+
+
+def as_current_ids(rows):
+    """Rows as published, with contest ids as the convention writes them. A source is republished
+    under it one at a time after a release, so for a while some publications still carry the ids
+    they were made with (``FL-SEN``): read here, each is the race it named."""
+    return [{**row, "contest_id": contests.current(row["contest_id"])} for row in rows]
+
+
+def as_current(metadata):
+    """A publication's metadata with the races its certification holds back named as the
+    convention writes them (see ``as_current_ids``)."""
+    held = (metadata.get("attestation") or {}).get("pending_contests")
+    if not held:
+        return metadata
+    attestation = {
+        **metadata["attestation"],
+        "pending_contests": sorted(map(contests.current, held)),
+    }
+    return {**metadata, "attestation": attestation}
 
 
 def summary(state):

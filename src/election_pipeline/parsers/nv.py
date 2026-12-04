@@ -39,9 +39,9 @@ PACK = {"members": None}
 
 def race_name(name):
     if name == GOVERNOR:
-        return "NV-GOV"
+        return "NV-ST-GOV"
     match = HOUSE.fullmatch(name)
-    return f"NV-0{match[1]}" if match else None
+    return f"NV-US-HOU-0{match[1]}" if match else None
 
 
 def member(bundle, name, sha256):

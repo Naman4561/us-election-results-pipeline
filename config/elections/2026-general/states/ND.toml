@@ -28,7 +28,7 @@ election_id = "348"
 election_name = "2026 General Election"
 
 [platform.types]                     # each race's contest type, which names its results file
-"ND-AL" = "SW"
+"ND-US-HOU-00" = "SW"
 
 [platform.titles]                    # the contest title as the site writes it, to the race
-"Representative in Congress" = "ND-AL"
+"Representative in Congress" = "ND-US-HOU-00"

@@ -2,7 +2,7 @@
  "state": "AL",
  "provenance": "Alabama candidates (by the export's candidate number, name and party) and counties from the Secretary of State's statewide results page and its Export Data workbook (sosEnrExport.xlsx), collected on Nov 19, 2026 (bundle SHA-256 1e29c3428a50a663e904deea8bef0b52a03b5a1af393beab4d2aac2645d05ef8; page: Counties Reported 67 of 67, Last Updated 11/04/2026 11:16:06 AM). Write-in votes are excluded. Confirmed by the operator before release.",
  "races": {
-  "AL-GOV": {
+  "AL-ST-GOV": {
    "candidates": [
     "Doug Jones",
     "Tommy Tuberville"
@@ -77,7 +77,7 @@
     "Winston"
    ]
   },
-  "AL-SEN": {
+  "AL-US-SEN-2": {
    "candidates": [
     "Everett Wess",
     "Barry Moore"
@@ -152,7 +152,7 @@
     "Winston"
    ]
   },
-  "AL-06": {
+  "AL-US-HOU-06": {
    "candidates": [
     "Maurice Mercer",
     "Gary Palmer"
@@ -168,7 +168,7 @@
     "Talladega"
    ]
   },
-  "AL-07": {
+  "AL-US-HOU-07": {
    "candidates": [
     "Terri Sewell",
     "Ammie Akin"
@@ -191,7 +191,7 @@
     "Wilcox"
    ]
   },
-  "AL-01": {
+  "AL-US-HOU-01": {
    "candidates": [
     "Clyde Jones",
     "Jerry Carl"
@@ -203,7 +203,7 @@
     "Mobile"
    ]
   },
-  "AL-02": {
+  "AL-US-HOU-02": {
    "candidates": [
     "Shomari C. Figures",
     "Rhett Marques"
@@ -227,7 +227,7 @@
     "Russell"
    ]
   },
-  "AL-04": {
+  "AL-US-HOU-04": {
    "candidates": [
     "Amanda N. Pusczek",
     "Robert B. Aderholt"
@@ -248,7 +248,7 @@
     "Winston"
    ]
   },
-  "AL-03": {
+  "AL-US-HOU-03": {
    "candidates": [
     "Lee McInnis",
     "Mike Rogers"
@@ -267,7 +267,7 @@
     "Tallapoosa"
    ]
   },
-  "AL-05": {
+  "AL-US-HOU-05": {
    "candidates": [
     "Andrew Sneed",
     "Dale W. Strong"

@@ -29,7 +29,7 @@ UPDATED = "2026-11-18T19:17:44-05:00"
 CANVASSED = "2026-11-23T11:15:22-05:00"
 CANVASSED_AT = "2026-11-25T17:00:00+00:00"
 EXPECTED = {
-    "MI-SEN": {
+    "MI-US-SEN-2": {
         "Abdul El-Sayed": 2521693,
         "Mike Rogers": 2180388,
         "Lydia Christensen": 49692,
@@ -38,7 +38,7 @@ EXPECTED = {
         "Walter P. Kristy": 7253,
         "Write-in": 10,
     },
-    "MI-GOV": {
+    "MI-ST-GOV": {
         "Jocelyn Benson": 2615034,
         "John James": 2094508,
         "Anthony Hudson": 44496,
@@ -46,7 +46,7 @@ EXPECTED = {
         "Douglas Campbell": 17624,
         "Write-in": 44,
     },
-    "MI-07": {"William Lawrence": 202800, "Tom Barrett": 189500, "Shane Dedrick": 4973},
+    "MI-US-HOU-07": {"William Lawrence": 202800, "Tom Barrett": 189500, "Shane Dedrick": 4973},
 }
 
 
@@ -97,16 +97,16 @@ class MichiganTests(unittest.TestCase):
         self.assertEqual(set(statewide), set(state_adapter("MI").races))
         for race, expected in EXPECTED.items():
             self.assertEqual(statewide[race], expected)
-        self.assertEqual(report["write_in_votes"]["MI-SEN"], 10)
+        self.assertEqual(report["write_in_votes"]["MI-US-SEN-2"], 10)
         self.assertEqual(report["total_voter_turnout"], 105403797)
         counties = self.read(report, "county_results.csv")
         self.assertEqual(
-            {r["county"] for r in counties if r["contest_id"] == "MI-SEN"}, set(mi.COUNTIES)
+            {r["county"] for r in counties if r["contest_id"] == "MI-US-SEN-2"}, set(mi.COUNTIES)
         )
         alcona = {
             r["choice"]: int(r["total_votes"])
             for r in counties
-            if r["county"] == "Alcona" and r["contest_id"] == "MI-GOV"
+            if r["county"] == "Alcona" and r["contest_id"] == "MI-ST-GOV"
         }
         self.assertEqual(alcona["Jocelyn Benson"], 2000)
         self.assertEqual(alcona["John James"], 4141)
@@ -133,12 +133,12 @@ class MichiganTests(unittest.TestCase):
                 found["total_votes"]
             )
         # The canvass moved the Senate, Governor and 12th District by a few hundred votes.
-        self.assertEqual(statewide["MI-SEN"]["Abdul El-Sayed"], 2521908)
-        self.assertEqual(statewide["MI-SEN"]["Mike Rogers"], 2180444)
-        self.assertEqual(statewide["MI-GOV"]["Jocelyn Benson"], 2615251)
-        self.assertEqual(statewide["MI-GOV"]["John James"], 2094566)
-        self.assertEqual(statewide["MI-12"]["Rashida Tlaib"], 247682)
-        self.assertEqual(statewide["MI-07"], EXPECTED["MI-07"])
+        self.assertEqual(statewide["MI-US-SEN-2"]["Abdul El-Sayed"], 2521908)
+        self.assertEqual(statewide["MI-US-SEN-2"]["Mike Rogers"], 2180444)
+        self.assertEqual(statewide["MI-ST-GOV"]["Jocelyn Benson"], 2615251)
+        self.assertEqual(statewide["MI-ST-GOV"]["John James"], 2094566)
+        self.assertEqual(statewide["MI-US-HOU-12"]["Rashida Tlaib"], 247682)
+        self.assertEqual(statewide["MI-US-HOU-07"], EXPECTED["MI-US-HOU-07"])
         # Any other label is a wording not yet checked: refused.
         other = official.replace(b"RESULTS: OFFICIAL", b"RESULTS: CERTIFIED")
         with self.assertRaisesRegex(ValueError, "rejected"):

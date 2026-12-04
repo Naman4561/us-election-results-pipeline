@@ -10,7 +10,7 @@ election-night workbook and its fallback index page instead, and still parse.
 import re
 import zipfile
 
-from election_pipeline import parse_report
+from election_pipeline import contests, parse_report
 from election_pipeline.parsers import clarity
 from election_pipeline.parsers.readers import count, party, row, text, xml
 from election_pipeline.parsers.results import finish
@@ -82,7 +82,7 @@ def parse_clarity(archive_path, source, settings, output, stats, reference):
             if name in precincts or done > total:
                 raise ValueError(f"{race}: invalid county reporting status")
             precincts[name] = (done, total)
-        statewide = race.endswith(("-SEN", "-GOV"))
+        statewide = contests.parse(race).statewide
         if statewide and site.statewide_counties and len(precincts) != site.statewide_counties:
             raise ValueError(f"{race}: missing SC county coverage")
         choices = contest.findall("Choice")
@@ -230,7 +230,7 @@ def parse_workbook(archive_path, source, settings, output, stats, reference):
             if (
                 not official
                 or not counties
-                or (race in {"SC-SEN", "SC-GOV"} and len(counties) != 46)
+                or (race in {"SC-US-SEN-2", "SC-ST-GOV"} and len(counties) != 46)
             ):
                 raise ValueError("Missing SC county coverage or official total")
             verify_scope(

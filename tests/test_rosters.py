@@ -75,10 +75,10 @@ class RosterTests(unittest.TestCase):
 
     def test_recording_observes_without_checking_and_does_not_leak(self):
         with recording() as observed:
-            verify_scope("HI", "HI-GOV", ["x", "y"], None)
-        self.assertEqual(observed["HI"]["HI-GOV"]["candidates"], ["x", "y"])
+            verify_scope("HI", "HI-ST-GOV", ["x", "y"], None)
+        self.assertEqual(observed["HI"]["HI-ST-GOV"]["candidates"], ["x", "y"])
         with self.assertRaises(ValueError):
-            verify_scope("HI", "HI-GOV", ["x", "y"], None)
+            verify_scope("HI", "HI-ST-GOV", ["x", "y"], None)
 
     def test_review_script_finds_no_change_for_the_reviewed_captures(self):
         settings, sources = load_config(ROOT / "config")
@@ -88,9 +88,9 @@ class RosterTests(unittest.TestCase):
             observed = review.observe(source, settings, archive)
             self.assertEqual(review.differences(code, observed), {}, code)
         changed = {race: dict(entry) for race, entry in ROSTERS["HI"].items()}
-        changed["HI-01"] = {**changed["HI-01"], "candidates": ["someone-new"]}
+        changed["HI-US-HOU-01"] = {**changed["HI-US-HOU-01"], "candidates": ["someone-new"]}
         diff = review.differences("HI", changed)
-        self.assertEqual(diff["HI-01"]["candidates"]["added"], ["someone-new"])
+        self.assertEqual(diff["HI-US-HOU-01"]["candidates"]["added"], ["someone-new"])
 
 
 if __name__ == "__main__":

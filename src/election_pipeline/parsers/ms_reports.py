@@ -5,6 +5,7 @@ import hashlib
 import re
 from datetime import date, datetime
 
+from election_pipeline import contests
 from election_pipeline.settings import validate_url
 
 
@@ -81,6 +82,14 @@ def reviewed_file(raw, county, contract, review):
     ):
         raise ValueError("Invalid reviewed candidate counts")
     house = review.get("house")
+    if isinstance(house, dict):
+        # A review signed before contest ids named their level keys its districts as they were
+        # (MS-03); each is the district it named.
+        try:
+            named = {contests.current(district): votes for district, votes in house.items()}
+        except (ValueError, TypeError):
+            named = house  # refused below
+        house = named if len(named) == len(house) else house
     if house is not None:
         # A certified recap's TOTAL for each House district the county votes in.
         from election_pipeline.parsers.ms import house_policy

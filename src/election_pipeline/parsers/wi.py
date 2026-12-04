@@ -83,9 +83,9 @@ def race_of(title):
     """The race a contest title names (Governor, or a House district), or None."""
     title = " ".join(title.split())
     if GOVERNOR.match(title):
-        return "WI-GOV"
+        return "WI-ST-GOV"
     match = CONGRESS.match(title)
-    return f"WI-0{match[1]}" if match else None
+    return f"WI-US-HOU-0{match[1]}" if match else None
 
 
 def pdf_lines(raw, label):
@@ -344,7 +344,7 @@ def units():
     value = ballot.table("wi-units.json")
     if (value["state"], value["election_date"]) != ("WI", "2026-11-03"):
         raise ValueError("Wisconsin's units are for another election")
-    names = list(ROSTERS["WI"]["WI-GOV"]["counties"])
+    names = list(ROSTERS["WI"]["WI-ST-GOV"]["counties"])
     found = [unit["name"] for unit in value["counties"]]
     if sorted(found) != sorted(names) or len(set(found)) != len(found):
         raise ValueError("Wisconsin's units are not the counties of its roster")
@@ -718,7 +718,7 @@ def legacy_reports(archive_path, source, races):
         results, times, kinds = {}, [], {}
         for county, entry in sorted(manifest.items()):
             label = f"{county} County"
-            if county not in roster["WI-GOV"]["counties"]:
+            if county not in roster["WI-ST-GOV"]["counties"]:
                 raise ValueError(f"Wisconsin has no county {county!r}")
             if entry["report"] not in REPORTS or entry["format"] not in FORMATS:
                 raise ValueError(f"{label}: unknown report kind or format")

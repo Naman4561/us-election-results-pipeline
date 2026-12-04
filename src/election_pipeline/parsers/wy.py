@@ -26,9 +26,9 @@ SUMMARIES = "2026 General Results Summaries - OFFICIAL.xlsx"
 SHEET = "Statewide Candidates"
 TITLE = "Statewide Candidates Official Summary Wyoming General Election - November 3, 2026"
 OFFICES = {
-    "United States Senator": "WY-SEN",
-    "United States Representative": "WY-AL",
-    "Governor": "WY-GOV",
+    "United States Senator": "WY-US-SEN-2",
+    "United States Representative": "WY-US-HOU-00",
+    "Governor": "WY-ST-GOV",
 }
 # The parties on Wyoming's 2026 ballot for these offices; any other is refused.
 PARTIES = party_names("WY")

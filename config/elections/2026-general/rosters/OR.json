@@ -2,7 +2,7 @@
  "state": "OR",
  "provenance": "Candidate IDs and counties from the official CSV exports. Reviewed from the official captures recorded in tests/fixtures/nine_states/provenance.json (November 6, 2026 UTC).",
  "races": {
-  "OR-01": {
+  "OR-US-HOU-01": {
    "candidates": [
     "9901",
     "300024797",
@@ -16,7 +16,7 @@
     "Washington"
    ]
   },
-  "OR-02": {
+  "OR-US-HOU-02": {
    "candidates": [
     "9901",
     "300060172",
@@ -47,7 +47,7 @@
     "Wheeler"
    ]
   },
-  "OR-03": {
+  "OR-US-HOU-03": {
    "candidates": [
     "9901",
     "300060178",
@@ -59,7 +59,7 @@
     "Multnomah"
    ]
   },
-  "OR-04": {
+  "OR-US-HOU-04": {
    "candidates": [
     "9901",
     "300060180",
@@ -76,7 +76,7 @@
     "Linn"
    ]
   },
-  "OR-05": {
+  "OR-US-HOU-05": {
    "candidates": [
     "9901",
     "300046872",
@@ -92,7 +92,7 @@
     "Multnomah"
    ]
   },
-  "OR-06": {
+  "OR-US-HOU-06": {
    "candidates": [
     "9901",
     "100084021",
@@ -106,7 +106,7 @@
     "Yamhill"
    ]
   },
-  "OR-GOV": {
+  "OR-ST-GOV": {
    "candidates": [
     "9901",
     "100084063",
@@ -152,7 +152,7 @@
     "Yamhill"
    ]
   },
-  "OR-SEN": {
+  "OR-US-SEN-2": {
    "candidates": [
     "9901",
     "300060093",

@@ -27,7 +27,13 @@ from pathlib import Path
 from election_pipeline.database import connect, publication_lock
 from election_pipeline.deployment import catalog, containers, dashboard
 from election_pipeline.migrations import migrate
-from election_pipeline.publication import attestation, build_tags, cleanup_candidate, dbt_tags
+from election_pipeline.publication import (
+    attestation,
+    build_tags,
+    cleanup_candidate,
+    dbt_tags,
+    modern,
+)
 from election_pipeline.storage import atomic_json, utc_now
 from election_pipeline.workflow import NO_SNAPSHOT
 
@@ -1126,7 +1132,9 @@ def certify(path, name, prod, config, *, approve=None, certified=None, attested=
         raise ValueError("Certify a public HTTP source")
     if entry["status"] == "official":
         # Certifying again is allowed only to change which races are still pending.
-        held = entry.get("pending_contests")
+        # The races it holds back, read as the convention names them (a certification made
+        # before it names them as it did).
+        held = sorted(modern(c) for c in entry.get("pending_contests", ()))
         if not held or (attested or {}).get("pending_contests") == held:
             return {"outcome": "already_official", "source_id": name}
     image = value["release"]["image_id"]

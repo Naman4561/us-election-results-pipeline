@@ -57,9 +57,9 @@ def number(value):
 
 def race_name(contest):
     if contest == GOVERNOR:
-        return "NY-GOV"
+        return "NY-ST-GOV"
     district = int(re.match(r"\d+", contest)[0])
-    return f"NY-{district:02}"
+    return f"NY-US-HOU-{district:02}"
 
 
 def segments(line):

@@ -2,7 +2,7 @@
  "state": "KY",
  "provenance": "Kentucky candidates (ballot names, surnames written in normal case) and counties from the State Board of Elections' Statewide results page with each race's County Results view open, saved by the operator on Nov 20, 2026 (Last Update 11/20/2026 10:42:18 AM, counties reporting 120 / 120); write-ins excluded. Confirmed by the operator before release.",
  "races": {
-  "KY-01": {
+  "KY-US-HOU-01": {
    "candidates": [
     "James R. Comer",
     "John \"Drew\" Williams"
@@ -45,7 +45,7 @@
     "Webster"
    ]
   },
-  "KY-02": {
+  "KY-US-HOU-02": {
    "candidates": [
     "Megan Wingfield",
     "S. Brett Guthrie",
@@ -74,7 +74,7 @@
     "Warren"
    ]
   },
-  "KY-03": {
+  "KY-US-HOU-03": {
    "candidates": [
     "Maria Teresa Rodriguez",
     "Morgan McGarvey"
@@ -83,7 +83,7 @@
     "Jefferson"
    ]
   },
-  "KY-04": {
+  "KY-US-HOU-04": {
    "candidates": [
     "Ed Gallrein",
     "Jeremy Todd",
@@ -113,7 +113,7 @@
     "Trimble"
    ]
   },
-  "KY-05": {
+  "KY-US-HOU-05": {
    "candidates": [
     "Gerardo Serrano",
     "Hal Rogers",
@@ -156,7 +156,7 @@
     "Wolfe"
    ]
   },
-  "KY-06": {
+  "KY-US-HOU-06": {
    "candidates": [
     "Jay J Bowman",
     "Pete Lynch",
@@ -182,7 +182,7 @@
     "Woodford"
    ]
   },
-  "KY-SEN": {
+  "KY-US-SEN-2": {
    "candidates": [
     "Andy Barr",
     "Charles Booker",

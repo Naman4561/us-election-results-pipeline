@@ -408,7 +408,7 @@ class DeploymentTests(unittest.TestCase):
             "attested_by": "Operator",
             "attested_at": "2026-11-24T20:00:00+00:00",
         }
-        held = {**attested, "pending_contests": ["NC-01"], "pending_note": "recount"}
+        held = {**attested, "pending_contests": ["NC-US-HOU-01"], "pending_note": "recount"}
         calls = []
 
         def run(image, name, status, prod, config, *, mode=None, extra=()):
@@ -427,13 +427,17 @@ class DeploymentTests(unittest.TestCase):
     def test_a_state_certified_except_a_race_is_certified_whole_when_the_race_is(self):
         attested, held, calls, certify = self.certified_except_a_race()
         result = certify(held)
-        self.assertEqual((result["outcome"], result["pending_contests"]), ("certified", ["NC-01"]))
+        self.assertEqual(
+            (result["outcome"], result["pending_contests"]), ("certified", ["NC-US-HOU-01"])
+        )
         sent = json.loads(calls[0][1][4])
-        self.assertEqual((sent["pending_contests"], sent["pending_note"]), (["NC-01"], "recount"))
+        self.assertEqual(
+            (sent["pending_contests"], sent["pending_note"]), (["NC-US-HOU-01"], "recount")
+        )
         entry = catalog.read(self.path)["sources"][NC]
         self.assertEqual(
             (entry["status"], entry["paused"], entry["pending_contests"]),
-            ("official", True, ["NC-01"]),
+            ("official", True, ["NC-US-HOU-01"]),
         )
         # The same races again: nothing to do. Any other list is a change and publishes.
         with patch.object(control, "run_one") as unchanged:
@@ -1780,17 +1784,17 @@ class DashboardCoverageCheckTests(unittest.TestCase):
         response = MagicMock()
         response.__enter__.return_value = io.BytesIO(json.dumps(payload).encode())
         with patch.object(dashboard.urllib.request, "urlopen", return_value=response):
-            return dashboard.check("http://127.0.0.1:8001", {"MS": ["MS-SEN", *HOUSE]})
+            return dashboard.check("http://127.0.0.1:8001", {"MS": ["MS-US-SEN-2", *HOUSE]})
 
     def test_a_state_with_an_optional_house_may_serve_its_senate_alone(self):
-        self.check(["MS-SEN"])
-        self.check(["MS-SEN", *HOUSE])
-        for races in (["MS-SEN", "MS-01"], ["MS-01"]):
+        self.check(["MS-US-SEN-2"])
+        self.check(["MS-US-SEN-2", *HOUSE])
+        for races in (["MS-US-SEN-2", "MS-US-HOU-01"], ["MS-US-HOU-01"]):
             with self.subTest(races=races), self.assertRaisesRegex(ValueError, "missing"):
                 self.check(races)
 
 
-HOUSE = ["MS-01", "MS-02", "MS-03", "MS-04"]
+HOUSE = ["MS-US-HOU-01", "MS-US-HOU-02", "MS-US-HOU-03", "MS-US-HOU-04"]
 
 
 if __name__ == "__main__":

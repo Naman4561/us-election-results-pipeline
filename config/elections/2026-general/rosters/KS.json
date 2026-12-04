@@ -2,7 +2,7 @@
  "state": "KS",
  "provenance": "Reviewed from the official responses in tests/fixtures/five_states (see its README.md and provenance.json).",
  "races": {
-  "KS-SEN": {
+  "KS-US-SEN-2": {
    "candidates": [
     "D-Adam Hamilton",
     "L-David C Graham",
@@ -116,7 +116,7 @@
     "WYANDOTTE"
    ]
   },
-  "KS-01": {
+  "KS-US-HOU-01": {
    "candidates": [
     "D-Lauren Reinhold",
     "L-Steven Jacob",
@@ -185,7 +185,7 @@
     "WICHITA"
    ]
   },
-  "KS-02": {
+  "KS-US-HOU-02": {
    "candidates": [
     "D-Don Coover",
     "L-John Hauer",
@@ -221,7 +221,7 @@
     "WYANDOTTE"
    ]
   },
-  "KS-03": {
+  "KS-US-HOU-03": {
    "candidates": [
     "D-Sharice L. Davids",
     "L-Steven A Hohe",
@@ -235,7 +235,7 @@
     "WYANDOTTE"
    ]
   },
-  "KS-04": {
+  "KS-US-HOU-04": {
    "candidates": [
     "D-Katy Tyndell",
     "L-Drew Cranmer",
@@ -261,7 +261,7 @@
     "SUMNER"
    ]
   },
-  "KS-GOV": {
+  "KS-ST-GOV": {
    "candidates": [
     "D-Cindy Holscher",
     "R-Ty Masterson"

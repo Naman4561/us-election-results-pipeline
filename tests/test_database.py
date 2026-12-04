@@ -164,10 +164,10 @@ class DatabaseTests(unittest.TestCase):
         with connect(self.db) as conn:
             # A special race's ID and a method no state used before need no migration.
             conn.execute(
-                "UPDATE landing.results SET contest_id = state || '-SEN-S' WHERE source_line = 2"
+                "UPDATE landing.results SET contest_id = state || '-US-SEN-3' WHERE source_line = 2"
             )
             conn.execute(one_method, ("a_method_no_state_used_before",))
-        for bad in ("NC-SEN-", "NC-SEN-TOOLONG", "NC-sen", "SEN"):
+        for bad in ("NC-US-SEN-2-", "NC-SEN-TOOLONG", "NC-sen", "SEN"):
             with self.subTest(contest_id=bad), self.assertRaises(psycopg.errors.CheckViolation):
                 with connect(self.db) as conn:
                     conn.execute("UPDATE landing.results SET contest_id = %s", (bad,))
@@ -251,7 +251,7 @@ class DatabaseTests(unittest.TestCase):
             """
             SELECT sum(total_votes) AS n
             FROM landing.results
-            WHERE release_id=%s AND contest_id='NC-SEN'
+            WHERE release_id=%s AND contest_id='NC-US-SEN-2'
             """,
             (second["release_id"],),
         )

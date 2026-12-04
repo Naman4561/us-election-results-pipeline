@@ -29,18 +29,18 @@ FIXTURE = ROOT / "tests/fixtures/maine"
 DOWNLOADED = "2026-11-23T20:48:35+00:00"
 DECLARED = "2026-11-23T15:00:00-05:00"
 EXPECTED = {
-    "ME-SEN": {"Susan M. Collins": 338596, "Troy D. Jackson": 379629, "Write-in": 527},
-    "ME-GOV": {
+    "ME-US-SEN-2": {"Susan M. Collins": 338596, "Troy D. Jackson": 379629, "Write-in": 527},
+    "ME-ST-GOV": {
         "Rick Bennett": 58241,
         "Robert B. Charles": 272710,
         "Hannah M. Pingree": 391364,
         "Write-in": 109,
     },
-    "ME-01": {"Chellie Pingree": 252194, "Ronald C. Russell": 130155},
-    "ME-02": {"Matthew G. Dunlap": 164889, "Paul R. LePage": 170419, "Write-in": 125},
+    "ME-US-HOU-01": {"Chellie Pingree": 252194, "Ronald C. Russell": 130155},
+    "ME-US-HOU-02": {"Matthew G. Dunlap": 164889, "Paul R. LePage": 170419, "Write-in": 125},
 }
 # Military and overseas ballots' candidate votes, in no county.
-UOCAVA = {"ME-SEN": 4823, "ME-GOV": 4818, "ME-01": 2897, "ME-02": 1942}
+UOCAVA = {"ME-US-SEN-2": 4823, "ME-ST-GOV": 4818, "ME-US-HOU-01": 2897, "ME-US-HOU-02": 1942}
 SENATE = "US Senate - FINAL.xlsx"
 DISTRICT_2 = "Rep to Congress District 2.xlsx"
 
@@ -98,9 +98,9 @@ class MaineTests(unittest.TestCase):
         report = self.imported((FIXTURE / "results.zip").read_bytes())
         self.assertEqual(report["outcome"], "parsed", report)
         self.assertEqual(report["statewide_only_votes"], UOCAVA)
-        self.assertEqual(report["ballot_totals"]["ME-SEN"], 731486)
+        self.assertEqual(report["ballot_totals"]["ME-US-SEN-2"], 731486)
         self.assertEqual(
-            report["ranked_choice"]["ME-02"],
+            report["ranked_choice"]["ME-US-HOU-02"],
             {
                 "rounds": 3,
                 "elected": "Paul R. LePage",
@@ -114,7 +114,7 @@ class MaineTests(unittest.TestCase):
         # inactive ballot but the overvotes.
         rounds = {}
         for found in self.read(report, "rcv_rounds.csv"):
-            self.assertEqual((found["contest_id"], found["county"]), ("ME-02", ""))
+            self.assertEqual((found["contest_id"], found["county"]), ("ME-US-HOU-02", ""))
             rounds.setdefault(int(found["round"]), []).append(
                 (found["kind"], found["choice"], int(found["votes"]), found["outcome"])
             )
@@ -149,7 +149,7 @@ class MaineTests(unittest.TestCase):
         for number, found in rounds.items():
             self.assertEqual(sum(v for _, _, v, _ in found), 341526, number)
         self.assertEqual(
-            report["places_without_county_code"], {"ME-SEN": ["Woodstock/Milton Twp (Oxford)"]}
+            report["places_without_county_code"], {"ME-US-SEN-2": ["Woodstock/Milton Twp (Oxford)"]}
         )
         statewide = {}
         for found in self.read(report, "contest_results.csv"):
@@ -195,7 +195,7 @@ class MaineTests(unittest.TestCase):
                 geo, {"status": "official"}, counties, contests, state="ME", rcv_rows=rows
             )["races"]
 
-        house = payload(rounds)["ME-02"]["ranked_choice"]
+        house = payload(rounds)["ME-US-HOU-02"]["ranked_choice"]
         self.assertEqual((house["elected"], house["final_round"]), ("Paul R. LePage", 3))
         self.assertEqual(
             [(c["name"], c["votes"], c["outcome"]) for c in house["rounds"][0]["candidates"]],
@@ -215,12 +215,12 @@ class MaineTests(unittest.TestCase):
         )
         # Maine reports its rounds statewide only, and for District 2 alone.
         self.assertNotIn("counties", house)
-        for race in ("ME-SEN", "ME-GOV", "ME-01"):
+        for race in ("ME-US-SEN-2", "ME-ST-GOV", "ME-US-HOU-01"):
             self.assertNotIn("ranked_choice", payload(rounds)[race])
         # A publication made before the tabulation was imported has none.
-        self.assertNotIn("ranked_choice", payload([])["ME-02"])
+        self.assertNotIn("ranked_choice", payload([])["ME-US-HOU-02"])
         for rows in (
-            [{**r, "contest_id": "ME-SEN"} for r in rounds],
+            [{**r, "contest_id": "ME-US-SEN-2"} for r in rounds],
             [r for r in rounds if r["round"] != 2],
             [r for r in rounds if r["outcome"] != "elected"],
         ):

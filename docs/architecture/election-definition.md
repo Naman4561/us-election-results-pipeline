@@ -34,7 +34,7 @@ both.
 | shared readers | Clarity's 2026-11-03..12-31 window, "2026 General", "11/3/2026"; ENR's `/2026` regex; Enhanced Voting and Tally date checks | 5 modules |
 | collectors | SC's upload-path regex and Indiana's version code | 2 |
 | `publication.py` | `FLORIDA_SOURCE`, `IOWA_SOURCE`: release-ordering rules keyed on 2026 source IDs (now `release_rules/fl.py`, `ia.py`, found by the state's source) | 2 |
-| `dashboard/server.py` | `RUNOFFS` (LA-05, LA-06 on 2026-12-12) | 1 |
+| `dashboard/server.py` | `RUNOFFS` (LA-US-HOU-05, LA-US-HOU-06 on 2026-12-12) | 1 |
 | `recovery.py` | an advisory lock key that is the election date, 20261103 | 1 |
 | `tls.py` | per-host exceptions: Alaska's issuer chain, Hinds County's CBC suites, Florida's root | 3 |
 | `deployment/control.py` | which resource files each state owns, for release check keys | 1 |
@@ -87,11 +87,11 @@ governor = true
 house = [1, 2, 3, 4, 5]
 
 [races.special]                    # optional: a special election or runoff beside a regular race
-"SEN-S" = "U.S. Senate (special)"    # its contest ID is CT-SEN-S, its tab "Special"
-"05-R" = { name = "U.S. House runoff", tab = "Runoff" }   # CT-05-R
+"SEN-3" = "U.S. Senate (special)"    # a special election for a Class 3 seat: CT-US-SEN-3, its tab "Special"
+"05-R" = { name = "U.S. House runoff", tab = "Runoff" }   # CT-US-HOU-05-R
 
 [races.runoff]                     # optional: a race whose count goes to a runoff not yet held
-"05" = "2026-12-12"                # the dashboard marks CT-05 "Runoff pending"
+"05" = "2026-12-12"                # the dashboard marks CT-US-HOU-05 "Runoff pending"
 
 [races.uncontested."10"]           # optional: a House seat nobody opposed (no ballot, no votes)
 winner = "A. Name"
@@ -118,10 +118,11 @@ A source's election date is the election's.
 Two lists the schema used to hold are data too. The vote methods a state's results may be split
 into are named once, with what each means, in `config/methods.toml`: the definition refuses a state
 that lists another, and the database checks only the shape of a name, so a state with groups of its
-own needs one reviewed line there and no migration (R-032). A special election or a runoff is listed under `[races.special]` as a suffix and a name, with
-the tab it is labelled by on the dashboard (default "Special"; "Runoff" for a runoff). Its contest
-ID is the state, the seat and the suffix (`GA-SEN-S` beside `GA-SEN`, `LA-05-R` beside `LA-05`), a
-release must always have it, and the schema accepts that form (R-033). The registry says which
+own needs one reviewed line there and no migration (R-032). A special election or a runoff is listed under `[races.special]` by its seat and extras, without the
+state and level, and a name, with the tab it is labelled by on the dashboard (default "Special"; "Runoff"
+for a runoff). Its contest ID follows the convention in `contest-ids.md` (`SEN-3` is `GA-US-SEN-3` beside
+the regular `GA-US-SEN-2`, a second Senate seat shown with the first as tabs; `05-R` is `LA-US-HOU-05-R`
+beside `LA-US-HOU-05`), a release must always have it, and the schema accepts that form (R-033). The registry says which
 races belong to one seat (`State.variants`), the API gives each such race a `variant` (its seat and
 tab), and the dashboard shows the seat as tabs, the way it shows the rounds of a ranked-choice race:
 the regular race first ("Regular", or "General" beside a runoff), then each special or runoff. The
@@ -137,14 +138,14 @@ the runoff race), in Eastern time, and on the regular election before it; "Runof
 until that day. Choosing a tab, or another office, ends or restarts that default.
 
 A state whose only Senate race this cycle is a special election (Florida's and Ohio's, for seats their
-Senators left) says `senate_special = true` in its state file. It has no regular race beside it, so it
-keeps its ordinary contest ID, `FL-SEN`, which is semantically a special's: the definition cannot rename
-it without changing published IDs, so the field says what it is instead. The race is labelled "U.S.
+Senators left) says `senate_special = true` and the class of the seat (`senate_class = 3`) in its state
+file. It has no regular race beside it, so its contest ID is the seat's own, `FL-US-SEN-3`: the class says
+which seat it is, so it cannot be mistaken for another year's Florida Senate race, and the field says it is a
+special. (Before the convention it was `FL-SEN`.) The race is labelled "U.S.
 Senate (special)", the payload marks it (`kind: "special"`, `variant: {seat, tab: "Special", only: true}`),
 and the national panel shows it in its default view, as its state's one Senate election, and under the
-Special tab, which holds the specials alone; opening the state shows one race and no seat tabs. A special that goes to a runoff takes its own single suffix,
-`SEN-SR`, under `[races.special]` with the tab "Special runoff" (contest IDs allow one suffix after the
-seat). A later election should name its special races `SEN-S` from the start, so the ID says it too.
+Special tab, which holds the specials alone; opening the state shows one race and no seat tabs. A special that goes to a runoff takes the extras `-S-R`
+(`SEN-3-S-R`, under `[races.special]`, with the tab "Special runoff").
 
 The national panel has the same tabs for the whole office: the regular election, then each kind of
 special election or runoff some state holds (`electionTabs`). Choosing one redraws the map for it: a

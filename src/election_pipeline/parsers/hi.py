@@ -48,9 +48,9 @@ HEADER = [
     "Total Votes",
 ]
 TITLES = {
-    "Governor and Lieutenant Governor": "HI-GOV",
-    "U.S. Representative, Dist I": "HI-01",
-    "U.S. Representative, Dist II": "HI-02",
+    "Governor and Lieutenant Governor": "HI-ST-GOV",
+    "U.S. Representative, Dist I": "HI-US-HOU-01",
+    "U.S. Representative, Dist II": "HI-US-HOU-02",
 }
 METHODS = ("mail", "in_person")
 PARTIES = party_names("HI")
@@ -65,9 +65,9 @@ def candidate(value, race):
     match = re.fullmatch(r"\(([A-Z])\) (.+)", lines[0]) if lines else None
     if not match:
         raise ValueError(f"{race}: unexpected Hawaii candidate name")
-    if race == "HI-GOV":
+    if race == "HI-ST-GOV":
         if len(lines) != 4 or lines[1] != "For GOVERNOR" or lines[3] != "For LIEUTENANT GOVERNOR":
-            raise ValueError("HI-GOV: unexpected Hawaii ticket layout")
+            raise ValueError("HI-ST-GOV: unexpected Hawaii ticket layout")
         return f"{match[2]} / {lines[2]}", match[1]
     if len(lines) != 1:
         raise ValueError(f"{race}: unexpected Hawaii candidate name")

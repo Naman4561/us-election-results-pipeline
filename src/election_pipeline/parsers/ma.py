@@ -27,9 +27,9 @@ from election_pipeline.parsers.scope import verify_scope
 from election_pipeline.platforms import party_names
 
 MEMBERS = {
-    "senate.csv": "MA-SEN",
-    "governor.csv": "MA-GOV",
-    **{f"house-{n:02}.csv": f"MA-{n:02}" for n in range(1, 10)},
+    "senate.csv": "MA-US-SEN-2",
+    "governor.csv": "MA-ST-GOV",
+    **{f"house-{n:02}.csv": f"MA-US-HOU-{n:02}" for n in range(1, 10)},
 }
 TAIL = ["All Others", "Blanks", "Total Votes Cast"]
 # The parties on Massachusetts's 2026 ballot for these races; any other is refused.

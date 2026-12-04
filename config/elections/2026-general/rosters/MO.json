@@ -2,7 +2,7 @@
  "state": "MO",
  "provenance": "Missouri candidates from the Secretary of State's All Results page (enr.sos.mo.gov), saved as a PDF by the operator: 'State of Missouri - Election Night Results.pdf' (SHA-256 bfa9c5dfe080cd5e4433c76fb39133edb77c635b33551c7579807856e564e1b7), Unofficial Results as of 11/18/2026 10:53:42 PM Central, all precincts reported. Write-in candidates are excluded. Confirmed by the operator before release.",
  "races": {
-  "MO-01": {
+  "MO-US-HOU-01": {
    "candidates": [
     "Paul Berry III",
     "Wesley Bell",
@@ -10,7 +10,7 @@
    ],
    "counties": []
   },
-  "MO-02": {
+  "MO-US-HOU-02": {
    "candidates": [
     "Ann Wagner",
     "Fred Wellman",
@@ -18,7 +18,7 @@
    ],
    "counties": []
   },
-  "MO-03": {
+  "MO-US-HOU-03": {
    "candidates": [
     "Bob Onder",
     "Bethany E Mann",
@@ -26,7 +26,7 @@
    ],
    "counties": []
   },
-  "MO-04": {
+  "MO-US-HOU-04": {
    "candidates": [
     "Mark Alford",
     "Jordan Herrera",
@@ -34,7 +34,7 @@
    ],
    "counties": []
   },
-  "MO-05": {
+  "MO-US-HOU-05": {
    "candidates": [
     "Rick Brattin",
     "Emanuel Cleaver, II",
@@ -42,7 +42,7 @@
    ],
    "counties": []
   },
-  "MO-06": {
+  "MO-US-HOU-06": {
    "candidates": [
     "Chris Stigall",
     "Josh Smead",
@@ -50,7 +50,7 @@
    ],
    "counties": []
   },
-  "MO-07": {
+  "MO-US-HOU-07": {
    "candidates": [
     "Eric W. Burlison",
     "Missi Hesketh",
@@ -58,7 +58,7 @@
    ],
    "counties": []
   },
-  "MO-08": {
+  "MO-US-HOU-08": {
    "candidates": [
     "Jason T. Smith",
     "Chris Reichard",

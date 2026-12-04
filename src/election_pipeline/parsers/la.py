@@ -11,7 +11,8 @@ fails that reconciliation and is retried, rather than paired.
 The House races that no candidate won outright go to a runoff on December 12, which the
 portal keeps as an election of its own with the same documents (``races-r.json``,
 ``votes-r.json``, ``parish-la-05-r.json``, ``parish-la-06-r.json``), read as the contests
-``LA-05-R`` and ``LA-06-R`` beside the November ones. The November election's flag decides
+``LA-US-HOU-05-R`` and ``LA-US-HOU-06-R`` beside the November ones. The November election's
+flag decides
 whether the publication is official; the runoff's decides whether its races are still
 pending certification, which the report says (``pending_contests``) and the publication
 records, so the state reads as official except them until the runoff is certified.
@@ -24,7 +25,7 @@ senator and six U.S. House members in 2026; no governor. Counts are totals only.
 import re
 import zipfile
 
-from election_pipeline import parse_report
+from election_pipeline import contests, parse_report
 from election_pipeline.parsers.readers import count, row, text, unique_json
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
@@ -104,16 +105,16 @@ PARISHES = {
 
 
 def member(race):
-    return f"parish-{race.lower()}.json"
+    return f"parish-{contests.legacy(race).lower()}.json"
 
 
 def race(title, suffix=""):
     if title == "U. S. Senator":
-        return "LA-SEN" if not suffix else None
+        return "LA-US-SEN-2" if not suffix else None
     match = re.fullmatch(
         r"U\. S\. Representative -- ([1-6](?:st|nd|rd|th)) Congressional District", title
     )
-    return f"LA-0{ORDINALS[match[1]]}{suffix}" if match and match[1] in ORDINALS else None
+    return f"LA-US-HOU-0{ORDINALS[match[1]]}{suffix}" if match and match[1] in ORDINALS else None
 
 
 def listed(value, label):

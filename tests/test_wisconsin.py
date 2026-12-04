@@ -27,21 +27,21 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests/fixtures/wisconsin"
 DOWNLOADED = "2026-11-20T20:00:00+00:00"
 STATEWIDE = {
-    "WI-GOV": {
+    "WI-ST-GOV": {
         "Tom Tiffany / David Varnam": 79621,
         "David Crowley / Sarah Godlewski": 91241,
         "Write-in": 207,
     },
-    "WI-02": {"Mark Pocan": 8424, "Write-in": 441},
-    "WI-03": {
+    "WI-US-HOU-02": {"Mark Pocan": 8424, "Write-in": 441},
+    "WI-US-HOU-03": {
         "Derrick Van Orden": 43499,
         "Rebecca Cooke": 63033,
         "Alexander Valiensi Kent": 1235,
         "Rustin Provance": 502,
         "Write-in": 26,
     },
-    "WI-07": {"Michael Alfonso": 19340, "Fred Clark": 14084, "Write-in": 33},
-    "WI-08": {"Tony Wied": 8198, "Rick Crosson": 9267, "Write-in": 12},
+    "WI-US-HOU-07": {"Michael Alfonso": 19340, "Fred Clark": 14084, "Write-in": 33},
+    "WI-US-HOU-08": {"Tony Wied": 8198, "Rick Crosson": 9267, "Write-in": 12},
 }
 
 
@@ -123,24 +123,24 @@ class WisconsinTests(unittest.TestCase):
         for found in self.read(report, "county_results.csv"):
             counties.setdefault(found["contest_id"], set()).add(found["county"])
         self.assertEqual(
-            counties["WI-GOV"], {"Door", "Chippewa", "Oneida", "Portage", "La Crosse", "Iowa"}
+            counties["WI-ST-GOV"], {"Door", "Chippewa", "Oneida", "Portage", "La Crosse", "Iowa"}
         )
         # Chippewa is in two districts and reports both.
-        self.assertEqual(counties["WI-03"], {"Chippewa", "Portage", "La Crosse"})
-        self.assertEqual(counties["WI-07"], {"Chippewa", "Oneida"})
+        self.assertEqual(counties["WI-US-HOU-03"], {"Chippewa", "Portage", "La Crosse"})
+        self.assertEqual(counties["WI-US-HOU-07"], {"Chippewa", "Oneida"})
 
     def test_a_release_holds_the_governor_and_the_districts_collected(self):
         wisconsin = STATES["WI"]
-        self.assertTrue(wisconsin.accepts({"WI-GOV"}))
-        self.assertTrue(wisconsin.accepts({"WI-GOV", "WI-03"}))
-        self.assertFalse(wisconsin.accepts({"WI-03"}))
-        self.assertFalse(wisconsin.accepts({"WI-GOV", "WI-09"}))
-        self.assertFalse(STATES["KY"].accepts({"KY-SEN"}))
-        verify_scope("WI", "WI-02", ["Mark Pocan"], ["Iowa"], collected=True)
+        self.assertTrue(wisconsin.accepts({"WI-ST-GOV"}))
+        self.assertTrue(wisconsin.accepts({"WI-ST-GOV", "WI-US-HOU-03"}))
+        self.assertFalse(wisconsin.accepts({"WI-US-HOU-03"}))
+        self.assertFalse(wisconsin.accepts({"WI-ST-GOV", "WI-US-HOU-09"}))
+        self.assertFalse(STATES["KY"].accepts({"KY-US-SEN-2"}))
+        verify_scope("WI", "WI-US-HOU-02", ["Mark Pocan"], ["Iowa"], collected=True)
         with self.assertRaisesRegex(ValueError, "county coverage"):
-            verify_scope("WI", "WI-02", ["Mark Pocan"], ["Iowa", "Door"], collected=True)
+            verify_scope("WI", "WI-US-HOU-02", ["Mark Pocan"], ["Iowa", "Door"], collected=True)
         with self.assertRaisesRegex(ValueError, "county coverage"):
-            verify_scope("WI", "WI-02", ["Mark Pocan"], ["Iowa"])
+            verify_scope("WI", "WI-US-HOU-02", ["Mark Pocan"], ["Iowa"])
 
     def test_the_dashboard_shows_partial_county_coverage(self):
         _, report = self.imported((FIXTURE / "results.zip").read_bytes())
@@ -163,10 +163,10 @@ class WisconsinTests(unittest.TestCase):
         self.assertEqual(payload["county_feeds"]["DANE"]["collection_status"], "not_collected")
         self.assertEqual(payload["county_feeds"]["IOWA"]["collection_status"], "current")
         # A district none of whose counties is in yet is served empty, all missing.
-        self.assertEqual(payload["races"]["WI-04"]["missing_counties"], ["Milwaukee"])
-        self.assertIsNone(payload["races"]["WI-04"]["stats"]["total_votes"]["leader"])
+        self.assertEqual(payload["races"]["WI-US-HOU-04"]["missing_counties"], ["Milwaukee"])
+        self.assertIsNone(payload["races"]["WI-US-HOU-04"]["stats"]["total_votes"]["leader"])
         self.assertEqual(
-            payload["races"]["WI-02"]["missing_counties"],
+            payload["races"]["WI-US-HOU-02"]["missing_counties"],
             ["Dane", "Green", "Lafayette", "Rock", "Sauk"],
         )
 
@@ -215,8 +215,10 @@ class WisconsinTests(unittest.TestCase):
         )
         self.assertEqual(report["outcome"], "parsed")
         rows = self.read(report, "contest_results.csv")
-        governor = {r["choice"]: int(r["total_votes"]) for r in rows if r["contest_id"] == "WI-GOV"}
-        self.assertEqual(governor, STATEWIDE["WI-GOV"])
+        governor = {
+            r["choice"]: int(r["total_votes"]) for r in rows if r["contest_id"] == "WI-ST-GOV"
+        }
+        self.assertEqual(governor, STATEWIDE["WI-ST-GOV"])
 
         # The review must name every part, in order.
         self.refused(

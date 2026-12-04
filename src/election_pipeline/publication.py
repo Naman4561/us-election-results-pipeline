@@ -19,7 +19,7 @@ from pathlib import Path
 from psycopg import sql
 from psycopg.types.json import Jsonb
 
-from election_pipeline import elections, parse_report, release_rules
+from election_pipeline import contests, elections, parse_report, release_rules
 from election_pipeline.database import connect, publication_lock
 from election_pipeline.states import state_adapter
 
@@ -766,7 +766,8 @@ def attestation(value):
     ``attested_by`` is the operator's name, as they gave it.
 
     A state certifies race by race, and a recount holds back one: ``pending_contests`` (sorted
-    contest IDs, such as ``["MN-01"]``) names the races the state has not certified, which the
+    contest IDs, such as ``["MN-US-HOU-01"]``) names the races the state has not certified, which
+    the
     dashboard shows as official except those, and ``pending_note`` says why in a few words.
     """
     from datetime import date, datetime
@@ -783,7 +784,7 @@ def attestation(value):
             + ", ".join(sorted(optional))
             + ")"
         )
-    check_pending_fields(value)
+    value = check_pending_fields(value)
     if value["mode"] not in ATTESTATION_MODES:
         raise ValueError("Attestation mode must be approved_snapshot or certified_file")
     url = value["evidence_url"]
@@ -799,25 +800,43 @@ def attestation(value):
     return value
 
 
+def modern(contest):
+    """A contest ID as the convention writes it (docs/architecture/contest-ids.md). A record kept
+    from before it names a race ``MN-01``, ``FL-SEN`` or ``LA-05-R``: it is read as the race it
+    named, so a certification made then still holds back the same race."""
+    if not isinstance(contest, str):
+        raise ValueError(f"Not a contest ID: {contest!r}")
+    return contests.current(contest)
+
+
 def check_pending_fields(value):
-    """``pending_contests`` (a sorted list of distinct contest IDs, as GA-SEN-S or LA-05-R too)
-    and ``pending_note`` (a few words, and only with the races) of a record."""
+    """``pending_contests`` (a sorted list of distinct contest IDs, as GA-US-SEN-2-S or
+    LA-US-HOU-05-R) and ``pending_note`` (a few words, and only with the races) of a record.
+    Returns the record with its races named as the convention writes them."""
     pending = value.get("pending_contests")
-    if pending is not None and (
-        not isinstance(pending, list)
-        or not pending
-        or pending != sorted(set(pending))
-        or not all(
-            isinstance(c, str) and re.fullmatch(r"[A-Z]{2}-[A-Z0-9]{1,8}(?:-[A-Z0-9]{1,8})?", c)
-            for c in pending
-        )
-    ):
-        raise ValueError("pending_contests must be a sorted list of distinct contest IDs")
+    if pending is not None:
+        if (
+            not isinstance(pending, list)
+            or not pending
+            or not all(isinstance(c, str) for c in pending)
+            or pending != sorted(set(pending))
+        ):
+            raise ValueError("pending_contests must be a sorted list of distinct contest IDs")
+        try:
+            named = sorted({modern(c) for c in pending})
+        except (ValueError, KeyError) as error:
+            raise ValueError(
+                "pending_contests must be a sorted list of distinct contest IDs"
+            ) from error
+        if len(named) != len(pending):
+            raise ValueError("pending_contests must be a sorted list of distinct contest IDs")
+        value = {**value, "pending_contests": named}
     note = value.get("pending_note")
     if note is not None and (
         pending is None or not isinstance(note, str) or not note.strip() or len(note) > 200
     ):
         raise ValueError("pending_note needs pending_contests and at most 200 characters")
+    return value
 
 
 def feed_record(value):
@@ -827,8 +846,7 @@ def feed_record(value):
     allowed = {"mode", "pending_contests", "pending_note"}
     if not isinstance(value, dict) or set(value) - allowed or not value.get("pending_contests"):
         raise ValueError("A source-feed record names the races its feed holds back, and no more")
-    check_pending_fields(value)
-    return value
+    return check_pending_fields(value)
 
 
 def feed_pending(metadata):
@@ -873,7 +891,7 @@ def prepare(root, db, release_id, status, *, skip_current=False, attested=None):
     if status not in STATUSES:
         raise ValueError("Status must be test, unofficial or official")
     if attested is not None:
-        attestation(attested)
+        attested = attestation(attested)
         if status != "official":
             raise ValueError("Only an official publication carries an attestation")
     root = root.resolve()

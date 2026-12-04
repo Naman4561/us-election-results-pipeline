@@ -6,6 +6,11 @@ const { execFileSync } = require("node:child_process");
 const base = path.join(__dirname, "../src/election_pipeline/dashboard/static/");
 const { test } = require("node:test");
 
+// A state's Senate race: its id names the seat's class (FL-US-SEN-3), so it is found, not built.
+const isSenate = (id) => /^[A-Z]{2}-US-SEN-[123]$/.test(id);
+const senateId = (payload, c) =>
+  Object.keys(payload.states[c]?.races || {}).find(isSenate);
+
 // The demo payloads of every state, as the page would fetch them (one slow Python call).
 let demo;
 const demoPayload = () => {
@@ -68,14 +73,14 @@ test("a seat with a special election or a runoff is shown as tabs", async (t) =>
   // A state with a Senate and a House race, none ranked-choice (whose panel shows rounds).
   const code = Object.keys(payload.national.coverage).find(
     (c) =>
-      payload.national.coverage[c].includes(c + "-SEN") &&
-      payload.national.coverage[c].some((id) => /-(AL|[0-9]{2})$/.test(id)) &&
+      payload.national.coverage[c].some(isSenate) &&
+      payload.national.coverage[c].some((id) => /-US-HOU-[0-9]{2}$/.test(id)) &&
       !Object.values(payload.states[c].races).some((r) => r.ranked_choice),
   );
   assert(code, "a demo state with a Senate race");
-  const senate = code + "-SEN";
+  const senate = senateId(payload, code);
   const house = payload.national.coverage[code].find(
-    (id) => !/-SEN$|-GOV$/.test(id),
+    (id) => !/^[A-Z]{2}-(US-SEN|ST-GOV)/.test(id),
   );
   assert(house, "a demo state with a House race");
 
@@ -175,7 +180,7 @@ test("a seat with a special election or a runoff is shown as tabs", async (t) =>
 // its ballot here; the definition's real seat is checked in tests/test_uncontested.py.
 test("an uncontested seat is counted, drawn and explained", async (t) => {
   const payload = demoPayload();
-  const district = (id) => /-(AL|[0-9]{2})$/.test(id);
+  const district = (id) => /-US-HOU-[0-9]{2}$/.test(id);
   const code = Object.keys(payload.national.coverage).find(
     (c) =>
       !Object.values(payload.states[c].races).some((r) => r.ranked_choice) &&
@@ -251,18 +256,19 @@ test("an uncontested seat is counted, drawn and explained", async (t) => {
 test("the national map follows the election chosen", async (t) => {
   const payload = demoPayload();
   // Florida and Ohio hold special Senate elections already (they are in the Special tab too).
-  const alone = (c) => payload.states[c]?.races?.[c + "-SEN"]?.variant?.only;
+  const alone = (c) =>
+    payload.states[c]?.races?.[senateId(payload, c)]?.variant?.only;
   const standing = Object.keys(payload.national.coverage).filter(alone).length;
   const covered = Object.keys(payload.national.coverage).filter(
     (c) =>
-      payload.national.coverage[c].includes(c + "-SEN") &&
+      payload.national.coverage[c].some(isSenate) &&
       !alone(c) &&
       payload.states[c]?.races &&
       !Object.values(payload.states[c].races).some((r) => r.ranked_choice),
   );
   assert(covered.length >= 2, "two demo states with a Senate race");
   const [code, other] = covered;
-  const senate = code + "-SEN";
+  const senate = senateId(payload, code);
   for (const races of [
     payload.national.states[code].races,
     payload.states[code].races,
@@ -331,18 +337,19 @@ test("the national map follows the election chosen", async (t) => {
 test("a state whose only Senate race is a special election is in the default view and its own tab", async (t) => {
   const payload = demoPayload();
   // Florida and Ohio are such states already where the demo has their data.
-  const alone = (c) => payload.states[c]?.races?.[c + "-SEN"]?.variant?.only;
+  const alone = (c) =>
+    payload.states[c]?.races?.[senateId(payload, c)]?.variant?.only;
   const standing = Object.keys(payload.national.coverage).filter(alone).length;
   const covered = Object.keys(payload.national.coverage).filter(
     (c) =>
-      payload.national.coverage[c].includes(c + "-SEN") &&
+      payload.national.coverage[c].some(isSenate) &&
       !alone(c) &&
       payload.states[c]?.races &&
       !Object.values(payload.states[c].races).some((r) => r.ranked_choice),
   );
   assert(covered.length >= 2, "two demo states with a Senate race");
   const [code, other] = covered;
-  const senate = code + "-SEN";
+  const senate = senateId(payload, code);
   for (const races of [
     payload.national.states[code].races,
     payload.states[code].races,
@@ -402,7 +409,7 @@ function louisiana(payload, day) {
     payload.national.states.LA.races,
     payload.states.LA.races,
   ])
-    for (const id of ["LA-05-R", "LA-06-R"]) {
+    for (const id of ["LA-US-HOU-05-R", "LA-US-HOU-06-R"]) {
       assert(races[id], id);
       races[id].variant.date = day;
     }
@@ -420,13 +427,13 @@ test("the national map opens on the runoff from its election day", async (t) => 
   const status = (id) =>
     d.querySelector(`path[data-id="${id}"]`).dataset.status;
   assert.equal(selected(), "Runoff");
-  assert.notEqual(status("LA-05"), "not_in_tab");
-  assert.equal(status("LA-01"), "not_in_tab");
+  assert.notEqual(status("LA-US-HOU-05"), "not_in_tab");
+  assert.equal(status("LA-US-HOU-01"), "not_in_tab");
   // Choosing the general election sticks: a refresh does not take it back to the runoff.
   click('.election-tabs [data-tab=""]');
   await settle();
   assert.equal(selected(), "General");
-  assert.equal(status("LA-01") === "not_in_tab", false);
+  assert.equal(status("LA-US-HOU-01") === "not_in_tab", false);
   click("#refresh");
   await settle();
   assert.equal(selected(), "General");
@@ -455,7 +462,7 @@ test("a state's election tabs switch its map", async (t) => {
   const { w, d, click, settle } = await loadPage(t, payload);
   click('[data-office="house"]');
   await settle();
-  click('path[data-id="LA-01"]');
+  click('path[data-id="LA-US-HOU-01"]');
   await settle();
   const tabs = () =>
     [...d.querySelectorAll(".election-tabs button")].map((b) => [
@@ -470,7 +477,7 @@ test("a state's election tabs switch its map", async (t) => {
     ["General", "true"],
     ["Runoff", "false"],
   ]);
-  assert.notEqual(status("LA-01"), "not_in_tab");
+  assert.notEqual(status("LA-US-HOU-01"), "not_in_tab");
   click('.election-tabs [data-tab="Runoff"]');
   await settle();
   assert.deepEqual(tabs(), [
@@ -478,8 +485,8 @@ test("a state's election tabs switch its map", async (t) => {
     ["Runoff", "true"],
   ]);
   // The map moved with the tab: only the two districts with a runoff are drawn by it.
-  assert.notEqual(status("LA-05"), "not_in_tab");
-  assert.notEqual(status("LA-06"), "not_in_tab");
-  assert.equal(status("LA-01"), "not_in_tab");
+  assert.notEqual(status("LA-US-HOU-05"), "not_in_tab");
+  assert.notEqual(status("LA-US-HOU-06"), "not_in_tab");
+  assert.equal(status("LA-US-HOU-01"), "not_in_tab");
   assert(w.location.hash.endsWith("/Runoff"), w.location.hash);
 });

@@ -64,7 +64,7 @@ def race(record):
     match = TITLE.fullmatch(text(record.get("SubSortOrder"), "contest name"))
     if not match or record.get("NumofSeats") != "1":
         raise ValueError("Unexpected Indiana U.S. House contest")
-    return f"IN-0{match[1]}"
+    return f"IN-US-HOU-0{match[1]}"
 
 
 def parse(archive_path, source, settings, output, stats, reference=None):
@@ -97,7 +97,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
     for region in listed(category["Regions"]["Region"], "districts"):
         if region.get("MAP_JURISDICTION_TYPE") != "District":
             raise ValueError("Unexpected Indiana region")
-        contest = f"IN-0{text(region.get('MAP_JURISDICTION_NAME'), 'district')}"
+        contest = f"IN-US-HOU-0{text(region.get('MAP_JURISDICTION_NAME'), 'district')}"
         if contest not in statewide or contest in seen:
             raise ValueError(f"Unexpected or duplicate Indiana district {contest}")
         seen.add(contest)

@@ -23,15 +23,15 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests/fixtures/wyoming/2026_Wyoming_General_Results.zip"
 SHEET = "xl/worksheets/sheet2.xml"  # "Statewide Candidates"
 EXPECTED = {
-    "WY-SEN": {"Harriet Hageman": 122174, "James Byrd": 65105, "Write-in": 1039},
-    "WY-AL": {
+    "WY-US-SEN-2": {"Harriet Hageman": 122174, "James Byrd": 65105, "Write-in": 1039},
+    "WY-US-HOU-00": {
         "Chuck Gray": 99906,
         "Lisa Kinney": 61689,
         "Shawn Johnson": 13667,
         "Jeffrey Haggit": 7961,
         "Write-in": 1031,
     },
-    "WY-GOV": {
+    "WY-ST-GOV": {
         "Eric Barlow": 128496,
         "Kenneth R. Casner": 27472,
         "Rebecca Bextel": 31444,
@@ -102,7 +102,7 @@ class WyomingTests(unittest.TestCase):
         teton = {
             r["choice"]: int(r["total_votes"])
             for r in counties
-            if r["county"] == "Teton" and r["contest_id"] == "WY-SEN"
+            if r["county"] == "Teton" and r["contest_id"] == "WY-US-SEN-2"
         }
         self.assertEqual(teton, {"Harriet Hageman": 2744, "James Byrd": 7557, "Write-in": 71})
 

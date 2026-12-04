@@ -90,7 +90,7 @@ class TwoStateTests(unittest.TestCase):
         senate = {
             r["choice"]: r["total_votes"]
             for r in self.read(report, "contest_results.csv")
-            if r["contest_id"] == "WV-SEN"
+            if r["contest_id"] == "WV-US-SEN-2"
         }
         self.assertEqual(
             senate,
@@ -102,7 +102,7 @@ class TwoStateTests(unittest.TestCase):
         )
         site = platforms.clarity(self.sources["wv_2026_general"])
         self.assertEqual(
-            site.race("U.S. HOUSE OF REPRESENTATIVES, 2nd Congressional District"), "WV-02"
+            site.race("U.S. HOUSE OF REPRESENTATIVES, 2nd Congressional District"), "WV-US-HOU-02"
         )
         self.assertIsNone(site.race("U.S. HOUSE OF REPRESENTATIVES, 3rd Congressional District"))
         self.assertIsNone(site.race("STATE SENATOR, 1st Senatorial District"))

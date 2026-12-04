@@ -136,8 +136,8 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         place[key] = (number(record["Votes"], "votes"), code)
     if set(counties) != set(wanted) or len(names) != site.county_count:
         raise ValueError("Alabama export lacks a selected contest or a county")
-    if set(counties[f"{source.state}-GOV"]) != set(names.values()):
-        raise ValueError("AL-GOV: Alabama export lacks a county")
+    if set(counties[state_adapter(source.state).governor_id]) != set(names.values()):
+        raise ValueError("AL-ST-GOV: Alabama export lacks a county")
     rows = []
     for race, places in counties.items():
         page = statewide(body, titles[race][1])

@@ -7,6 +7,7 @@ covered without copying them. Cohort tests keep what is specific to their captur
 import unittest
 from pathlib import Path
 
+from election_pipeline import contests
 from election_pipeline.parsers.rosters import ROSTERS
 from election_pipeline.settings import load_config
 from election_pipeline.states import STATES
@@ -82,10 +83,11 @@ class RegistryTests(unittest.TestCase):
             with self.subTest(code):
                 races = list(state.races)
                 self.assertEqual(len(races), len(set(races)))
-                self.assertEqual(any(r.endswith("-SEN") for r in races), state.senate)
-                self.assertEqual(any(r.endswith("-GOV") for r in races), state.governor)
+                parsed = [contests.parse(r) for r in races]
+                self.assertEqual(any(r.office == "SEN" for r in parsed), state.senate)
+                self.assertEqual(any(r.office == "GOV" for r in parsed), state.governor)
                 self.assertEqual(
-                    sum(r[3:].isdigit() or r.endswith("-AL") for r in races), len(state.house)
+                    sum(r.office == "HOU" and not r.extras for r in parsed), len(state.house)
                 )
 
 

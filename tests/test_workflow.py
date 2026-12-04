@@ -165,7 +165,7 @@ class WorkflowTests(unittest.TestCase):
         with reference.open("w", newline="") as handle:
             writer = csv.writer(handle)
             writer.writerow(("election_date", "contest_id", "choice", "total_votes"))
-            writer.writerow(("2026-11-03", "NC-SEN", "Candidate A", 19))
+            writer.writerow(("2026-11-03", "NC-US-SEN-2", "Candidate A", 19))
 
         result = self.run_source(reference=reference)
 
@@ -521,7 +521,7 @@ class IntegratedWorkflowTests(unittest.TestCase):
         )
 
         self.assertEqual(
-            payload["races"]["NC-SEN"]["stats"]["total_votes"]["total"],
+            payload["races"]["NC-US-SEN-2"]["stats"]["total_votes"]["total"],
             19,
         )
 

@@ -27,20 +27,20 @@ FIXTURE = ROOT / "tests/fixtures/new_hampshire"
 DOWNLOADED = "2026-11-19T21:02:00+00:00"
 DECLARED = "2026-11-19T16:01:00-05:00"
 EXPECTED = {
-    "NH-SEN": {
+    "NH-US-SEN-2": {
         "Chris Pappas": 356425,
         "John E. Sununu": 268682,
         "Edmond Laplante": 12081,
         "Write-in": 792,
     },
-    "NH-GOV": {
+    "NH-ST-GOV": {
         "Kelly Ayotte": 324734,
         "Cinde Warmington": 296834,
         "Stephen Villee": 9630,
         "Write-in": 745,
     },
-    "NH-01": {"Stefany Shaheen": 180763, "Anthony DiLorenzo": 136115, "Write-in": 536},
-    "NH-02": {
+    "NH-US-HOU-01": {"Stefany Shaheen": 180763, "Anthony DiLorenzo": 136115, "Write-in": 536},
+    "NH-US-HOU-02": {
         "Maggie Goodlander": 185900,
         "Lily Tang Williams": 122645,
         "Robbie Mahrou": 7478,
@@ -113,13 +113,13 @@ class NewHampshireTests(unittest.TestCase):
         counties = {}
         for found in self.read(report, "county_results.csv"):
             counties.setdefault(found["contest_id"], set()).add(found["county"])
-        self.assertEqual(counties["NH-SEN"], set(nh.COUNTIES))
-        self.assertEqual(len(counties["NH-01"]) + len(counties["NH-02"]), 15)
+        self.assertEqual(counties["NH-US-SEN-2"], set(nh.COUNTIES))
+        self.assertEqual(len(counties["NH-US-HOU-01"]) + len(counties["NH-US-HOU-02"]), 15)
         # Dover's six wards count for Strafford in District 1.
         strafford = {
             r["choice"]: int(r["total_votes"])
             for r in self.read(report, "county_results.csv")
-            if r["contest_id"] == "NH-01" and r["county"] == "Strafford"
+            if r["contest_id"] == "NH-US-HOU-01" and r["county"] == "Strafford"
         }
         dover = 2070 + 1949 + 2089 + 1980 + 1589 + 1593
         self.assertGreater(strafford["Stefany Shaheen"], dover)

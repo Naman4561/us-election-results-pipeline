@@ -2,7 +2,7 @@
  "state": "NC",
  "provenance": "North Carolina candidates (as the State Board's results file prints them, write-in lines included) and counties from the pipeline's archived snapshot 4fcc5999bbafe8f6e3e350632fa9f7f6009e10b00e14df2d4f86d095cc90fc8c, collected Nov 13, 2026 7:31 PM EST and published; proposed by scripts/review_rosters.py. Confirmed by the operator (Naman) on Nov 24, 2026.",
  "races": {
-  "NC-01": {
+  "NC-US-HOU-01": {
    "candidates": [
     "Don Davis",
     "Laurie Buckhout",
@@ -36,7 +36,7 @@
     "WASHINGTON"
    ]
   },
-  "NC-02": {
+  "NC-US-HOU-02": {
    "candidates": [
     "Brian McGinnis (Write-In)",
     "Deborah K. Ross",
@@ -48,7 +48,7 @@
     "WAKE"
    ]
   },
-  "NC-03": {
+  "NC-US-HOU-03": {
    "candidates": [
     "Daniel Cavender",
     "Greg Murphy",
@@ -66,7 +66,7 @@
     "WILSON"
    ]
   },
-  "NC-04": {
+  "NC-US-HOU-04": {
    "candidates": [
     "Guy Meilleur",
     "Mahesh (Max) Ganorkar",
@@ -79,7 +79,7 @@
     "WAKE"
    ]
   },
-  "NC-05": {
+  "NC-US-HOU-05": {
    "candidates": [
     "Chuck Hubbard",
     "Robert B. Luffman",
@@ -98,7 +98,7 @@
     "WILKES"
    ]
   },
-  "NC-06": {
+  "NC-US-HOU-06": {
    "candidates": [
     "Addison McDowell",
     "Cyril Jefferson"
@@ -112,7 +112,7 @@
     "ROWAN"
    ]
   },
-  "NC-07": {
+  "NC-US-HOU-07": {
    "candidates": [
     "David Rouzer",
     "Kimberly Hardy",
@@ -129,7 +129,7 @@
     "SAMPSON"
    ]
   },
-  "NC-08": {
+  "NC-US-HOU-08": {
    "candidates": [
     "Bo Whitehead",
     "Colby Watson",
@@ -147,7 +147,7 @@
     "UNION"
    ]
   },
-  "NC-09": {
+  "NC-US-HOU-09": {
    "candidates": [
     "Richard Hudson",
     "Richard N. Ojeda II"
@@ -162,7 +162,7 @@
     "RANDOLPH"
    ]
   },
-  "NC-10": {
+  "NC-US-HOU-10": {
    "candidates": [
     "Ashley Bell",
     "Pat Harrigan",
@@ -176,7 +176,7 @@
     "YADKIN"
    ]
   },
-  "NC-11": {
+  "NC-US-HOU-11": {
    "candidates": [
     "Jamie Ager",
     "Jennifer Capps Balkcom",
@@ -201,7 +201,7 @@
     "YANCEY"
    ]
   },
-  "NC-12": {
+  "NC-US-HOU-12": {
    "candidates": [
     "Alma S. Adams",
     "Jack Codiga"
@@ -210,7 +210,7 @@
     "MECKLENBURG"
    ]
   },
-  "NC-13": {
+  "NC-US-HOU-13": {
    "candidates": [
     "Brad Knott",
     "Paul Barringer",
@@ -227,7 +227,7 @@
     "WAKE"
    ]
   },
-  "NC-14": {
+  "NC-US-HOU-14": {
    "candidates": [
     "Lakesha Womack",
     "Tim Moore"
@@ -241,7 +241,7 @@
     "RUTHERFORD"
    ]
   },
-  "NC-SEN": {
+  "NC-US-SEN-2": {
    "candidates": [
     "Michael Dublin",
     "Michael Whatley",

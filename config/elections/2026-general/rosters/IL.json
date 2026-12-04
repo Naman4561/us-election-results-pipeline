@@ -2,7 +2,7 @@
  "state": "IL",
  "provenance": "Candidates: resources/il_2026_contests.json (as the authorities print them; a race no collected authority reports yet lists none). Counties: the Senate and Governor in all 102; each House district's counties from the Census Bureau's 2020 county to 119th Congressional District relationship file (tab20_cd11920_county20_natl.txt, SHA-256 1e1b81bc...0c2863fb, land parts), named as the Census county map names them.",
  "races": {
-  "IL-SEN": {
+  "IL-US-SEN-2": {
    "candidates": [
     "Don Tracy",
     "Juliana Stratton",
@@ -113,7 +113,7 @@
     "Woodford"
    ]
   },
-  "IL-GOV": {
+  "IL-ST-GOV": {
    "candidates": [
     "Collin Corbett / Carolyn Schofield",
     "Darren Bailey / Aaron B. Del Mar",
@@ -224,7 +224,7 @@
     "Woodford"
    ]
   },
-  "IL-01": {
+  "IL-US-HOU-01": {
    "candidates": [
     "Christian Maxwell",
     "Jonathan L. Jackson"
@@ -235,7 +235,7 @@
     "Will"
    ]
   },
-  "IL-02": {
+  "IL-US-HOU-02": {
    "candidates": [
     "Donna Miller",
     "Michael Scott Noack"
@@ -251,7 +251,7 @@
     "Will"
    ]
   },
-  "IL-03": {
+  "IL-US-HOU-03": {
    "candidates": [
     "Angel Oakley",
     "Delia Ramirez"
@@ -261,7 +261,7 @@
     "DuPage"
    ]
   },
-  "IL-04": {
+  "IL-US-HOU-04": {
    "candidates": [
     "Chris Getty",
     "Ed Hershey",
@@ -273,7 +273,7 @@
     "DuPage"
    ]
   },
-  "IL-05": {
+  "IL-US-HOU-05": {
    "candidates": [
     "Mike Quigley",
     "Tommy Hanson"
@@ -283,7 +283,7 @@
     "Lake"
    ]
   },
-  "IL-06": {
+  "IL-US-HOU-06": {
    "candidates": [
     "Niki Conforti",
     "Sean Casten"
@@ -293,7 +293,7 @@
     "DuPage"
    ]
   },
-  "IL-07": {
+  "IL-US-HOU-07": {
    "candidates": [
     "Chad Koppie",
     "La Shawn K. Ford"
@@ -302,7 +302,7 @@
     "Cook"
    ]
   },
-  "IL-08": {
+  "IL-US-HOU-08": {
    "candidates": [
     "Jennifer Davis",
     "Melissa L. Bean"
@@ -313,7 +313,7 @@
     "Kane"
    ]
   },
-  "IL-09": {
+  "IL-US-HOU-09": {
    "candidates": [
     "Daniel Biss",
     "John Elleson"
@@ -324,7 +324,7 @@
     "McHenry"
    ]
   },
-  "IL-10": {
+  "IL-US-HOU-10": {
    "candidates": [
     "Brad Schneider",
     "Carl Lambrecht"
@@ -335,7 +335,7 @@
     "McHenry"
    ]
   },
-  "IL-11": {
+  "IL-US-HOU-11": {
    "candidates": [
     "Bill Foster",
     "Jeff Walter"
@@ -351,7 +351,7 @@
     "Will"
    ]
   },
-  "IL-12": {
+  "IL-US-HOU-12": {
    "candidates": [
     "Julie Fortier",
     "Mike Bost"
@@ -393,7 +393,7 @@
     "Williamson"
    ]
   },
-  "IL-13": {
+  "IL-US-HOU-13": {
    "candidates": [
     "Jeff Wilson",
     "Nikki Budzinski"
@@ -408,7 +408,7 @@
     "St. Clair"
    ]
   },
-  "IL-14": {
+  "IL-US-HOU-14": {
    "candidates": [
     "James T. \"Jim\" Marter",
     "Lauren Underwood"
@@ -423,7 +423,7 @@
     "Will"
    ]
   },
-  "IL-15": {
+  "IL-US-HOU-15": {
    "candidates": [
     "Jennifer Todd",
     "Mary E. Miller"
@@ -466,7 +466,7 @@
     "Warren"
    ]
   },
-  "IL-16": {
+  "IL-US-HOU-16": {
    "candidates": [
     "Darin LaHood",
     "Paul Nolley"
@@ -495,7 +495,7 @@
     "Woodford"
    ]
   },
-  "IL-17": {
+  "IL-US-HOU-17": {
    "candidates": [
     "Dillan S. Vancil",
     "Eric Sorensen"

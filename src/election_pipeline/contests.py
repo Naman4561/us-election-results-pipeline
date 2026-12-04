@@ -8,6 +8,7 @@ seat; ``FL-ST-GOV`` is Florida's governor. Levels and offices are registered bel
 is one entry here, and ``parse`` refuses any id that does not fit the registry.
 """
 
+import functools
 import re
 import tomllib
 from dataclasses import dataclass
@@ -27,12 +28,14 @@ class Office:
     name: str
     number: str | None
     number_means: str = ""
+    # Elected by the whole state (a Senate seat, the governor), not by a district within it.
+    statewide: bool = False
 
 
 OFFICES = {
-    ("US", "SEN"): Office("U.S. Senate", r"[123]", "the seat's Senate class"),
+    ("US", "SEN"): Office("U.S. Senate", r"[123]", "the seat's Senate class", statewide=True),
     ("US", "HOU"): Office("U.S. House", r"[0-9]{2}", "the district; 00 is at-large"),
-    ("ST", "GOV"): Office("Governor", None),
+    ("ST", "GOV"): Office("Governor", None, statewide=True),
 }
 STATE = re.compile(r"[A-Z]{2}")
 
@@ -48,6 +51,17 @@ class Contest:
     @property
     def id(self):
         return contest_id(self.state, self.level, self.office, self.number, self.extras)
+
+    @property
+    def statewide(self):
+        return OFFICES[self.level, self.office].statewide
+
+    @property
+    def district(self):
+        """A House race's district number (0 at large); None for any other office."""
+        if (self.level, self.office) != ("US", "HOU"):
+            return None
+        return int(self.number)
 
     @property
     def special(self):
@@ -125,11 +139,39 @@ def senate_class(state, year, declared=None):
     return seat
 
 
+def legacy(text):
+    """A contest's id as it was written before this convention (``FL-SEN``, ``AK-AL``,
+    ``LA-05-R``). Files saved before it are named from that form (``item-ga-sen.json``,
+    ``KY-SEN.mhtml``), and saved files keep their names, so a parser that finds a race's file
+    asks for the name here."""
+    found = parse(text)
+    seat = {"SEN": "SEN", "GOV": "GOV"}.get(found.office) or (
+        "AL" if found.number == "00" else found.number
+    )
+    return "-".join([found.state, seat, *found.extras])
+
+
 # Ids before this convention ---------------------------------------------------------------------
 
 LEGACY = re.compile(
     r"(?P<state>[A-Z]{2})-(?P<seat>SEN|GOV|AL|[0-9]{2})(?:-(?P<extra>[A-Z0-9]{1,4}))?"
 )
+
+
+@functools.lru_cache(maxsize=4096)
+def current(text):
+    """A contest id as this convention writes it, whichever form ``text`` is in. Documents kept
+    from before it (a county's signed review, a certification's pending races) name a race
+    ``IL-SEN`` or ``MN-01``; read here, each is the race it named."""
+    try:
+        return parse(text).id
+    except ValueError:
+        pass
+    from election_pipeline.states import STATES
+
+    state = STATES.get(text[:2])
+    number = state.senate_class if state and text[3:6] == "SEN" else None
+    return from_legacy(text, number)
 
 
 def from_legacy(text, senate_class=None):

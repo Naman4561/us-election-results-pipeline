@@ -14,8 +14,8 @@ from election_pipeline.settings import Source
 
 # The official file's contest names for every NC race this pipeline covers.
 CONTESTS = {
-    "US SENATE": "NC-SEN",
-    **{f"US HOUSE OF REPRESENTATIVES DISTRICT {n:02d}": f"NC-{n:02d}" for n in range(1, 15)},
+    "US SENATE": "NC-US-SEN-2",
+    **{f"US HOUSE OF REPRESENTATIVES DISTRICT {n:02d}": f"NC-US-HOU-{n:02d}" for n in range(1, 15)},
 }
 # The official file's vote-method columns, in order; they add up to Total Votes.
 METHODS = ("election_day", "early_voting", "absentee_by_mail", "provisional")

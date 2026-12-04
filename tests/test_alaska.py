@@ -102,11 +102,14 @@ class AlaskaTests(unittest.TestCase):
         # 12 statewide candidate rows, and each of them in all 40 House districts.
         self.assertEqual(report["output_rows"], 12 + 12 * 40)
         self.assertEqual(
-            report["reporting_unit_counts"], {"AK-SEN": 523, "AK-GOV": 522, "AK-AL": 523}
+            report["reporting_unit_counts"],
+            {"AK-US-SEN-2": 523, "AK-ST-GOV": 522, "AK-US-HOU-00": 523},
         )
-        self.assertEqual(report["ballot_residuals"], {"AK-SEN": 886, "AK-GOV": 828, "AK-AL": 439})
-        self.assertEqual(report["ballot_totals"]["AK-SEN"], 290483)
-        self.assertEqual(report["vote_method_totals"]["AK-SEN"]["total"], 287479)
+        self.assertEqual(
+            report["ballot_residuals"], {"AK-US-SEN-2": 886, "AK-ST-GOV": 828, "AK-US-HOU-00": 439}
+        )
+        self.assertEqual(report["ballot_totals"]["AK-US-SEN-2"], 290483)
+        self.assertEqual(report["vote_method_totals"]["AK-US-SEN-2"]["total"], 287479)
         self.assertEqual(report["vote_method_reconciliation"], "passed")
         copied = copies(self.source, self.settings, self.store, report["output_dir"], 77)
         converted = copied[("landing", "results")]
@@ -123,11 +126,11 @@ class AlaskaTests(unittest.TestCase):
     def test_exact_candidate_totals_do_not_merge_sullivans_or_aggregate_parties(self):
         report = self.parse()
         totals = {(r["contest_id"], r["choice"]): int(r["total_votes"]) for r in self.read(report)}
-        self.assertEqual(totals[("AK-SEN", "Peltola, Mary")], 144583)
-        self.assertEqual(totals[("AK-SEN", "Sullivan, Dan S.")], 132022)
-        self.assertEqual(totals[("AK-SEN", "Sullivan, Daniel J. Jr.")], 4767)
-        self.assertEqual(totals[("AK-GOV", "Kreiss-Tomkins/Johnson")], 145546)
-        self.assertEqual(totals[("AK-AL", "Begich, Nick")], 136402)
+        self.assertEqual(totals[("AK-US-SEN-2", "Peltola, Mary")], 144583)
+        self.assertEqual(totals[("AK-US-SEN-2", "Sullivan, Dan S.")], 132022)
+        self.assertEqual(totals[("AK-US-SEN-2", "Sullivan, Daniel J. Jr.")], 4767)
+        self.assertEqual(totals[("AK-ST-GOV", "Kreiss-Tomkins/Johnson")], 145546)
+        self.assertEqual(totals[("AK-US-HOU-00", "Begich, Nick")], 136402)
         geo = json.loads((STATIC / "ak-map.json").read_text())
         districts = [
             {**r, "total_votes": int(r["total_votes"])}
@@ -143,18 +146,18 @@ class AlaskaTests(unittest.TestCase):
         self.assertTrue(payload["county_detail"])
         self.assertEqual(payload["local_unit"], "house_district")
         self.assertIn("overseas", payload["statewide_only_votes"])
-        senate = payload["races"]["AK-SEN"]
+        senate = payload["races"]["AK-US-SEN-2"]
         self.assertEqual(len(senate["counties"]), 40)
         self.assertEqual(senate["counties"]["HOUSEDISTRICT1"]["name"], "House District 1")
         self.assertNotIn("county_privacy_masked", senate)
         # The 40 districts plus the overseas ballots are exactly the statewide total.
         overseas = report["statewide_only_votes"]
-        for race in ("AK-SEN", "AK-GOV", "AK-AL"):
+        for race in ("AK-US-SEN-2", "AK-ST-GOV", "AK-US-HOU-00"):
             in_districts = sum(r["total_votes"] for r in districts if r["contest_id"] == race)
             statewide = payload["races"][race]["stats"]["total_votes"]["total"]
             self.assertEqual(in_districts + overseas[race], statewide)
-        self.assertEqual(overseas["AK-GOV"], 0)  # Governor is not on the federal ballot.
-        self.assertGreater(overseas["AK-SEN"], 0)
+        self.assertEqual(overseas["AK-ST-GOV"], 0)  # Governor is not on the federal ballot.
+        self.assertGreater(overseas["AK-US-SEN-2"], 0)
         # More in the districts than statewide is refused.
         inflated = [dict(r) for r in districts]
         inflated[0]["total_votes"] += overseas[inflated[0]["contest_id"]] + 1
@@ -167,11 +170,11 @@ class AlaskaTests(unittest.TestCase):
                 state="AK",
             )
         self.assertEqual(payload["vote_basis"], "first_choice_listed_candidates")
-        self.assertEqual(payload["races"]["AK-SEN"]["stats"]["total_votes"]["margin"], 12561)
-        self.assertEqual(payload["races"]["AK-GOV"]["stats"]["total_votes"]["leader"], "DEM")
+        self.assertEqual(payload["races"]["AK-US-SEN-2"]["stats"]["total_votes"]["margin"], 12561)
+        self.assertEqual(payload["races"]["AK-ST-GOV"]["stats"]["total_votes"]["leader"], "DEM")
         self.assertEqual(party_group("DEM/NON", "Kreiss-Tomkins/Johnson"), "DEM")
         self.assertEqual(party_group("", "Sullivan, Daniel J. Jr."), "UNKNOWN")
-        self.assertEqual([d["id"] for d in geo["districts"]], ["AK-AL"])
+        self.assertEqual([d["id"] for d in geo["districts"]], ["AK-US-HOU-00"])
 
     def test_missing_unit_blank_id_unit_candidate_duplicate_and_aggregate_fail(self):
         edits = [
@@ -228,7 +231,7 @@ class AlaskaTests(unittest.TestCase):
         self.assertEqual(
             report["ranked_choice"],
             {
-                "AK-AL": {
+                "AK-US-HOU-00": {
                     "rounds": 3,
                     "elected": "Begich, Nick",
                     "elected_votes": 140412,
@@ -276,7 +279,7 @@ class AlaskaTests(unittest.TestCase):
                 geo, {"status": "official"}, districts, contests, state="AK", rcv_rows=rows
             )
 
-        house = payload(rounds)["races"]["AK-AL"]["ranked_choice"]
+        house = payload(rounds)["races"]["AK-US-HOU-00"]["ranked_choice"]
         self.assertEqual((house["elected"], house["final_round"]), ("Begich, Nick", 3))
         last = house["rounds"][-1]
         self.assertEqual(
@@ -285,11 +288,11 @@ class AlaskaTests(unittest.TestCase):
         )
         self.assertEqual((last["continuing"], last["exhausted"]), (273456, 13995))
         self.assertEqual(last["candidates"][0]["party"], "REP")
-        self.assertNotIn("ranked_choice", payload(rounds)["races"]["AK-SEN"])
+        self.assertNotIn("ranked_choice", payload(rounds)["races"]["AK-US-SEN-2"])
         # A publication made before the tabulation was imported has none.
-        self.assertNotIn("ranked_choice", payload([])["races"]["AK-AL"])
+        self.assertNotIn("ranked_choice", payload([])["races"]["AK-US-HOU-00"])
         for rows in (
-            [{**r, "contest_id": "AK-SEN"} for r in rounds],
+            [{**r, "contest_id": "AK-US-SEN-2"} for r in rounds],
             [r for r in rounds if r["round"] != 2],
             [r for r in rounds if r["outcome"] != "elected"],
         ):
@@ -299,7 +302,7 @@ class AlaskaTests(unittest.TestCase):
         # gets each place's rounds by map key, for the map to follow.
         self.assertNotIn("counties", house)
         placed = rounds + [{**r, "county": "House District 1"} for r in rounds]
-        by_place = payload(placed)["races"]["AK-AL"]["ranked_choice"]["counties"]
+        by_place = payload(placed)["races"]["AK-US-HOU-00"]["ranked_choice"]["counties"]
         self.assertEqual(list(by_place), ["HOUSEDISTRICT1"])
         self.assertEqual(by_place["HOUSEDISTRICT1"][-1]["leader"], "REP")
         for rows in (

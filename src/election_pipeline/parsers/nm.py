@@ -12,7 +12,7 @@ must reconcile with the totals, but this totals-only contract does not store the
 import re
 import zipfile
 
-from election_pipeline import parse_report
+from election_pipeline import contests, parse_report
 from election_pipeline.parsers.enr_platform import (
     county_sheet,
     export_target,
@@ -66,11 +66,11 @@ def races(members, site, wanted):
 
 
 def member(race):
-    return f"county-{race.lower()}.xlsx"
+    return f"county-{contests.legacy(race).lower()}.xlsx"
 
 
 def page_for(race):
-    return "sw.html" if race == "NM-GOV" else "fed.html"
+    return "sw.html" if race == "NM-ST-GOV" else "fed.html"
 
 
 def exports(paths, source):
@@ -89,7 +89,7 @@ def exports(paths, source):
 
 def sheet_name(race, csv_name, area):
     """Workbook race label: House sheets name the district first, headers last."""
-    if race.startswith("NM-0"):
+    if race.startswith("NM-US-HOU-"):
         return f"{area} {csv_name}", f"{csv_name} {area}"
     return csv_name, csv_name
 

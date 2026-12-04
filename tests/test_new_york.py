@@ -64,14 +64,16 @@ class NewYorkTests(unittest.TestCase):
                 found["choice_party"],
                 int(found["total_votes"]),
             )
-        self.assertEqual(set(statewide), {"NY-GOV", *(f"NY-{n:02}" for n in range(1, 27))})
-        governor = statewide["NY-GOV"]
+        self.assertEqual(
+            set(statewide), {"NY-ST-GOV", *(f"NY-US-HOU-{n:02}" for n in range(1, 27))}
+        )
+        governor = statewide["NY-ST-GOV"]
         # DEM 3,260,046 + WOR 374,047; REP 2,148,988 + CON 235,280 + Vote Affordable 40,824.
         self.assertEqual(governor["Kathy C. Hochul / Adrienne E. Adams"], ("DEM", 3634093))
         self.assertEqual(governor["Bruce A. Blakeman / Todd Hood"], ("REP", 2425092))
         self.assertEqual(governor["Write-in"], ("", 12782))
-        self.assertEqual(statewide["NY-14"]["Alexandria Ocasio-Cortez"][1], 107129)
-        self.assertEqual(statewide["NY-15"]["Andre Easton"][0], "PSL")
+        self.assertEqual(statewide["NY-US-HOU-14"]["Alexandria Ocasio-Cortez"][1], 107129)
+        self.assertEqual(statewide["NY-US-HOU-15"]["Andre Easton"][0], "PSL")
         counties = {r["county"] for r in self.read(report, "county_results.csv")}
         geo = json.loads((STATIC / "ny-map.json").read_text())
         self.assertEqual({county_key(c) for c in counties}, {f["id"] for f in geo["counties"]})

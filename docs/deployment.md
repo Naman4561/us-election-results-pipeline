@@ -336,7 +336,7 @@ Minnesota's first) does not have to keep the whole state unofficial. Either atte
 takes `--pending-contest CONTEST` (once for each race) and `--pending-note TEXT`; the
 contests must be the state's own, and the attestation records them
 (`pending_contests`, `pending_note`). The dashboard then reads "Official results as
-certified by the state on DATE, except MN-01 (NOTE), which is not certified yet and may
+certified by the state on DATE, except MN-US-HOU-01 (NOTE), which is not certified yet and may
 change", with the state's badge saying which race is pending. A feed-marked certification
 takes no pending races (a state's own feed holds races back by itself, below). The source is
 paused as always and the catalog remembers the list.
@@ -347,7 +347,7 @@ unofficial collection, so the recounted results land), wait for a collection, th
 ```bash
 deploy certify --source mn_2026_general_all --approve-snapshot RAW_SHA256 \
     --certified-on 2026-11-19 --attested-by "NAME" --evidence-url https://www.sos.mn.gov/... \
-    --pending-contest MN-01 --pending-note "recount ends Dec 8"
+    --pending-contest MN-US-HOU-01 --pending-note "recount ends Dec 8"
 ```
 
 **A feed that holds races back itself** needs no operator: Louisiana's portal keeps the December

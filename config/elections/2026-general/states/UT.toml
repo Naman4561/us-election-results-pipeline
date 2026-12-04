@@ -28,7 +28,7 @@ county_names = "strip_county"
 party_names = true
 
 [platform.titles]                  # the contest title as the site writes it
-"U.S. House District 1" = "UT-01"
-"U.S. House District 2" = "UT-02"
-"U.S. House District 3" = "UT-03"
-"U.S. House District 4" = "UT-04"
+"U.S. House District 1" = "UT-US-HOU-01"
+"U.S. House District 2" = "UT-US-HOU-02"
+"U.S. House District 3" = "UT-US-HOU-03"
+"U.S. House District 4" = "UT-US-HOU-04"

@@ -135,7 +135,7 @@ class MonitorTests(unittest.TestCase):
             "PIKE": {"collection_status": "current"},
             "JACKSON": {"collection_status": "not_collected"},
         }
-        ms = {"availability": "available", "races": {"MS-SEN": {}}, "publication": {"id": "p"}}
+        ms = {"availability": "available", "races": {"MS-US-SEN-2": {}}, "publication": {"id": "p"}}
         issues = self.assess(dashboard=payload("MN", MS={**ms, "county_feeds": feeds}))
         self.assertEqual(set(issues), {"county/MS/MADISON", "county/MS/HINDS"})
         self.assertIn("scan review", issues["county/MS/MADISON"])
@@ -148,7 +148,7 @@ class MonitorTests(unittest.TestCase):
         )
         ms = dict(
             availability="available",
-            races={"MS-SEN": {}},
+            races={"MS-US-SEN-2": {}},
             publication={"id": "county"},
             county_feeds={"JACKSON": record},
         )
@@ -173,7 +173,7 @@ class MonitorTests(unittest.TestCase):
         }
         ms = dict(
             availability="available",
-            races={"MS-SEN": {}},
+            races={"MS-US-SEN-2": {}},
             publication={"id": "county"},
             county_feeds=feeds,
         )
@@ -199,7 +199,7 @@ class MonitorTests(unittest.TestCase):
         }
         state = dict(
             availability="available",
-            races={"WI-GOV": {}},
+            races={"WI-ST-GOV": {}},
             publication={"id": "county"},
             county_feeds=feeds,
         )

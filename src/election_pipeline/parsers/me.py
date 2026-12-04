@@ -37,14 +37,14 @@ from election_pipeline.parsers.workbook import Workbook
 from election_pipeline.platforms import party_names
 
 MEMBERS = {
-    "US Senate - FINAL.xlsx": ("ME-SEN", "US Senate", "Statewide Total"),
-    "Governor - FINAL.xlsx": ("ME-GOV", "Governor", "Statewide Total"),
-    "Rep to Congress District 1 - FINAL.xlsx": ("ME-01", "Sheet1", "DISTRICT 1 Total"),
-    "Rep to Congress District 2.xlsx": ("ME-02", "Final", "Total"),
+    "US Senate - FINAL.xlsx": ("ME-US-SEN-2", "US Senate", "Statewide Total"),
+    "Governor - FINAL.xlsx": ("ME-ST-GOV", "Governor", "Statewide Total"),
+    "Rep to Congress District 1 - FINAL.xlsx": ("ME-US-HOU-01", "Sheet1", "DISTRICT 1 Total"),
+    "Rep to Congress District 2.xlsx": ("ME-US-HOU-02", "Final", "Total"),
 }
 RCV_SUMMARY = "Nov26 CG2 RCV Summary Report 20261112_0.csv"
 # The race decided by ranked-choice tabulation; its rounds are loaded into landing.rcv_rounds.
-RCV = {"ME-02": RCV_SUMMARY}
+RCV = {"ME-US-HOU-02": RCV_SUMMARY}
 RCV_FIELDS = (
     "source_line",
     "election_date",
@@ -356,7 +356,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         columns, counties, uocava, total, places = sheet(books[member], race, name, total_label)
         if places:
             uncoded[race] = places
-        if race in ("ME-SEN", "ME-GOV") and set(counties) != set(COUNTIES):
+        if race in ("ME-US-SEN-2", "ME-ST-GOV") and set(counties) != set(COUNTIES):
             raise ValueError(f"{race}: Maine statewide tabulation lacks a county")
         ballots[race] = total[-1]
         listed[race] = [choice for choice, _ in columns]
@@ -368,9 +368,9 @@ def parse(archive_path, source, settings, output, stats, reference=None):
                 rows.append(row(race, race, key, choice, party, votes[i], COUNTIES[code]))
         names = [choice for choice, party in columns if party]
         verify_scope("ME", race, names, sorted(COUNTIES[c] for c in counties))
-    report = ranked_choice(summary, ballots["ME-02"], listed["ME-02"])
+    report = ranked_choice(summary, ballots["ME-US-HOU-02"], listed["ME-US-HOU-02"])
     finish(rows, source, settings, output, stats, reference=reference)
-    rounds = rcv_rows("ME-02", report)
+    rounds = rcv_rows("ME-US-HOU-02", report)
     with (output / "rcv_rounds.csv").open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, RCV_FIELDS)
         writer.writeheader()
@@ -398,7 +398,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         ballot_totals=ballots,
         statewide_only_votes=overseas,
         rcv_round_rows=len(rounds),
-        ranked_choice={"ME-02": tabulation},
+        ranked_choice={"ME-US-HOU-02": tabulation},
         places_without_county_code=uncoded,
     )
     stats["warnings"] += [

@@ -87,7 +87,7 @@ def main():
         action="append",
         default=[],
         metavar="CONTEST",
-        help="A race the state has not certified (a recount), e.g. MN-01; repeat for each",
+        help="A race the state has not certified (a recount), e.g. MN-US-HOU-01; repeat for each",
     )
     certify.add_argument("--pending-note", help="Why they are pending, in a few words")
     county = sub.add_parser(

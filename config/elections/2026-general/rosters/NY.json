@@ -2,7 +2,7 @@
  "state": "NY",
  "provenance": "New York candidates and counties from the State Board of Elections' unofficial election night results page, saved as a PDF by the operator: 'NYS Board of Elections Unofficial Election Night Results.pdf' (SHA-256 7195c5d7c25a3c787aa943ee8259ff2cf802197ed5518e60313048b551d3883d), updated 11/18/2026 3:50:10 PM. Each candidate is listed once whatever its party lines. Confirmed by the operator before release.",
  "races": {
-  "NY-01": {
+  "NY-US-HOU-01": {
    "candidates": [
     "Christopher J. Gallant",
     "Nicholas J. Lalota"
@@ -11,7 +11,7 @@
     "Suffolk"
    ]
   },
-  "NY-02": {
+  "NY-US-HOU-02": {
    "candidates": [
     "Patrick Halpin",
     "Andrew R. Garbarino"
@@ -21,7 +21,7 @@
     "Suffolk"
    ]
   },
-  "NY-03": {
+  "NY-US-HOU-03": {
    "candidates": [
     "Thomas R. Suozzi",
     "Michael J. LiPetri Jr"
@@ -32,7 +32,7 @@
     "Suffolk"
    ]
   },
-  "NY-04": {
+  "NY-US-HOU-04": {
    "candidates": [
     "Laura A. Gillen",
     "Jeanine C. Driscoll",
@@ -42,7 +42,7 @@
     "Nassau"
    ]
   },
-  "NY-05": {
+  "NY-US-HOU-05": {
    "candidates": [
     "Gregory W. Meeks",
     "George Marsh"
@@ -51,7 +51,7 @@
     "Queens"
    ]
   },
-  "NY-06": {
+  "NY-US-HOU-06": {
    "candidates": [
     "Grace Meng",
     "Joseph Chou"
@@ -60,7 +60,7 @@
     "Queens"
    ]
   },
-  "NY-07": {
+  "NY-US-HOU-07": {
    "candidates": [
     "Claire Valdez",
     "Melvin Rivera",
@@ -71,7 +71,7 @@
     "Queens"
    ]
   },
-  "NY-08": {
+  "NY-US-HOU-08": {
    "candidates": [
     "Hakeem S. Jeffries",
     "Lewis Mizrahi"
@@ -80,7 +80,7 @@
     "Kings"
    ]
   },
-  "NY-09": {
+  "NY-US-HOU-09": {
    "candidates": [
     "Yvette D. Clarke",
     "Joel Azumah"
@@ -89,7 +89,7 @@
     "Kings"
    ]
   },
-  "NY-10": {
+  "NY-US-HOU-10": {
    "candidates": [
     "Brad Lander",
     "Jennifer E. Moore"
@@ -99,7 +99,7 @@
     "New York"
    ]
   },
-  "NY-11": {
+  "NY-US-HOU-11": {
    "candidates": [
     "Mike DeCillis",
     "Nicole Malliotakis"
@@ -109,7 +109,7 @@
     "Richmond"
    ]
   },
-  "NY-12": {
+  "NY-US-HOU-12": {
    "candidates": [
     "Micah C. Lasher",
     "Caroline Shinkle",
@@ -120,7 +120,7 @@
     "New York"
    ]
   },
-  "NY-13": {
+  "NY-US-HOU-13": {
    "candidates": [
     "Darializa Avila Chevalier",
     "Jomo M. Williams"
@@ -130,7 +130,7 @@
     "New York"
    ]
   },
-  "NY-14": {
+  "NY-US-HOU-14": {
    "candidates": [
     "Alexandria Ocasio-Cortez",
     "Diamant Hysenaj"
@@ -140,7 +140,7 @@
     "Queens"
    ]
   },
-  "NY-15": {
+  "NY-US-HOU-15": {
    "candidates": [
     "Ritchie Torres",
     "Stylo Sapaskis",
@@ -152,7 +152,7 @@
     "Bronx"
    ]
   },
-  "NY-16": {
+  "NY-US-HOU-16": {
    "candidates": [
     "George S. Latimer",
     "Joseph J. Cinquemani"
@@ -162,7 +162,7 @@
     "Westchester"
    ]
   },
-  "NY-17": {
+  "NY-US-HOU-17": {
    "candidates": [
     "Cait Conley",
     "Mike Lawler"
@@ -174,7 +174,7 @@
     "Westchester"
    ]
   },
-  "NY-18": {
+  "NY-US-HOU-18": {
    "candidates": [
     "Pat Ryan",
     "Jackie Mary Auringer"
@@ -185,7 +185,7 @@
     "Ulster"
    ]
   },
-  "NY-19": {
+  "NY-US-HOU-19": {
    "candidates": [
     "Josh Riley",
     "Peter K. Oberacker"
@@ -204,7 +204,7 @@
     "Ulster"
    ]
   },
-  "NY-20": {
+  "NY-US-HOU-20": {
    "candidates": [
     "Paul D. Tonko",
     "Ralph F. Ambrosio"
@@ -217,7 +217,7 @@
     "Schenectady"
    ]
   },
-  "NY-21": {
+  "NY-US-HOU-21": {
    "candidates": [
     "Blake Gendebien",
     "Anthony Constantino"
@@ -240,7 +240,7 @@
     "Washington"
    ]
   },
-  "NY-22": {
+  "NY-US-HOU-22": {
    "candidates": [
     "John W. Mannion",
     "Kailee Buller"
@@ -253,7 +253,7 @@
     "Onondaga"
    ]
   },
-  "NY-23": {
+  "NY-US-HOU-23": {
    "candidates": [
     "Aaron Gies",
     "Nicholas A. Langworthy"
@@ -270,7 +270,7 @@
     "Tioga"
    ]
   },
-  "NY-24": {
+  "NY-US-HOU-24": {
    "candidates": [
     "Alissa J. Ellman",
     "Claudia Tenney"
@@ -292,7 +292,7 @@
     "Yates"
    ]
   },
-  "NY-25": {
+  "NY-US-HOU-25": {
    "candidates": [
     "Joseph D. Morelle",
     "Virginia E. McIntyre"
@@ -302,7 +302,7 @@
     "Ontario"
    ]
   },
-  "NY-26": {
+  "NY-US-HOU-26": {
    "candidates": [
     "Timothy M. Kennedy",
     "Dennis E. Hannon"
@@ -312,7 +312,7 @@
     "Niagara"
    ]
   },
-  "NY-GOV": {
+  "NY-ST-GOV": {
    "candidates": [
     "Kathy C. Hochul / Adrienne E. Adams",
     "Bruce A. Blakeman / Todd Hood"

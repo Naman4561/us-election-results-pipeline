@@ -117,7 +117,7 @@ class ExpansionTests(unittest.TestCase):
         for item in data["ballotItems"]:
             name = item["name"][0]["text"]
             if name.startswith("U.S. House District "):
-                race = f"UT-0{name[-1]}"
+                race = f"UT-US-HOU-0{name[-1]}"
                 for option in item["summaryResults"]["ballotOptions"]:
                     choice = " ".join(option["name"][0]["text"].split())
                     self.assertEqual(totals[(race, choice)], option["voteCount"], choice)
@@ -272,9 +272,9 @@ class ExpansionTests(unittest.TestCase):
     def test_ar_names_drop_only_their_own_party_prefix(self):
         rows = self.read(self.parse("AR"), "contest_results.csv")
         names = {(r["contest_id"], r["choice"], r["choice_party"]) for r in rows}
-        self.assertIn(("AR-SEN", "Tom Cotton", "REP"), names)
-        self.assertIn(("AR-GOV", "Sarah Huckabee Sanders", "REP"), names)
-        self.assertIn(("AR-04", 'James "Rus" Russell, III', "DEM"), names)
+        self.assertIn(("AR-US-SEN-2", "Tom Cotton", "REP"), names)
+        self.assertIn(("AR-ST-GOV", "Sarah Huckabee Sanders", "REP"), names)
+        self.assertIn(("AR-US-HOU-04", 'James "Rus" Russell, III', "DEM"), names)
 
     def test_tally_mixed_versions_other_election_and_altered_counties_are_refused(self):
         def version(data):
@@ -338,7 +338,7 @@ class ExpansionTests(unittest.TestCase):
     ):
         report = self.parse("LA")
         self.assertEqual(report["contest_count"], 9)
-        self.assertEqual(report["pending_contests"], ["LA-05-R", "LA-06-R"])
+        self.assertEqual(report["pending_contests"], ["LA-US-HOU-05-R", "LA-US-HOU-06-R"])
         self.assertEqual(report["pending_note"], "December 12 runoff")
         totals = {
             (r["contest_id"], r["choice"]): r["total_votes"]
@@ -349,16 +349,18 @@ class ExpansionTests(unittest.TestCase):
         self.assertEqual(
             sorted(runoff),
             [
-                ("LA-05-R", '"Gabe" Firment'),
-                ("LA-05-R", 'Patricia "Pat" Moore'),
-                ("LA-06-R", "Blake Miguez"),
-                ("LA-06-R", "Chauna Banks"),
+                ("LA-US-HOU-05-R", '"Gabe" Firment'),
+                ("LA-US-HOU-05-R", 'Patricia "Pat" Moore'),
+                ("LA-US-HOU-06-R", "Blake Miguez"),
+                ("LA-US-HOU-06-R", "Chauna Banks"),
             ],
         )
         self.assertEqual(set(runoff.values()), {0})
         self.assertTrue(any(v for k, v in totals.items() if not k[0].endswith("-R")))
         counties = [
-            r for r in self.read(report, "county_results.csv") if r["contest_id"] == "LA-05-R"
+            r
+            for r in self.read(report, "county_results.csv")
+            if r["contest_id"] == "LA-US-HOU-05-R"
         ]
         self.assertEqual(len({r["county"] for r in counties}), 24)
         # Once the state certifies the runoff nothing is pending, and the November races, which
@@ -425,7 +427,7 @@ class ExpansionTests(unittest.TestCase):
         # The runoff is read with the same strictness: its election, its parishes, its candidates.
         self.failed("LA", lost("345"), "lacks the election of 12/12/2026")
         self.failed("LA", runoff_parish)
-        self.failed("LA", runoff_candidate, "LA-05-R")
+        self.failed("LA", runoff_candidate, "LA-US-HOU-05-R")
         self.failed("LA", runoff_race_gone, "lack a selected contest")
 
     # Rhode Island ----------------------------------------------------------------------
@@ -436,7 +438,7 @@ class ExpansionTests(unittest.TestCase):
         self.assertIs(report["official_results"], False)
         rows = self.read(report, "results.csv")
         self.assertEqual({r["unit_type"] for r in rows}, {"state"})
-        senate = {r["choice"]: r for r in rows if r["contest_id"] == "RI-SEN"}
+        senate = {r["choice"]: r for r in rows if r["contest_id"] == "RI-US-SEN-2"}
         reed = senate["John F. Reed (DEM)"]
         self.assertEqual(reed["choice_party"], "DEM")
         self.assertEqual(
@@ -483,7 +485,7 @@ class ExpansionTests(unittest.TestCase):
         counties = {
             (r["county"], r["choice"]): r["total_votes"]
             for r in self.read(report, "county_results.csv")
-            if r["contest_id"] == "DE-SEN"
+            if r["contest_id"] == "DE-US-SEN-2"
         }
         self.assertEqual(counties[("New Castle", "CHRIS COONS")], 144750)
 
@@ -546,7 +548,7 @@ class ExpansionTests(unittest.TestCase):
         burlington = sum(
             r["total_votes"]
             for r in rows
-            if r["county"] == "Burlington" and r["contest_id"] == "VT-AL"
+            if r["county"] == "Burlington" and r["contest_id"] == "VT-US-HOU-00"
         )
         federal = self.office(
             json.loads(members("VT")["federal.json"]), "REPRESENTATIVE TO CONGRESS"

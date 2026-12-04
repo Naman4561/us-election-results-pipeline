@@ -1,6 +1,7 @@
 code = "FL"
 methods = ["total_votes"]
 senate_special = true    # its only Senate race is a special election (a seat its Senator left)
+senate_class = 3    # the seat, last elected in 2022, is up again in 2028 (contest ids name it by class)
 statewide_from_counties = true    # no statewide rows of its own: its totals are the county sums
 
 [races]

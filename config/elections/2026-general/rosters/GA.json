@@ -2,7 +2,7 @@
  "state": "GA",
  "provenance": "Reviewed from the official responses in tests/fixtures/five_states (see its README.md and provenance.json). Counties added from the official results' ballot items (ga-item-*.json, November 22, 2026 01:59 UTC, the state's official version of November 20); they match the Secretary of State's Total Votes Excel report, County Results sheet, and the 159-county map.",
  "races": {
-  "GA-SEN": {
+  "GA-US-SEN-2": {
    "candidates": [
     "01000000-3a82-a359-482e-08df23e5ff36",
     "01000000-3a82-a359-4a50-08df23e5ff36"
@@ -169,7 +169,7 @@
     "Worth"
    ]
   },
-  "GA-GOV": {
+  "GA-ST-GOV": {
    "candidates": [
     "01000000-3a82-a359-0468-08df23e5ff46",
     "01000000-3a82-a359-047d-08df23e5ff46"
@@ -336,7 +336,7 @@
     "Worth"
    ]
   },
-  "GA-01": {
+  "GA-US-HOU-01": {
    "candidates": [
     "01000000-3a82-a359-9ccc-08df23e5ffce",
     "01000000-3a82-a359-9cec-08df23e5ffce"
@@ -359,7 +359,7 @@
     "Wayne"
    ]
   },
-  "GA-02": {
+  "GA-US-HOU-02": {
    "candidates": [
     "01000000-3a82-a359-628a-08df23e60062",
     "01000000-3a82-a359-62da-08df23e60062"
@@ -397,7 +397,7 @@
     "Webster"
    ]
   },
-  "GA-03": {
+  "GA-US-HOU-03": {
    "candidates": [
     "01000000-3a82-a359-d193-08df23e60305",
     "01000000-3a82-a359-d1a9-08df23e60305"
@@ -420,7 +420,7 @@
     "Upson"
    ]
   },
-  "GA-04": {
+  "GA-US-HOU-04": {
    "candidates": [
     "01000000-3a82-a359-d68e-08df23e681eb",
     "01000000-3a82-a359-d696-08df23e681eb"
@@ -430,7 +430,7 @@
     "Gwinnett"
    ]
   },
-  "GA-05": {
+  "GA-US-HOU-05": {
    "candidates": [
     "01000000-3a82-a359-9a45-08df23e6579b",
     "01000000-3a82-a359-9a56-08df23e6579b"
@@ -441,7 +441,7 @@
     "Fulton"
    ]
   },
-  "GA-06": {
+  "GA-US-HOU-06": {
    "candidates": [
     "01000000-3a82-a359-82e6-08df23e6637a",
     "01000000-3a82-a359-82ee-08df23e6637a"
@@ -453,7 +453,7 @@
     "Fulton"
    ]
   },
-  "GA-07": {
+  "GA-US-HOU-07": {
    "candidates": [
     "01000000-3a82-a359-6c30-08df23e60217",
     "01000000-3a82-a359-6c50-08df23e60217"
@@ -467,7 +467,7 @@
     "Lumpkin"
    ]
   },
-  "GA-08": {
+  "GA-US-HOU-08": {
    "candidates": [
     "01000000-3a82-a359-92f5-08df23e604e7",
     "01000000-3a82-a359-9308-08df23e604e7"
@@ -504,7 +504,7 @@
     "Worth"
    ]
   },
-  "GA-09": {
+  "GA-US-HOU-09": {
    "candidates": [
     "01000000-3a82-a359-2e18-08df23e600df",
     "01000000-3a82-a359-2e34-08df23e600df"
@@ -524,7 +524,7 @@
     "White"
    ]
   },
-  "GA-10": {
+  "GA-US-HOU-10": {
    "candidates": [
     "01000000-3a82-a359-4c80-08df23e600a6",
     "01000000-3a82-a359-4c9a-08df23e600a6"
@@ -552,7 +552,7 @@
     "Wilkes"
    ]
   },
-  "GA-11": {
+  "GA-US-HOU-11": {
    "candidates": [
     "01000000-3a82-a359-422e-08df23e60017",
     "01000000-3a82-a359-425a-08df23e60017"
@@ -565,7 +565,7 @@
     "Pickens"
    ]
   },
-  "GA-12": {
+  "GA-US-HOU-12": {
    "candidates": [
     "01000000-3a82-a359-b739-08df23e5ff66",
     "01000000-3a82-a359-b754-08df23e5ff66"
@@ -597,7 +597,7 @@
     "Wilkes"
    ]
   },
-  "GA-13": {
+  "GA-US-HOU-13": {
    "candidates": [
     "01000000-3a82-a359-6a5a-08df23e6047a",
     "01000000-3a82-a359-6a6b-08df23e6047a"
@@ -611,7 +611,7 @@
     "Rockdale"
    ]
   },
-  "GA-14": {
+  "GA-US-HOU-14": {
    "candidates": [
     "01000000-3a82-a359-99a5-08df23e60ffc",
     "01000000-3a82-a359-99bb-08df23e60ffc"

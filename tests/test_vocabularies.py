@@ -57,20 +57,20 @@ class MethodVocabularyTests(unittest.TestCase):
 
 
 class SpecialRaceTests(unittest.TestCase):
-    def special(self, code="GA", suffix="SEN-S"):
+    def special(self, code="GA", suffix="SEN-3"):
         return dataclasses.replace(
             STATES[code], specials=((suffix, "U.S. Senate (special)", "Special"),)
         )
 
     def test_a_special_race_is_listed_beside_the_regular_ones_and_is_always_required(self):
         georgia = self.special()
-        self.assertIn("GA-SEN-S", georgia.races)
-        self.assertIn("GA-SEN", georgia.races)
-        self.assertIn("GA-SEN-S", georgia.base_races)
+        self.assertIn("GA-US-SEN-3", georgia.races)
+        self.assertIn("GA-US-SEN-2", georgia.races)
+        self.assertIn("GA-US-SEN-3", georgia.base_races)
         # A state whose House is optional still needs its special in every release.
         mississippi = self.special("MS")
-        self.assertIn("MS-SEN-S", mississippi.base_races)
-        self.assertNotIn("MS-01", mississippi.base_races)
+        self.assertIn("MS-US-SEN-3", mississippi.base_races)
+        self.assertNotIn("MS-US-HOU-01", mississippi.base_races)
         self.assertTrue(mississippi.accepts(mississippi.base_races))
 
     def test_a_special_race_must_be_a_suffix_of_a_seat_and_listed_once(self):
@@ -79,7 +79,7 @@ class SpecialRaceTests(unittest.TestCase):
                 self.special(suffix=bad)
         with self.assertRaisesRegex(ValueError, "listed twice"):
             dataclasses.replace(
-                STATES["GA"], specials=(("SEN-S", "A", "Special"), ("SEN-S", "B", "Special"))
+                STATES["GA"], specials=(("SEN-3", "A", "Special"), ("SEN-3", "B", "Special"))
             )
 
 

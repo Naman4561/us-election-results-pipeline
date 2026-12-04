@@ -14,7 +14,7 @@ tool = importlib.import_module("election_pipeline.commands.review")
 
 REPORT = b"%PDF-1.7 Vilas County canvass"
 DIGEST = hashlib.sha256(REPORT).hexdigest()
-RACES = {"WI-GOV": {"Tom Tiffany": 7000, "Sara Rodriguez": 5000, "Write-in": 12}}
+RACES = {"WI-ST-GOV": {"Tom Tiffany": 7000, "Sara Rodriguez": 5000, "Write-in": 12}}
 
 
 class ReviewTests(unittest.TestCase):
@@ -24,16 +24,16 @@ class ReviewTests(unittest.TestCase):
             "file_sha256": DIGEST,
             "reviewed_by": "Naman",
             "races": RACES,
-            "totals": {"WI-GOV": 12012},
-            "precincts": {"WI-GOV": [10, 10]},
+            "totals": {"WI-ST-GOV": 12012},
+            "precincts": {"WI-ST-GOV": [10, 10]},
         }
         wisconsin = {"county": "Vilas", "file_sha256": [DIGEST], "reviewed_by": "N", "races": RACES}
         self.assertEqual(reviews.place(illinois), "Adams")
         self.assertEqual(reviews.place(wisconsin), "Vilas")
         found = reviews.read(illinois, [DIGEST], "Adams")
-        self.assertEqual(found["WI-GOV"][1], (10, 10))
-        self.assertEqual(sum(v for _, v in found["WI-GOV"][0]), 12012)
-        self.assertIsNone(reviews.read(wisconsin, [DIGEST], "Vilas")["WI-GOV"][1])
+        self.assertEqual(found["WI-ST-GOV"][1], (10, 10))
+        self.assertEqual(sum(v for _, v in found["WI-ST-GOV"][0]), 12012)
+        self.assertIsNone(reviews.read(wisconsin, [DIGEST], "Vilas")["WI-ST-GOV"][1])
 
     def test_an_unsigned_mismatched_or_unknown_review_is_refused(self):
         signed = {"place": "Vilas", "file_sha256": [DIGEST], "signed_by": "N", "races": RACES}
@@ -42,9 +42,9 @@ class ReviewTests(unittest.TestCase):
             (signed, ["0" * 64]),
             (signed, [DIGEST, DIGEST]),
             ({**signed, "schema": "election-review/9"}, [DIGEST]),
-            ({**signed, "totals": {"WI-GOV": 1}}, [DIGEST]),
-            ({**signed, "precincts": {"WI-GOV": [11, 10]}}, [DIGEST]),
-            ({**signed, "races": {"WI-GOV": {"Tom Tiffany": -1}}}, [DIGEST]),
+            ({**signed, "totals": {"WI-ST-GOV": 1}}, [DIGEST]),
+            ({**signed, "precincts": {"WI-ST-GOV": [11, 10]}}, [DIGEST]),
+            ({**signed, "races": {"WI-ST-GOV": {"Tom Tiffany": -1}}}, [DIGEST]),
         ):
             with self.assertRaises(ValueError):
                 reviews.read(document, sha256s, "Vilas")
@@ -59,12 +59,12 @@ class ReviewTests(unittest.TestCase):
                 "report": "canvassed",
                 "transcribed_by": "Claude",
                 "races": RACES,
-                "totals": {"WI-GOV": 12012},
-                "percentages": {"WI-GOV": {"Tom Tiffany": 58.27}},
+                "totals": {"WI-ST-GOV": 12012},
+                "percentages": {"WI-ST-GOV": {"Tom Tiffany": 58.27}},
             }
             (folder / "Vilas.spec.json").write_text(json.dumps(transcription))
             path, totals = tool.write(folder / "Vilas.spec.json", [folder / "vilas.pdf"], folder)
-            self.assertEqual(totals, {"WI-GOV": 12012})
+            self.assertEqual(totals, {"WI-ST-GOV": 12012})
             written = json.loads(path.read_text(encoding="utf-8"))
             self.assertEqual(
                 (written["schema"], written["file_sha256"], written["signed_by"]),
@@ -74,15 +74,15 @@ class ReviewTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "unsigned"):
                 tool.check(path, [folder / "vilas.pdf"])
             tool.sign(path, "Naman", "2026-11-24")
-            self.assertEqual(tool.check(path, [folder / "vilas.pdf"]), {"WI-GOV": 12012})
+            self.assertEqual(tool.check(path, [folder / "vilas.pdf"]), {"WI-ST-GOV": 12012})
             with self.assertRaisesRegex(ValueError, "already signed"):
                 tool.sign(path, "Someone", "2026-11-25")
             with self.assertRaisesRegex(ValueError, "is signed"):
                 tool.write(folder / "Vilas.spec.json", [folder / "vilas.pdf"], folder)
             # Counts that disagree with the printed total or percentage are refused.
             for change in (
-                {"totals": {"WI-GOV": 12013}},
-                {"percentages": {"WI-GOV": {"Tom Tiffany": 60}}},
+                {"totals": {"WI-ST-GOV": 12013}},
+                {"percentages": {"WI-ST-GOV": {"Tom Tiffany": 60}}},
             ):
                 with self.assertRaises(ValueError):
                     reviews.transcription({**transcription, **change}, [DIGEST])

@@ -2,7 +2,7 @@
  "state": "SC",
  "provenance": "Reviewed from the official responses in tests/fixtures/five_states (see its README.md and provenance.json).",
  "races": {
-  "SC-GOV": {
+  "SC-ST-GOV": {
    "candidates": [
     "DEM Jermaine Johnson / Sam Skardon",
     "GRN Walid Hakim / Arnold E Karr",
@@ -59,7 +59,7 @@
     "YORK"
    ]
   },
-  "SC-SEN": {
+  "SC-US-SEN-2": {
    "candidates": [
     "CON Mark Hackett",
     "DEM Annie Andrews",
@@ -116,7 +116,7 @@
     "YORK"
    ]
   },
-  "SC-01": {
+  "SC-US-HOU-01": {
    "candidates": [
     "DEM Nancy Lacore",
     "LIB Bill Reeside",
@@ -132,7 +132,7 @@
     "JASPER"
    ]
   },
-  "SC-02": {
+  "SC-US-HOU-02": {
    "candidates": [
     "DEM Zyon Khalifa",
     "REP Joe Wilson",
@@ -147,7 +147,7 @@
     "RICHLAND"
    ]
   },
-  "SC-03": {
+  "SC-US-HOU-03": {
    "candidates": [
     "DEM Eunice Lehmacher",
     "LIB Brian Corriea",
@@ -168,7 +168,7 @@
     "SALUDA"
    ]
   },
-  "SC-04": {
+  "SC-US-HOU-04": {
    "candidates": [
     "DEM Courtney McClain",
     "LIB Jessica Ethridge",
@@ -180,7 +180,7 @@
     "SPARTANBURG"
    ]
   },
-  "SC-05": {
+  "SC-US-HOU-05": {
    "candidates": [
     "DEM Mallory Dittmer",
     "REP Wes Climer",
@@ -199,7 +199,7 @@
     "YORK"
    ]
   },
-  "SC-06": {
+  "SC-US-HOU-06": {
    "candidates": [
     "DEM James E Jim Clyburn",
     "REP John Peterson",
@@ -222,7 +222,7 @@
     "WILLIAMSBURG"
    ]
   },
-  "SC-07": {
+  "SC-US-HOU-07": {
    "candidates": [
     "DEM John Gregory Vincent",
     "REP Russell Fry",

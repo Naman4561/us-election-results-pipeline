@@ -2,7 +2,7 @@
  "state": "SD",
  "provenance": "Reviewed from the official captures recorded in tests/fixtures/new_states/provenance.json (November 6, 2026 UTC).",
  "races": {
-  "SD-AL": {
+  "SD-US-HOU-00": {
    "candidates": [
     "24968",
     "25521"
@@ -76,7 +76,7 @@
     "ZIEBACH"
    ]
   },
-  "SD-GOV": {
+  "SD-ST-GOV": {
    "candidates": [
     "25560",
     "25561"
@@ -150,7 +150,7 @@
     "ZIEBACH"
    ]
   },
-  "SD-SEN": {
+  "SD-US-SEN-2": {
    "candidates": [
     "24887",
     "24967"

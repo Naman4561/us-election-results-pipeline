@@ -21,7 +21,7 @@ from election_pipeline.parsers.scope import verify_scope
 from election_pipeline.platforms import party_names
 
 ELECTION = "GE2026"
-RACES = {"U.S. Senator": "DE-SEN", "Representative In Congress": "DE-AL"}
+RACES = {"U.S. Senator": "DE-US-SEN-2", "Representative In Congress": "DE-US-HOU-00"}
 STATUS = {"UNOFFICIAL RESULTS": False, "OFFICIAL RESULTS": True}
 # The parties on Delaware's 2026 general election results; any other is refused.
 PARTIES = party_names("DE")

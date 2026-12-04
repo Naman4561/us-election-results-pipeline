@@ -2,7 +2,7 @@
  "state": "PA",
  "provenance": "Pennsylvania candidates (by name, with parties checked for consistency) and counties from the Department of State's county results export, UnOfficial_11192026123252PM.txt (SHA-256 202f1c8fae27df2ad05cae757ab68b58c4c85e5d6ea8db090c6d740aa9ee7eff), downloaded by the operator from electionreturns.pa.gov on Nov 19, 2026 (Governor total matches the site: Shapiro 3,039,717). The export lists no write-ins. Confirmed by the operator before release.",
  "races": {
-  "PA-GOV": {
+  "PA-ST-GOV": {
    "candidates": [
     "JOSH SHAPIRO",
     "STACY GARRITY",
@@ -78,7 +78,7 @@
     "York"
    ]
   },
-  "PA-01": {
+  "PA-US-HOU-01": {
    "candidates": [
     "BOB HARVIE",
     "BRIAN FITZPATRICK"
@@ -88,7 +88,7 @@
     "Montgomery"
    ]
   },
-  "PA-02": {
+  "PA-US-HOU-02": {
    "candidates": [
     "BRENDAN F BOYLE",
     "JESSICA ARRIAGA"
@@ -97,7 +97,7 @@
     "Philadelphia"
    ]
   },
-  "PA-03": {
+  "PA-US-HOU-03": {
    "candidates": [
     "CHRIS RABB",
     "DENNIS MAHONEY"
@@ -106,7 +106,7 @@
     "Philadelphia"
    ]
   },
-  "PA-04": {
+  "PA-US-HOU-04": {
    "candidates": [
     "MADELEINE DEAN",
     "AURORA STUSKI"
@@ -116,7 +116,7 @@
     "Montgomery"
    ]
   },
-  "PA-05": {
+  "PA-US-HOU-05": {
    "candidates": [
     "MARY GAY SCANLON",
     "NICK MANGANARO"
@@ -128,7 +128,7 @@
     "Philadelphia"
    ]
   },
-  "PA-06": {
+  "PA-US-HOU-06": {
    "candidates": [
     "CHRISSY HOULAHAN",
     "MARTY YOUNG"
@@ -138,7 +138,7 @@
     "Chester"
    ]
   },
-  "PA-07": {
+  "PA-US-HOU-07": {
    "candidates": [
     "BOB BROOKS",
     "RYAN MACKENZIE"
@@ -150,7 +150,7 @@
     "Northampton"
    ]
   },
-  "PA-08": {
+  "PA-US-HOU-08": {
    "candidates": [
     "PAIGE COGNETTI",
     "ROB BRESNAHAN JR"
@@ -163,7 +163,7 @@
     "Wayne"
    ]
   },
-  "PA-09": {
+  "PA-US-HOU-09": {
    "candidates": [
     "RACHEL WALLACE",
     "DAN MEUSER"
@@ -183,7 +183,7 @@
     "Wyoming"
    ]
   },
-  "PA-10": {
+  "PA-US-HOU-10": {
    "candidates": [
     "JANELLE STELSON",
     "SCOTT PERRY"
@@ -194,7 +194,7 @@
     "York"
    ]
   },
-  "PA-11": {
+  "PA-US-HOU-11": {
    "candidates": [
     "NANCY MANNION",
     "LLOYD K SMUCKER"
@@ -204,7 +204,7 @@
     "York"
    ]
   },
-  "PA-12": {
+  "PA-US-HOU-12": {
    "candidates": [
     "SUMMER LEE",
     "JAMES HAYES"
@@ -214,7 +214,7 @@
     "Westmoreland"
    ]
   },
-  "PA-13": {
+  "PA-US-HOU-13": {
    "candidates": [
     "BETH FARNHAM",
     "JOHN JOYCE"
@@ -234,7 +234,7 @@
     "Somerset"
    ]
   },
-  "PA-14": {
+  "PA-US-HOU-14": {
    "candidates": [
     "ALAN BRADSTOCK",
     "GUY RESCHENTHALER"
@@ -248,7 +248,7 @@
     "Westmoreland"
    ]
   },
-  "PA-15": {
+  "PA-US-HOU-15": {
    "candidates": [
     "RAY BILGER",
     "GLENN GT THOMPSON"
@@ -274,7 +274,7 @@
     "Warren"
    ]
   },
-  "PA-16": {
+  "PA-US-HOU-16": {
    "candidates": [
     "JUSTIN WAGNER",
     "MIKE KELLY"
@@ -288,7 +288,7 @@
     "Venango"
    ]
   },
-  "PA-17": {
+  "PA-US-HOU-17": {
    "candidates": [
     "CHRIS DELUZIO",
     "TONY GUY"

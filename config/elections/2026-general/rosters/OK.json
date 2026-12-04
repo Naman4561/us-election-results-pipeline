@@ -2,7 +2,7 @@
  "state": "OK",
  "provenance": "Oklahoma candidates (by name, with the export's ballot numbers checked for consistency) and counties from the State Election Board's county results export, 20261103_CountyResults_csv.zip (SHA-256 13de6887cfb57ad88b61ffd7f2b250cb07a60747895e552d409517d2dedffc86), downloaded from results.okelections.gov on November 11, 2026 01:58 UTC. Confirmed by the operator before release on November 10, 2026 (Central).",
  "races": {
-  "OK-SEN": {
+  "OK-US-SEN-2": {
    "candidates": [
     "KEVIN HERN",
     "N'KIYLA JASMINE THOMAS",
@@ -90,7 +90,7 @@
     "Woodward"
    ]
   },
-  "OK-GOV": {
+  "OK-ST-GOV": {
    "candidates": [
     "MIKE MAZZEI",
     "CYNDI MUNSON",
@@ -178,7 +178,7 @@
     "Woodward"
    ]
   },
-  "OK-01": {
+  "OK-US-HOU-01": {
    "candidates": [
     "MARK TEDFORD",
     "JOHN CROISANT"
@@ -190,7 +190,7 @@
     "Wagoner"
    ]
   },
-  "OK-02": {
+  "OK-US-HOU-02": {
    "candidates": [
     "JOSH BRECHEEN",
     "BRANDON WADE",
@@ -227,7 +227,7 @@
     "Washington"
    ]
   },
-  "OK-03": {
+  "OK-US-HOU-03": {
    "candidates": [
     "FRANK D. LUCAS",
     "SUZIE BYRD"
@@ -267,7 +267,7 @@
     "Woodward"
    ]
   },
-  "OK-04": {
+  "OK-US-HOU-04": {
    "candidates": [
     "TOM COLE",
     "MITCHELL JACOB",
@@ -290,7 +290,7 @@
     "Tillman"
    ]
   },
-  "OK-05": {
+  "OK-US-HOU-05": {
    "candidates": [
     "STEPHANIE BICE",
     "JENA NELSON",

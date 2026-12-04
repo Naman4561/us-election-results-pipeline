@@ -2,7 +2,7 @@
  "state": "UT",
  "provenance": "Enhanced Voting ballot-option IDs and counties, from the official capture recorded in tests/fixtures/expansion/provenance.json (November 10, 2026, 04:14 UTC). Confirmed by the operator before release on November 10, 2026.",
  "races": {
-  "UT-01": {
+  "UT-US-HOU-01": {
    "candidates": [
     "18bd0000-4292-09ee-271f-08df2b02c31c",
     "18bd0000-4292-09ee-224e-08df2b02c31c",
@@ -14,7 +14,7 @@
     "Salt Lake"
    ]
   },
-  "UT-02": {
+  "UT-US-HOU-02": {
    "candidates": [
     "18bd0000-4292-09ee-2d36-08df2b02c31c",
     "18bd0000-4292-09ee-2bf0-08df2b02c31c",
@@ -30,7 +30,7 @@
     "Weber"
    ]
   },
-  "UT-03": {
+  "UT-US-HOU-03": {
    "candidates": [
     "18bd0000-4292-09ee-3335-08df2b02c31c",
     "18bd0000-4292-09ee-3a12-08df2b02c31c",
@@ -61,7 +61,7 @@
     "Weber"
    ]
   },
-  "UT-04": {
+  "UT-US-HOU-04": {
    "candidates": [
     "18bd0000-4292-09ee-3edc-08df2b02c31c",
     "18bd0000-4292-09ee-403c-08df2b02c31c",

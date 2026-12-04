@@ -2,7 +2,7 @@
  "state": "OH",
  "provenance": "Reviewed from the official responses in tests/fixtures/five_states (see its README.md and provenance.json).",
  "races": {
-  "OH-GOV": {
+  "OH-ST-GOV": {
    "candidates": [
     "_BS55A742EA542B09A3E0633390EE0AE290",
     "_BS55A742EA5F7909A3E0633390EE0AE290",
@@ -102,7 +102,7 @@
     "WYANDOT"
    ]
   },
-  "OH-SEN": {
+  "OH-US-SEN-3": {
    "candidates": [
     "_BS55A742EA56A809A3E0633390EE0AE290",
     "_BS55A742EA61EF09A3E0633390EE0AE290",
@@ -203,7 +203,7 @@
     "WYANDOT"
    ]
   },
-  "OH-01": {
+  "OH-US-HOU-01": {
    "candidates": [
     "_BS55A742EA574A09A3E0633390EE0AE290",
     "_BS55A742EA628A09A3E0633390EE0AE290",
@@ -215,7 +215,7 @@
     "WARREN"
    ]
   },
-  "OH-02": {
+  "OH-US-HOU-02": {
    "candidates": [
     "_BS55A742EA575009A3E0633390EE0AE290",
     "_BS55A742EA629409A3E0633390EE0AE290"
@@ -239,7 +239,7 @@
     "WASHINGTON"
    ]
   },
-  "OH-03": {
+  "OH-US-HOU-03": {
    "candidates": [
     "_BS55A742EA570D09A3E0633390EE0AE290",
     "_BS55A742EA62A909A3E0633390EE0AE290"
@@ -248,7 +248,7 @@
     "FRANKLIN"
    ]
   },
-  "OH-04": {
+  "OH-US-HOU-04": {
    "candidates": [
     "_BS55A742EA578609A3E0633390EE0AE290",
     "_BS55A742EA627509A3E0633390EE0AE290",
@@ -271,7 +271,7 @@
     "VAN WERT"
    ]
   },
-  "OH-05": {
+  "OH-US-HOU-05": {
    "candidates": [
     "_BS55A742EA573609A3E0633390EE0AE290",
     "_BS55A742EA624909A3E0633390EE0AE290",
@@ -289,7 +289,7 @@
     "WYANDOT"
    ]
   },
-  "OH-06": {
+  "OH-US-HOU-06": {
    "candidates": [
     "_BS55A742EA576309A3E0633390EE0AE290",
     "_BS55A742EA625C09A3E0633390EE0AE290"
@@ -307,7 +307,7 @@
     "WAYNE"
    ]
   },
-  "OH-07": {
+  "OH-US-HOU-07": {
    "candidates": [
     "_BS55A742EA571B09A3E0633390EE0AE290",
     "_BS55A742EA626809A3E0633390EE0AE290",
@@ -321,7 +321,7 @@
     "WAYNE"
    ]
   },
-  "OH-08": {
+  "OH-US-HOU-08": {
    "candidates": [
     "_BS55A742EA574209A3E0633390EE0AE290",
     "_BS55A742EA626E09A3E0633390EE0AE290"
@@ -334,7 +334,7 @@
     "PREBLE"
    ]
   },
-  "OH-09": {
+  "OH-US-HOU-09": {
    "candidates": [
     "_BS55A742EA577909A3E0633390EE0AE290",
     "_BS55A742EA62AC09A3E0633390EE0AE290",
@@ -353,7 +353,7 @@
     "WOOD"
    ]
   },
-  "OH-10": {
+  "OH-US-HOU-10": {
    "candidates": [
     "_BS55A742EA571109A3E0633390EE0AE290",
     "_BS55A742EA628509A3E0633390EE0AE290",
@@ -365,7 +365,7 @@
     "MONTGOMERY"
    ]
   },
-  "OH-11": {
+  "OH-US-HOU-11": {
    "candidates": [
     "_BS55A742EA571709A3E0633390EE0AE290",
     "_BS55A742EA62A609A3E0633390EE0AE290"
@@ -374,7 +374,7 @@
     "CUYAHOGA"
    ]
   },
-  "OH-12": {
+  "OH-US-HOU-12": {
    "candidates": [
     "_BS55A742EA572209A3E0633390EE0AE290",
     "_BS55A742EA62B809A3E0633390EE0AE290"
@@ -393,7 +393,7 @@
     "PERRY"
    ]
   },
-  "OH-13": {
+  "OH-US-HOU-13": {
    "candidates": [
     "_BS55A742EA573009A3E0633390EE0AE290",
     "_BS55A742EA628F09A3E0633390EE0AE290",
@@ -405,7 +405,7 @@
     "SUMMIT"
    ]
   },
-  "OH-14": {
+  "OH-US-HOU-14": {
    "candidates": [
     "_BS55A742EA577009A3E0633390EE0AE290",
     "_BS55A742EA625409A3E0633390EE0AE290"
@@ -419,7 +419,7 @@
     "TRUMBULL"
    ]
   },
-  "OH-15": {
+  "OH-US-HOU-15": {
    "candidates": [
     "_BS55A742EA570309A3E0633390EE0AE290",
     "_BS55A742EA62C509A3E0633390EE0AE290",

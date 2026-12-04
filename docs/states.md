@@ -299,7 +299,7 @@ update fails and is retried. Its U.S. House races are open to every candidate, a
 without a majority goes to a December runoff. The portal keeps the December 12 runoff as
 an election of its own with the same documents, which the bundle holds beside November's
 (`races-r.json`, `votes-r.json`, `parish-la-05-r.json`, `parish-la-06-r.json`): the 5th
-and 6th districts show a General tab (November 3) and a Runoff tab (`LA-05-R`, `LA-06-R`,
+and 6th districts show a General tab (November 3) and a Runoff tab (`LA-US-HOU-05-R`, `LA-US-HOU-06-R`,
 read with the same strictness: parishes add up, candidates are the reviewed roster's).
 The November election's `ResultsOfficial` flag makes the publication official; the
 runoff's says whether its races are certified, and until it is the publication is official

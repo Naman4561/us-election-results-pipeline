@@ -2,7 +2,7 @@
  "state": "MN",
  "provenance": "Minnesota candidates (as the Secretary of State's results files print them, write-in line included) and counties from the pipeline's archived snapshot 5d5ea0d305697f866b4e6069d4a32cffd320c1f649b419ac51767b25fbfa0ca7, collected Nov 19, 2026 3:49 PM EST and published; proposed by scripts/review_rosters.py. Confirmed by the operator (Naman) on Nov 24, 2026.",
  "races": {
-  "MN-01": {
+  "MN-US-HOU-01": {
    "candidates": [
     "Brad Finstad",
     "Jake Johnson",
@@ -32,7 +32,7 @@
     "WINONA"
    ]
   },
-  "MN-02": {
+  "MN-US-HOU-02": {
    "candidates": [
     "Eric Pratt",
     "Matt Little",
@@ -46,7 +46,7 @@
     "WASHINGTON"
    ]
   },
-  "MN-03": {
+  "MN-US-HOU-03": {
    "candidates": [
     "Kelly Morrison",
     "Tyler Bass",
@@ -57,7 +57,7 @@
     "HENNEPIN"
    ]
   },
-  "MN-04": {
+  "MN-US-HOU-04": {
    "candidates": [
     "Betty McCollum",
     "Paul Wikstrom",
@@ -68,7 +68,7 @@
     "WASHINGTON"
    ]
   },
-  "MN-05": {
+  "MN-US-HOU-05": {
    "candidates": [
     "DeVelle L. Jackson",
     "Ilhan Omar",
@@ -81,7 +81,7 @@
     "RAMSEY"
    ]
   },
-  "MN-06": {
+  "MN-US-HOU-06": {
    "candidates": [
     "Doug Chapin",
     "Tom Emmer",
@@ -97,7 +97,7 @@
     "WRIGHT"
    ]
   },
-  "MN-07": {
+  "MN-US-HOU-07": {
    "candidates": [
     "Erik Osberg",
     "Michelle Fischbach",
@@ -144,7 +144,7 @@
     "YELLOW MEDICINE"
    ]
   },
-  "MN-08": {
+  "MN-US-HOU-08": {
    "candidates": [
     "Pete Stauber",
     "Trina Swanson",
@@ -174,7 +174,7 @@
     "WASHINGTON"
    ]
   },
-  "MN-GOV": {
+  "MN-ST-GOV": {
    "candidates": [
     "Amy Klobuchar and Ben Schierer",
     "Lisa Demuth and Ryan Wilson",
@@ -271,7 +271,7 @@
     "YELLOW MEDICINE"
    ]
   },
-  "MN-SEN": {
+  "MN-US-SEN-2": {
    "candidates": [
     "Marisa Simonetti",
     "Michele Tafoya",

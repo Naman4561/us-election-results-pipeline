@@ -38,19 +38,19 @@ unit_tests:
   given:
   - input: ref('stg_results')
     rows:
-    - {release_id: 1, unit_type: state, state: XX, contest_id: XX-SEN, choice: P, choice_party: DEM, total_votes: 6}
-    - {release_id: 1, unit_type: state, state: XX, contest_id: XX-SEN, choice: Q, choice_party: REP, total_votes: 2}
+    - {release_id: 1, unit_type: state, state: XX, contest_id: XX-US-SEN-2, choice: P, choice_party: DEM, total_votes: 6}
+    - {release_id: 1, unit_type: state, state: XX, contest_id: XX-US-SEN-2, choice: Q, choice_party: REP, total_votes: 2}
     - {release_id: 1, unit_type: county, state: XX, contest_id: XX-01, choice: P, choice_party: DEM, total_votes: 3}
   - input: ref('county_results')
     rows:
-    # Ignored for XX-SEN, which the state publishes.
-    - {release_id: 1, state: XX, county: A, contest_id: XX-SEN, choice: P, choice_party: DEM, total_votes: 1}
+    # Ignored for XX-US-SEN-2, which the state publishes.
+    - {release_id: 1, state: XX, county: A, contest_id: XX-US-SEN-2, choice: P, choice_party: DEM, total_votes: 1}
     - {release_id: 1, state: XX, county: A, contest_id: XX-01, choice: P, choice_party: DEM, total_votes: 3}
     - {release_id: 1, state: XX, county: B, contest_id: XX-01, choice: P, choice_party: DEM, total_votes: 1}
   expect:
     rows:
-    - {contest_id: XX-SEN, choice: P, total_votes: 6, contest_votes: 8}
-    - {contest_id: XX-SEN, choice: Q, total_votes: 2, contest_votes: 8}
+    - {contest_id: XX-US-SEN-2, choice: P, total_votes: 6, contest_votes: 8}
+    - {contest_id: XX-US-SEN-2, choice: Q, total_votes: 2, contest_votes: 8}
     - {contest_id: XX-01, choice: P, total_votes: 4, contest_votes: 4}
 
 - name: contest_methods_use_official_rows_or_else_the_county_sum
@@ -58,16 +58,16 @@ unit_tests:
   given:
   - input: ref('stg_results')
     rows:
-    - {release_id: 1, source_line: 2, unit_type: state, contest_id: XX-SEN, choice: P}
+    - {release_id: 1, source_line: 2, unit_type: state, contest_id: XX-US-SEN-2, choice: P}
   - input: ref('stg_result_methods')
     rows:
     - {release_id: 1, source_line: 2, method: mail, votes: 4}
   - input: ref('county_method_results')
     rows:
-    - {release_id: 1, county: A, contest_id: XX-SEN, choice: P, method: mail, votes: 1}
+    - {release_id: 1, county: A, contest_id: XX-US-SEN-2, choice: P, method: mail, votes: 1}
     - {release_id: 1, county: A, contest_id: XX-01, choice: P, method: mail, votes: 2}
     - {release_id: 1, county: B, contest_id: XX-01, choice: P, method: mail, votes: 3}
   expect:
     rows:
-    - {contest_id: XX-SEN, choice: P, method: mail, votes: 4}
+    - {contest_id: XX-US-SEN-2, choice: P, method: mail, votes: 4}
     - {contest_id: XX-01, choice: P, method: mail, votes: 5}

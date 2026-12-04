@@ -27,6 +27,7 @@ from dataclasses import asdict, dataclass, field, fields
 from datetime import date
 from pathlib import Path
 
+from election_pipeline import contests
 from election_pipeline.settings import CollectorSettings, Source
 from election_pipeline.state_model import State
 
@@ -298,6 +299,13 @@ def load(election=None, root=None, config=None):
             raise ValueError(
                 f"{path.name}: races hold senate, governor, house, special, runoff, uncontested"
             )
+        # A regular election's class is its year's; a special says which seat it fills.
+        declared = raw.pop("senate_class", None)
+        if bool(declared) != bool(raw.get("senate_special")):
+            raise ValueError(
+                f"{path.name}: a special Senate election, and only it, has a senate_class"
+            )
+        senate = races.get("senate", True)
         unknown = set(raw) - STATE_KEYS - {"methods"}
         if unknown:
             raise ValueError(f"{path.name}: unknown state settings {sorted(unknown)}")
@@ -314,7 +322,8 @@ def load(election=None, root=None, config=None):
             runoffs=tuple(sorted(races.get("runoff", {}).items())),
             uncontested=uncontested_races(races.get("uncontested", {}), path.name),
             methods=tuple(raw["methods"]),
-            senate=races.get("senate", True),
+            senate=senate,
+            senate_class=contests.senate_class(code, int(when[:4]), declared) if senate else None,
             governor=races.get("governor", False),
             source_page=table.get("page", ""),
             parser_module=facts[code].get("parser_module", ""),

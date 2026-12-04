@@ -25,7 +25,9 @@ def with_seat(code="AL", *seats):
 
 class ModelTests(unittest.TestCase):
     def test_an_uncontested_seat_needs_everything_and_must_not_be_a_contested_race(self):
-        self.assertEqual(with_seat("AL", SEAT).uncontested_races["AL-10"]["winner"], "Pat Example")
+        self.assertEqual(
+            with_seat("AL", SEAT).uncontested_races["AL-US-HOU-10"]["winner"], "Pat Example"
+        )
         for bad in (
             ("1", *SEAT[1:]),  # not a two-digit district
             ("XX", *SEAT[1:]),
@@ -47,7 +49,7 @@ class ModelTests(unittest.TestCase):
                 dataclasses.replace(alabama, runoffs=(bad,))
         self.assertEqual(
             dataclasses.replace(alabama, runoffs=(("05", "2026-12-12"),)).runoff_dates,
-            {"AL-05": "2026-12-12"},
+            {"AL-US-HOU-05": "2026-12-12"},
         )
 
     def test_the_definition_refuses_an_uncontested_seat_with_a_missing_or_extra_field(self):
@@ -85,15 +87,15 @@ class PayloadTests(unittest.TestCase):
     def test_floridas_payload_lists_its_uncontested_seat_beside_its_races(self):
         payload = self.payload("FL")
         self.assertEqual(payload["uncontested"], STATES["FL"].uncontested_races)
-        self.assertNotIn("FL-10", payload["races"])
+        self.assertNotIn("FL-US-HOU-10", payload["races"])
         self.assertEqual(len(payload["races"]), 29)
 
     def test_a_state_with_none_has_no_such_key_and_louisianas_runoffs_are_its_own(self):
         self.assertNotIn("uncontested", self.payload("NC"))
         races = self.payload("LA")["races"]
-        self.assertEqual(races["LA-05"]["runoff"], "2026-12-12")
-        self.assertEqual(races["LA-06"]["runoff"], "2026-12-12")
-        self.assertNotIn("runoff", races["LA-01"])
+        self.assertEqual(races["LA-US-HOU-05"]["runoff"], "2026-12-12")
+        self.assertEqual(races["LA-US-HOU-06"]["runoff"], "2026-12-12")
+        self.assertNotIn("runoff", races["LA-US-HOU-01"])
 
     def test_the_server_no_longer_carries_election_facts(self):
         self.assertFalse(hasattr(server, "RUNOFFS"))

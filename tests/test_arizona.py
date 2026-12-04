@@ -26,7 +26,7 @@ FIXTURE = FIXTURES / "export_without_precincts.json.gz"
 STATUS = FIXTURES / "election_status.json.gz"
 METHODS = ("early_ballot", "early_ars_16_579", "late_early", "election_day", "provisional")
 EXPECTED = {
-    "AZ-GOV": {
+    "AZ-ST-GOV": {
         "Katie Hobbs / John Giles": 1434824,
         "Andy Biggs / Sine Kerr": 1094393,
         "Risa Lombardo / Lisa Castillo": 24644,
@@ -35,7 +35,7 @@ EXPECTED = {
         "Gertritrude Gonzalez": 11,
         "Write-in": 1737,
     },
-    "AZ-06": {
+    "AZ-US-HOU-06": {
         "JoAnna Mendoza": 190058,
         "Juan Ciscomani": 160972,
         "Jereme Lance Peters": 4514,
@@ -95,7 +95,9 @@ class ArizonaTests(unittest.TestCase):
             statewide.setdefault(found["contest_id"], {})[found["choice"]] = int(
                 found["total_votes"]
             )
-        self.assertEqual(set(statewide), {"AZ-GOV", *(f"AZ-{n:02}" for n in range(1, 10))})
+        self.assertEqual(
+            set(statewide), {"AZ-ST-GOV", *(f"AZ-US-HOU-{n:02}" for n in range(1, 10))}
+        )
         for race, expected in EXPECTED.items():
             self.assertEqual(statewide[race], expected)
         counties = {r["county"] for r in self.read(report, "county_results.csv")}

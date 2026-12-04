@@ -2,7 +2,7 @@
  "state": "FL",
  "provenance": "Reviewed from the official captures recorded in tests/fixtures/new_states/provenance.json (November 6, 2026 UTC).",
  "races": {
-  "FL-01": {
+  "FL-US-HOU-01": {
    "candidates": [
     "DEM|Valimont|Gay|",
     "NPA|Davis|Tyler|L.",
@@ -15,7 +15,7 @@
     "WALTON"
    ]
   },
-  "FL-02": {
+  "FL-US-HOU-02": {
    "candidates": [
     "DEM|Green|Amanda|Marie",
     "REP|Rogers|Austin|"
@@ -39,7 +39,7 @@
     "WASHINGTON"
    ]
   },
-  "FL-03": {
+  "FL-US-HOU-03": {
    "candidates": [
     "DEM|Harp|Seth|",
     "NPA|Klein|Mike|",
@@ -60,7 +60,7 @@
     "UNION"
    ]
   },
-  "FL-04": {
+  "FL-US-HOU-04": {
    "candidates": [
     "DEM|Holloway|LaShonda|L.J.",
     "FFP|Sell|Mike|",
@@ -73,7 +73,7 @@
     "NASSAU"
    ]
   },
-  "FL-05": {
+  "FL-US-HOU-05": {
    "candidates": [
     "DEM|Grage|Rachel|",
     "REP|Rutherford|John|H.",
@@ -84,7 +84,7 @@
     "ST. JOHNS"
    ]
   },
-  "FL-06": {
+  "FL-US-HOU-06": {
    "candidates": [
     "DEM|Yonce|Eric|",
     "LPF|Parrott|Andrew|",
@@ -100,7 +100,7 @@
     "VOLUSIA"
    ]
   },
-  "FL-07": {
+  "FL-US-HOU-07": {
    "candidates": [
     "DEM|Dalton|Bale|",
     "LPF|Dennison|Christopher|",
@@ -111,7 +111,7 @@
     "VOLUSIA"
    ]
   },
-  "FL-08": {
+  "FL-US-HOU-08": {
    "candidates": [
     "DEM|Jenkins|Jennifer|",
     "REP|Haridopolos|Mike|"
@@ -121,7 +121,7 @@
     "ORANGE"
    ]
   },
-  "FL-09": {
+  "FL-US-HOU-09": {
    "candidates": [
     "DEM|Soto|Darren|",
     "REP|Green|Dan|"
@@ -136,7 +136,7 @@
     "POLK"
    ]
   },
-  "FL-11": {
+  "FL-US-HOU-11": {
    "candidates": [
     "DEM|Pericola|James|",
     "LPF|Groves|Ralph|",
@@ -148,7 +148,7 @@
     "SUMTER"
    ]
   },
-  "FL-12": {
+  "FL-US-HOU-12": {
    "candidates": [
     "DEM|Overman|Kimberly|",
     "NPA|Scrivener|Branden|",
@@ -159,7 +159,7 @@
     "PASCO"
    ]
   },
-  "FL-13": {
+  "FL-US-HOU-13": {
    "candidates": [
     "DEM|Gray|Leela|",
     "NPA|D'Arrigo|Tony|",
@@ -170,7 +170,7 @@
     "PINELLAS"
    ]
   },
-  "FL-14": {
+  "FL-US-HOU-14": {
    "candidates": [
     "DEM|Castor|Kathy|",
     "LPF|Lambert|Brian|",
@@ -182,7 +182,7 @@
     "HILLSBOROUGH"
    ]
   },
-  "FL-15": {
+  "FL-US-HOU-15": {
    "candidates": [
     "DEM|People|Robert|",
     "REP|Lee|Laurel|",
@@ -195,7 +195,7 @@
     "PASCO"
    ]
   },
-  "FL-16": {
+  "FL-US-HOU-16": {
    "candidates": [
     "DEM|Kirschner|Kelly|",
     "NPA|Davis|Mark|",
@@ -210,7 +210,7 @@
     "SARASOTA"
    ]
   },
-  "FL-17": {
+  "FL-US-HOU-17": {
    "candidates": [
     "DEM|Montavon|Matthew|",
     "NPA|Quirk|Michael|J.",
@@ -222,7 +222,7 @@
     "SARASOTA"
    ]
   },
-  "FL-18": {
+  "FL-US-HOU-18": {
    "candidates": [
     "DEM|Gibson|Curtis|",
     "NPA|Simmons|Deva|",
@@ -233,7 +233,7 @@
     "POLK"
    ]
   },
-  "FL-19": {
+  "FL-US-HOU-19": {
    "candidates": [
     "DEM|Arias|Victor|",
     "NPA|Haskin|Seth|",
@@ -245,7 +245,7 @@
     "LEE"
    ]
   },
-  "FL-20": {
+  "FL-US-HOU-20": {
    "candidates": [
     "DEM|Wasserman Schultz|Debbie|",
     "IND|Maxime|Kedner|",
@@ -255,7 +255,7 @@
     "BROWARD"
    ]
   },
-  "FL-21": {
+  "FL-US-HOU-21": {
    "candidates": [
     "DEM|Martin|James|T.",
     "NPA|Cooke|Alexander|",
@@ -268,7 +268,7 @@
     "ST. LUCIE"
    ]
   },
-  "FL-22": {
+  "FL-US-HOU-22": {
    "candidates": [
     "DEM|Dandiya|Pia|",
     "REP|Askar|Casey|"
@@ -280,7 +280,7 @@
     "PALM BEACH"
    ]
   },
-  "FL-23": {
+  "FL-US-HOU-23": {
    "candidates": [
     "DEM|Frankel|Lois|",
     "REP|Adeimy|Deborah|"
@@ -289,7 +289,7 @@
     "PALM BEACH"
    ]
   },
-  "FL-24": {
+  "FL-US-HOU-24": {
    "candidates": [
     "DEM|Gilbert|Oliver|G.",
     "REP|Brown|Te|Mayonna",
@@ -300,7 +300,7 @@
     "MIAMI-DADE"
    ]
   },
-  "FL-25": {
+  "FL-US-HOU-25": {
    "candidates": [
     "DEM|Moskowitz|Jared|",
     "LPF|Jassenoff|Peter|",
@@ -313,7 +313,7 @@
     "PALM BEACH"
    ]
   },
-  "FL-26": {
+  "FL-US-HOU-26": {
    "candidates": [
     "DEM|Locklin|Nicole|",
     "NPA|Meidinger Hosey|Deborah|Ann",
@@ -324,7 +324,7 @@
     "MIAMI-DADE"
    ]
   },
-  "FL-27": {
+  "FL-US-HOU-27": {
    "candidates": [
     "DEM|Rodriguez|Eliott|",
     "REP|Salazar|Maria|Elvira"
@@ -333,7 +333,7 @@
     "MIAMI-DADE"
    ]
   },
-  "FL-28": {
+  "FL-US-HOU-28": {
    "candidates": [
     "DEM|Ehr|Phil|Felipe",
     "NPA|Rojas|Eddy|",
@@ -344,7 +344,7 @@
     "MONROE"
    ]
   },
-  "FL-GOV": {
+  "FL-ST-GOV": {
    "candidates": [
     "DEM|Graham|Jolly|/",
     "LPF|Skelly|Jewett|/",
@@ -427,7 +427,7 @@
     "WASHINGTON"
    ]
   },
-  "FL-SEN": {
+  "FL-US-SEN-3": {
    "candidates": [
     "DEM|Nixon|Angie|",
     "NPA|Gillespie|Neil|J.",

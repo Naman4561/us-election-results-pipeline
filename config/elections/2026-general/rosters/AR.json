@@ -2,7 +2,7 @@
  "state": "AR",
  "provenance": "Tally choice IDs and counties from the official capture recorded in tests/fixtures/expansion/provenance.json (November 10, 2026, 04:24 UTC). Confirmed by the operator before release on November 10, 2026.",
  "races": {
-  "AR-01": {
+  "AR-US-HOU-01": {
    "candidates": [
     "713afec7-d25e-4633-99a8-48353170c309",
     "5255c1ac-bdac-48cb-acef-d381fb98ee2a",
@@ -42,7 +42,7 @@
     "Woodruff"
    ]
   },
-  "AR-02": {
+  "AR-US-HOU-02": {
    "candidates": [
     "be8e9a18-7874-4edd-ac9d-05620b406594",
     "0d8e9aa9-576f-4645-ad3b-e264f78badc5"
@@ -58,7 +58,7 @@
     "White"
    ]
   },
-  "AR-03": {
+  "AR-US-HOU-03": {
    "candidates": [
     "2a962baf-1bfe-4263-bb19-e7e126b605be",
     "057afac2-5d64-4336-943f-38c0ca1a9e46",
@@ -73,7 +73,7 @@
     "Washington"
    ]
   },
-  "AR-04": {
+  "AR-US-HOU-04": {
    "candidates": [
     "da885caa-3949-4a50-8a67-45e7534bd49c",
     "92f11f81-1a2d-4e9a-9457-715df41b818e"
@@ -114,7 +114,7 @@
     "Yell"
    ]
   },
-  "AR-GOV": {
+  "AR-ST-GOV": {
    "candidates": [
     "0d347aa1-2270-4ff1-a0dd-e15cf4182d9d",
     "0a366067-f44b-40dd-90be-e7205d015021",
@@ -198,7 +198,7 @@
     "Yell"
    ]
   },
-  "AR-SEN": {
+  "AR-US-SEN-2": {
    "candidates": [
     "342d2707-ef1d-46e0-a6a5-a90c0ac9ac6d",
     "849fd18d-cf1f-4215-9fd3-097aa99b3532",

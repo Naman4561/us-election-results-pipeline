@@ -28,14 +28,14 @@ PAGE = ELECTION.platforms["KY"]["page"]
 FIXTURE = ROOT / "tests/fixtures/kentucky_pages"
 DOWNLOADED = "2026-11-20T15:54:00+00:00"
 EXPECTED = {
-    "KY-SEN": {
+    "KY-US-SEN-2": {
         "Andy Barr": 784869,
         "Charles Booker": 612357,
         "Christopher Campbell": 29892,
         "Write-in": 158,
     },
-    "KY-03": {"Morgan McGarvey": 174781, "Maria Teresa Rodriguez": 73719, "Write-in": 0},
-    "KY-06": {
+    "KY-US-HOU-03": {"Morgan McGarvey": 174781, "Maria Teresa Rodriguez": 73719, "Write-in": 0},
+    "KY-US-HOU-06": {
         "Zach Dembo": 138777,
         "Ralph Alvarado": 114030,
         "Jay J Bowman": 6710,
@@ -117,10 +117,10 @@ class KentuckyPagesTests(unittest.TestCase):
         counties = {}
         for found in self.read(report, "county_results.csv"):
             counties.setdefault(found["contest_id"], set()).add(found["county"])
-        self.assertEqual(len(counties["KY-SEN"]), 120)
-        self.assertEqual(counties["KY-03"], {"Jefferson"})
+        self.assertEqual(len(counties["KY-US-SEN-2"]), 120)
+        self.assertEqual(counties["KY-US-HOU-03"], {"Jefferson"})
         geo = json.loads((STATIC / "ky-map.json").read_text())
-        keys = {re.sub(r"[^A-Z0-9]", "", c.upper()) for c in counties["KY-SEN"]}
+        keys = {re.sub(r"[^A-Z0-9]", "", c.upper()) for c in counties["KY-US-SEN-2"]}
         self.assertEqual(keys, {f["id"] for f in geo["counties"]})
 
     def test_pages_that_do_not_add_up_or_match_are_refused(self):

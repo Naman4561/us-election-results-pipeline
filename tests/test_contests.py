@@ -1,12 +1,15 @@
 """The contest id convention (docs/architecture/contest-ids.md) and its registry."""
 
+import json
 import unittest
 from collections import Counter
+from pathlib import Path
 
 from election_pipeline import contests
 from election_pipeline.states import STATES
 
 YEAR = 2026
+LEGACY = Path(__file__).parent / "fixtures/registry/legacy_races_2026.json"
 
 
 def seat_class(state):
@@ -98,22 +101,45 @@ class SenateClassTests(unittest.TestCase):
 
 
 class LegacyTranslationTests(unittest.TestCase):
-    def test_every_id_the_2026_registry_produces_has_one_new_id(self):
-        old, new = [], []
-        for state in STATES.values():
-            for race in state.races:
-                number = seat_class(state) if race.endswith("-SEN") else None
-                old.append(race)
-                new.append(contests.from_legacy(race, number))
-        self.assertGreater(len(old), 450)
-        self.assertEqual(len(set(new)), len(old), "no two old ids share a new one")
-        for text in new:
+    def test_every_id_the_2026_registry_had_before_has_one_new_id(self):
+        # LEGACY holds what the registry produced just before this convention (the races, runoffs,
+        # uncontested seats, special seats and variants of each state).
+        old = json.loads(LEGACY.read_text(encoding="utf-8"))
+        self.assertEqual(set(old), set(STATES))
+        seen = []
+        for code, entry in old.items():
+            state = STATES[code]
+
+            def new(race):
+                return contests.from_legacy(
+                    race, state.senate_class if race.endswith("-SEN") else None
+                )
+
+            self.assertEqual({new(r) for r in entry["races"]}, set(state.races), code)
+            self.assertEqual({new(r) for r in entry["runoffs"]}, set(state.runoff_dates), code)
+            self.assertEqual(
+                {new(r) for r in entry["uncontested"]}, set(state.uncontested_races), code
+            )
+            self.assertEqual({new(r) for r in entry["special_seats"]}, set(state.special_seats))
+            self.assertEqual(
+                {new(k): [new(v[0]), v[1]] for k, v in entry["variants"].items()},
+                {k: list(v) for k, v in state.variants.items()},
+                code,
+            )
+            for race in entry["races"]:
+                self.assertEqual(
+                    contests.legacy(new(race)), race, "files saved under the old name are found"
+                )
+            seen += [new(r) for r in entry["races"]]
+        self.assertGreater(len(seen), 450)
+        self.assertEqual(len(set(seen)), len(seen), "no two old ids share a new one")
+        for text in seen:
             self.assertEqual(contests.parse(text).id, text)
-        self.assertEqual(len([t for t in new if "-US-SEN-" in t]), 35)
+        self.assertEqual(len([t for t in seen if "-US-SEN-" in t]), 35)
         self.assertEqual(
-            len([t for t in new if "-ST-GOV" in t]), sum(s.governor for s in STATES.values())
+            len([t for t in seen if "-ST-GOV" in t]), sum(s.governor for s in STATES.values())
         )
-        self.assertEqual({"FL-US-SEN-3", "OH-US-SEN-3"} <= set(new), True)
+        self.assertLessEqual({"FL-US-SEN-3", "OH-US-SEN-3"}, set(seen))
 
     def test_each_form_of_the_old_id_translates(self):
         self.assertEqual(contests.from_legacy("AK-AL"), "AK-US-HOU-00")

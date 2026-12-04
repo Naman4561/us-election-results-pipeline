@@ -148,11 +148,11 @@ counties = [
 ]
 
 [platform.titles]                  # the contest title as the site writes it
-"US Senator" = "OR-SEN"
-"Governor" = "OR-GOV"
-"US Representative, 1st District" = "OR-01"
-"US Representative, 2nd District" = "OR-02"
-"US Representative, 3rd District" = "OR-03"
-"US Representative, 4th District" = "OR-04"
-"US Representative, 5th District" = "OR-05"
-"US Representative, 6th District" = "OR-06"
+"US Senator" = "OR-US-SEN-2"
+"Governor" = "OR-ST-GOV"
+"US Representative, 1st District" = "OR-US-HOU-01"
+"US Representative, 2nd District" = "OR-US-HOU-02"
+"US Representative, 3rd District" = "OR-US-HOU-03"
+"US Representative, 4th District" = "OR-US-HOU-04"
+"US Representative, 5th District" = "OR-US-HOU-05"
+"US Representative, 6th District" = "OR-US-HOU-06"

@@ -26,9 +26,9 @@ FIXTURE = ROOT / "tests/fixtures/pennsylvania"
 DOWNLOADED = "2026-11-19T17:33:00+00:00"
 UPDATED = "2026-11-19T12:32:52-05:00"
 EXPECTED = {
-    "PA-GOV": {"JOSH SHAPIRO": 3039717, "STACY GARRITY": 1914345, "KEN KRAWCHUK": 64992},
-    "PA-03": {"CHRIS RABB": 258437, "DENNIS MAHONEY": 17628},
-    "PA-15": {"GLENN GT THOMPSON": 171287, "RAY BILGER": 97263},
+    "PA-ST-GOV": {"JOSH SHAPIRO": 3039717, "STACY GARRITY": 1914345, "KEN KRAWCHUK": 64992},
+    "PA-US-HOU-03": {"CHRIS RABB": 258437, "DENNIS MAHONEY": 17628},
+    "PA-US-HOU-15": {"GLENN GT THOMPSON": 171287, "RAY BILGER": 97263},
 }
 
 
@@ -80,7 +80,7 @@ class PennsylvaniaTests(unittest.TestCase):
             self.assertEqual(statewide[race], expected)
         counties = self.read(report, "county_results.csv")
         self.assertEqual(
-            {r["county"] for r in counties if r["contest_id"] == "PA-GOV"}, set(pa.COUNTIES)
+            {r["county"] for r in counties if r["contest_id"] == "PA-ST-GOV"}, set(pa.COUNTIES)
         )
         # Bedford's export row, method by method.
         rows = self.read(report, "results.csv")

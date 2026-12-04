@@ -2,7 +2,7 @@
  "state": "RI",
  "provenance": "Enhanced Voting ballot-option IDs from the official capture recorded in tests/fixtures/expansion/provenance.json (November 10, 2026, 16:41 UTC). Rhode Island reports by city and town, not county, so no counties are listed. Confirmed by the operator before release on November 10, 2026.",
  "races": {
-  "RI-SEN": {
+  "RI-US-SEN-2": {
    "candidates": [
     "01000000-59ac-daed-8a9e-08df1e27a285",
     "01000000-59ac-daed-4694-08df1e27a285",
@@ -11,7 +11,7 @@
    ],
    "counties": []
   },
-  "RI-01": {
+  "RI-US-HOU-01": {
    "candidates": [
     "01000000-59ac-daed-b9cd-08df1e27a308",
     "01000000-59ac-daed-b56b-08df1e27a308",
@@ -20,7 +20,7 @@
    ],
    "counties": []
   },
-  "RI-02": {
+  "RI-US-HOU-02": {
    "candidates": [
     "01000000-59ac-daed-9a29-08df1e27a763",
     "01000000-59ac-daed-94dc-08df1e27a763",
@@ -28,7 +28,7 @@
    ],
    "counties": []
   },
-  "RI-GOV": {
+  "RI-ST-GOV": {
    "candidates": [
     "01000000-59ac-daed-ce1b-08df1e27a340",
     "01000000-59ac-daed-cf07-08df1e27a340",

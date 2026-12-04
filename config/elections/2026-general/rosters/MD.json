@@ -2,7 +2,7 @@
  "state": "MD",
  "provenance": "Candidate names as published, and jurisdictions. Reviewed from the official captures recorded in tests/fixtures/nine_states/provenance.json (November 6, 2026 UTC).",
  "races": {
-  "MD-GOV": {
+  "MD-ST-GOV": {
    "candidates": [
     "Wes Moore and Aruna Miller",
     "Dan Cox and Rob Krop",
@@ -37,7 +37,7 @@
     "Worcester County"
    ]
   },
-  "MD-01": {
+  "MD-US-HOU-01": {
    "candidates": [
     "Dan Schwartz",
     "Andy Harris",
@@ -58,7 +58,7 @@
     "Worcester County"
    ]
   },
-  "MD-02": {
+  "MD-US-HOU-02": {
    "candidates": [
     "John \"Johnny O\" Olszewski, Jr.",
     "Dave Wallace",
@@ -70,7 +70,7 @@
     "Carroll County"
    ]
   },
-  "MD-03": {
+  "MD-US-HOU-03": {
    "candidates": [
     "Sarah Elfreth",
     "Berney Flowers",
@@ -83,7 +83,7 @@
     "Howard County"
    ]
   },
-  "MD-04": {
+  "MD-US-HOU-04": {
    "candidates": [
     "Glenn F. Ivey",
     "George E. McDermott",
@@ -95,7 +95,7 @@
     "Prince George's County"
    ]
   },
-  "MD-05": {
+  "MD-US-HOU-05": {
    "candidates": [
     "Adrian Boafo",
     "Chris Chaffee",
@@ -110,7 +110,7 @@
     "St. Mary's County"
    ]
   },
-  "MD-06": {
+  "MD-US-HOU-06": {
    "candidates": [
     "April McClain Delaney",
     "Robin Ficker",
@@ -125,7 +125,7 @@
     "Washington County"
    ]
   },
-  "MD-07": {
+  "MD-US-HOU-07": {
    "candidates": [
     "Kweisi Mfume",
     "Scott M. Collier",
@@ -136,7 +136,7 @@
     "Baltimore County"
    ]
   },
-  "MD-08": {
+  "MD-US-HOU-08": {
    "candidates": [
     "Jamie Raskin",
     "Cheryl Riley",

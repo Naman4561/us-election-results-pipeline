@@ -57,14 +57,14 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         raise ValueError("Tennessee results are not final for every county")
     wanted = state_adapter("TN").races
     # Candidates before the first U.S. heading are the Governor's, the page's first race.
-    race, races = "TN-GOV", {"TN-GOV": []}
+    race, races = "TN-ST-GOV", {"TN-ST-GOV": []}
     pending = None
     queue = list(lines)
     while queue:
         line = queue.pop(0)
-        heading = "TN-SEN" if line == SENATE else None
+        heading = "TN-US-SEN-2" if line == SENATE else None
         if found := HOUSE.fullmatch(line):
-            heading = f"TN-{int(found[1]):02}"
+            heading = f"TN-US-HOU-{int(found[1]):02}"
         if heading:
             if pending:
                 raise ValueError(f"{race}: Tennessee candidate without its percentage")

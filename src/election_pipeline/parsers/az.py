@@ -78,9 +78,9 @@ def official_results(raw, created):
 
 def race_name(name):
     if name == GOVERNOR:
-        return "AZ-GOV"
+        return "AZ-ST-GOV"
     match = HOUSE.fullmatch(name)
-    return f"AZ-{int(match[1]):02}" if match else None
+    return f"AZ-US-HOU-{int(match[1]):02}" if match else None
 
 
 def clean(name):
@@ -188,7 +188,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
             ).items():
                 sums[race][identity].update({"total": votes, **split})
                 rows.append({**row(race, race, identity, name, party, votes, county), **split})
-    if seen_counties != set(COUNTIES) or places["AZ-GOV"] != set(COUNTIES):
+    if seen_counties != set(COUNTIES) or places["AZ-ST-GOV"] != set(COUNTIES):
         raise ValueError("Arizona export lacks a county")
     for race, found in candidates.items():
         for identity, (name, party, votes, split) in found.items():

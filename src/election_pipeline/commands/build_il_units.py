@@ -153,7 +153,7 @@ def unit_of(name, county, entry):
 
 def build(path):
     manifest = manifest_of(path)
-    roster = ROSTERS["IL"]["IL-SEN"]["counties"]
+    roster = ROSTERS["IL"]["IL-US-SEN-2"]["counties"]
     authorities = {**{c: c for c in roster}, **CITIES}
     units = [
         unit_of(name, county, manifest.get(name)) for name, county in sorted(authorities.items())

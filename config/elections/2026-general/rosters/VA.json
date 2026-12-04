@@ -2,7 +2,7 @@
  "state": "VA",
  "provenance": "Enhanced Voting ballot-option IDs and localities. Reviewed from the official captures recorded in tests/fixtures/nine_states/provenance.json (November 6, 2026 UTC).",
  "races": {
-  "VA-SEN": {
+  "VA-US-SEN-2": {
    "candidates": [
     "01000000-f030-c43d-d93c-08df1fee529a",
     "01000000-f030-c43d-da9d-08df1fee529a",
@@ -144,7 +144,7 @@
     "YORK COUNTY"
    ]
   },
-  "VA-01": {
+  "VA-US-HOU-01": {
    "candidates": [
     "01000000-f030-c43d-ac1b-08df1fee5328",
     "01000000-f030-c43d-ac4c-08df1fee5328",
@@ -171,7 +171,7 @@
     "YORK COUNTY"
    ]
   },
-  "VA-02": {
+  "VA-US-HOU-02": {
    "candidates": [
     "01000000-f030-c43d-fdbd-08df1fee52e7",
     "01000000-f030-c43d-fdea-08df1fee52e7",
@@ -190,7 +190,7 @@
     "VIRGINIA BEACH CITY"
    ]
   },
-  "VA-03": {
+  "VA-US-HOU-03": {
    "candidates": [
     "01000000-f030-c43d-a8fb-08df1fee5325",
     "01000000-f030-c43d-a92e-08df1fee5325",
@@ -206,7 +206,7 @@
     "PORTSMOUTH CITY"
    ]
   },
-  "VA-04": {
+  "VA-US-HOU-04": {
    "candidates": [
     "01000000-f030-c43d-0cdf-08df1fee52ee",
     "01000000-f030-c43d-0d15-08df1fee52ee",
@@ -231,7 +231,7 @@
     "SUSSEX COUNTY"
    ]
   },
-  "VA-05": {
+  "VA-US-HOU-05": {
    "candidates": [
     "01000000-f030-c43d-60ea-08df1fee52fa",
     "01000000-f030-c43d-6118-08df1fee52fa",
@@ -265,7 +265,7 @@
     "PRINCE EDWARD COUNTY"
    ]
   },
-  "VA-06": {
+  "VA-US-HOU-06": {
    "candidates": [
     "01000000-f030-c43d-fb9b-08df1fee5319",
     "01000000-f030-c43d-fbcb-08df1fee5319",
@@ -297,7 +297,7 @@
     "WINCHESTER CITY"
    ]
   },
-  "VA-07": {
+  "VA-US-HOU-07": {
    "candidates": [
     "01000000-f030-c43d-30e9-08df1fee52f4",
     "01000000-f030-c43d-3119-08df1fee52f4",
@@ -321,7 +321,7 @@
     "STAFFORD COUNTY"
    ]
   },
-  "VA-08": {
+  "VA-US-HOU-08": {
    "candidates": [
     "01000000-f030-c43d-31c2-08df1fee52e5",
     "01000000-f030-c43d-31fa-08df1fee52e5",
@@ -336,7 +336,7 @@
     "FALLS CHURCH CITY"
    ]
   },
-  "VA-09": {
+  "VA-US-HOU-09": {
    "candidates": [
     "01000000-f030-c43d-e1e5-08df1fee5306",
     "01000000-f030-c43d-e29b-08df1fee5306",
@@ -373,7 +373,7 @@
     "WYTHE COUNTY"
    ]
   },
-  "VA-10": {
+  "VA-US-HOU-10": {
    "candidates": [
     "01000000-f030-c43d-7d89-08df1fee5314",
     "01000000-f030-c43d-7dbf-08df1fee5314",
@@ -390,7 +390,7 @@
     "RAPPAHANNOCK COUNTY"
    ]
   },
-  "VA-11": {
+  "VA-US-HOU-11": {
    "candidates": [
     "01000000-f030-c43d-c9fb-08df1fee52e3",
     "01000000-f030-c43d-ca35-08df1fee52e3",

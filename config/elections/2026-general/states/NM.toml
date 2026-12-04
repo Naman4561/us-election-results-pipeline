@@ -49,8 +49,8 @@ status_label = "{} Results GENERAL 2026 November 3, 2026"
 page_election = "GENERAL 2026 November 3, 2026"
 
 [platform.titles]                  # the contest title as the site writes it
-"United States Senator" = "NM-SEN"
-"Governor and Lieutenant Governor" = "NM-GOV"
-"United States Representative DISTRICT 1" = "NM-01"
-"United States Representative DISTRICT 2" = "NM-02"
-"United States Representative DISTRICT 3" = "NM-03"
+"United States Senator" = "NM-US-SEN-2"
+"Governor and Lieutenant Governor" = "NM-ST-GOV"
+"United States Representative DISTRICT 1" = "NM-US-HOU-01"
+"United States Representative DISTRICT 2" = "NM-US-HOU-02"
+"United States Representative DISTRICT 3" = "NM-US-HOU-03"

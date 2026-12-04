@@ -14,6 +14,8 @@ try:
     from election_pipeline.dashboard.server import (
         STATIC,
         PublishedResults,
+        as_current,
+        as_current_ids,
         create_app,
         demo_payload,
         make_payload,
@@ -31,6 +33,32 @@ METHODS = state_adapter("NC").methods[1:]
 
 
 @unittest.skipUnless(TestClient, "Install postgres, dashboard extras and httpx")
+class PublishedBeforeTheConventionTests(unittest.TestCase):
+    """A source is republished under the contest id convention one at a time after a release, so
+    for a while some publications still carry the ids they were made with."""
+
+    def test_rows_and_certifications_made_before_are_read_as_the_races_they_named(self):
+        rows = [
+            {"contest_id": "NC-SEN", "choice": "A"},
+            {"contest_id": "NC-US-SEN-2", "choice": "B"},
+            {"contest_id": "NC-GOV", "choice": "C"},
+            {"contest_id": "NC-04", "choice": "D"},
+        ]
+        self.assertEqual(
+            [r["contest_id"] for r in as_current_ids(rows)],
+            ["NC-US-SEN-2", "NC-US-SEN-2", "NC-ST-GOV", "NC-US-HOU-04"],
+        )
+        self.assertEqual(rows[0]["contest_id"], "NC-SEN", "the rows it was given are not changed")
+        held = {"attestation": {"mode": "certified_file", "pending_contests": ["NC-01", "NC-SEN"]}}
+        self.assertEqual(
+            as_current(held)["attestation"]["pending_contests"], ["NC-US-HOU-01", "NC-US-SEN-2"]
+        )
+        self.assertEqual(held["attestation"]["pending_contests"], ["NC-01", "NC-SEN"])
+        for plain in ({}, {"attestation": None}, {"attestation": {"mode": "source_feed"}}):
+            self.assertEqual(as_current(plain), plain)
+
+
+@unittest.skipUnless(TestClient, "Install postgres, dashboard extras and httpx")
 class DashboardTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -39,7 +67,7 @@ class DashboardTests(unittest.TestCase):
     def row(self, name="A", party="DEM", votes=10):
         return {
             "county": "Wake",
-            "contest_id": "NC-SEN",
+            "contest_id": "NC-US-SEN-2",
             "choice": name,
             "choice_party": party,
             "total_votes": votes,
@@ -66,7 +94,7 @@ class DashboardTests(unittest.TestCase):
         complete = [{**row, "contest_id": identity} for identity in RACES]
         payload = make_payload(self.geo, {"publication_id": "one"}, complete, complete)
         self.assertEqual(
-            payload["races"]["NC-SEN"]["counties"]["WAKE"]["stats"]["total_votes"]["total"], 10
+            payload["races"]["NC-US-SEN-2"]["counties"]["WAKE"]["stats"]["total_votes"]["total"], 10
         )
         for bad in ({**row, "county": "Unknown county"}, {**row, "election_day": 9}):
             with self.assertRaises(ValueError):
@@ -85,7 +113,7 @@ class DashboardTests(unittest.TestCase):
         ]
         payload = make_payload(self.geo, {}, with_fips, complete)
         self.assertEqual(
-            payload["races"]["NC-SEN"]["counties"]["WAKE"]["stats"]["total_votes"]["total"], 10
+            payload["races"]["NC-US-SEN-2"]["counties"]["WAKE"]["stats"]["total_votes"]["total"], 10
         )
         # A FIPS the map lacks is refused, whatever the name says.
         lost = [{**r, "county_fips": "99999"} for r in complete]
@@ -94,8 +122,8 @@ class DashboardTests(unittest.TestCase):
         # A row without one (a publication from before FIPS) still joins by its name.
         old = [{**r, "county_fips": ""} for r in complete]
         self.assertEqual(
-            make_payload(self.geo, {}, old, complete)["races"]["NC-SEN"]["counties"].keys(),
-            payload["races"]["NC-SEN"]["counties"].keys(),
+            make_payload(self.geo, {}, old, complete)["races"]["NC-US-SEN-2"]["counties"].keys(),
+            payload["races"]["NC-US-SEN-2"]["counties"].keys(),
         )
 
     def test_http_etag_changes_with_publication_and_restore(self):
@@ -219,7 +247,7 @@ class DashboardTests(unittest.TestCase):
             detail_ms = client.get("/api/states/MS").json()
             self.assertTrue(national_ms["county_feeds"])
             self.assertEqual(national_ms["county_feeds"], detail_ms["county_feeds"])
-            self.assertNotIn("counties", national_ms["races"]["MS-SEN"])
+            self.assertNotIn("counties", national_ms["races"]["MS-US-SEN-2"])
             self.assertLess(len(whole.content), 1_000_000)
             # A runoff date rides on its race, in the summary and the detail alike.
             national_la = whole.json()["states"]["LA"]["races"]
@@ -227,7 +255,7 @@ class DashboardTests(unittest.TestCase):
             for races in (national_la, detail_la):
                 self.assertEqual(
                     {r: c["runoff"] for r, c in races.items() if "runoff" in c},
-                    {"LA-05": "2026-12-12", "LA-06": "2026-12-12"},
+                    {"LA-US-HOU-05": "2026-12-12", "LA-US-HOU-06": "2026-12-12"},
                 )
             self.assertEqual(client.get("/nc-map.json").headers["cache-control"], "no-cache")
             self.assertIn("no-cache", whole.headers["cache-control"])
@@ -235,8 +263,8 @@ class DashboardTests(unittest.TestCase):
     def test_boundary_coverage_and_demo_categories(self):
         self.assertEqual(len(self.geo["counties"]), 100)
         self.assertEqual(
-            {f["id"] for f in self.geo["districts"]}, {f"NC-{i:02}" for i in range(1, 15)}
+            {f["id"] for f in self.geo["districts"]}, {f"NC-US-HOU-{i:02}" for i in range(1, 15)}
         )
-        counties = demo_payload(self.geo)["races"]["NC-SEN"]["counties"]
+        counties = demo_payload(self.geo)["races"]["NC-US-SEN-2"]["counties"]
         self.assertEqual(counties["HYDE"]["stats"]["total_votes"]["leader"], "OTHER")
         self.assertEqual(counties["DARE"]["stats"]["total_votes"]["status"], "tie")

@@ -2,7 +2,7 @@
  "state": "VT",
  "provenance": "Vermont candidate IDs and towns from the official capture recorded in tests/fixtures/expansion/provenance.json (November 10, 2026, 17:05 UTC). Write-ins are one combined line and not listed. Confirmed by the operator before release on November 10, 2026.",
  "races": {
-  "VT-AL": {
+  "VT-US-HOU-00": {
    "candidates": [
     "213272",
     "225757",
@@ -261,7 +261,7 @@
     "Worcester"
    ]
   },
-  "VT-GOV": {
+  "VT-ST-GOV": {
    "candidates": [
     "210405",
     "225760",

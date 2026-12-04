@@ -23,6 +23,7 @@ import urllib.request
 from collections import Counter
 from pathlib import Path
 
+from election_pipeline import contests
 from election_pipeline.paths import repo_root
 from election_pipeline.states import STATES as REGISTERED
 
@@ -333,8 +334,9 @@ def main():
     def district(feature, draw):
         a = feature["attributes"]
         code, number = codes[a["STATE"]], a["CD120"]
-        identity = code + ("-AL" if number == "00" else f"-{int(number):02}")
-        return {"id": identity, "state": code, "name": identity, **draw(feature)}
+        identity = contests.contest_id(code, "US", "HOU", f"{int(number):02}")
+        label = code + ("-AL" if number == "00" else f"-{int(number):02}")
+        return {"id": identity, "state": code, "name": label, **draw(feature)}
 
     national = {
         "viewBox": [0, 0, 1200, 720],

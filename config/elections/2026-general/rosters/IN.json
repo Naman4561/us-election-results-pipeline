@@ -2,7 +2,7 @@
  "state": "IN",
  "provenance": "Indiana candidate names (Indiana renumbers its candidate IDs between publications) and counties from the official capture recorded in tests/fixtures/expansion/provenance.json (November 10, 2026, 04:18 UTC). The same candidates by ID were confirmed by the operator before release on November 10, 2026; names need confirming.",
  "races": {
-  "IN-01": {
+  "IN-US-HOU-01": {
    "candidates": [
     "Frank J. Mrvan",
     "Barb Regnitz",
@@ -15,7 +15,7 @@
     "Porter"
    ]
   },
-  "IN-02": {
+  "IN-US-HOU-02": {
    "candidates": [
     "Rudy Yakym",
     "Jamee Decio",
@@ -35,7 +35,7 @@
     "Wabash"
    ]
   },
-  "IN-03": {
+  "IN-US-HOU-03": {
    "candidates": [
     "Marlin A. Stutzman",
     "Kelly Thompson",
@@ -57,7 +57,7 @@
     "Whitley"
    ]
   },
-  "IN-04": {
+  "IN-US-HOU-04": {
    "candidates": [
     "Jim Baird",
     "Drew Cox",
@@ -82,7 +82,7 @@
     "White"
    ]
   },
-  "IN-05": {
+  "IN-US-HOU-05": {
    "candidates": [
     "Victoria Spartz",
     "J.D. Ford"
@@ -96,7 +96,7 @@
     "Tipton"
    ]
   },
-  "IN-06": {
+  "IN-US-HOU-06": {
    "candidates": [
     "Jefferson Shreve",
     "Cynthia (Cinde) Wirth"
@@ -115,7 +115,7 @@
     "Wayne"
    ]
   },
-  "IN-07": {
+  "IN-US-HOU-07": {
    "candidates": [
     "André Carson",
     "Patrick McAuley",
@@ -125,7 +125,7 @@
     "Marion"
    ]
   },
-  "IN-08": {
+  "IN-US-HOU-08": {
    "candidates": [
     "Mark Messmer",
     "Mary Allen"
@@ -154,7 +154,7 @@
     "Warrick"
    ]
   },
-  "IN-09": {
+  "IN-US-HOU-09": {
    "candidates": [
     "Erin Houchin",
     "Brad A. Meyer",

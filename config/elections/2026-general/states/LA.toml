@@ -5,7 +5,7 @@ method_note = "Louisiana's U.S. House races are open to every candidate; one wit
 [races]
 house = [1, 2, 3, 4, 5, 6]
 
-[races.special]                     # the December 12 runoffs: the portal's runoff election, read as LA-05-R and LA-06-R
+[races.special]                     # the December 12 runoffs: the portal's runoff election, read as LA-US-HOU-05-R and LA-US-HOU-06-R
 "05-R" = { name = "U.S. House runoff", tab = "Runoff" }
 "06-R" = { name = "U.S. House runoff", tab = "Runoff" }
 

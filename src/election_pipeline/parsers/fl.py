@@ -31,14 +31,14 @@ HEADER = (
 def contest(values):
     code, name, district = values["RaceCode"], values["RaceName"], values["Juris1num"]
     if code == "USS" and name == "United States Senator" and not district:
-        return "FL-SEN"
+        return "FL-US-SEN-3"
     if code == "GOV" and name == "Governor and Lieutenant Governor" and not district:
-        return "FL-GOV"
+        return "FL-ST-GOV"
     if code == "USR":
         match = re.fullmatch(r"Representative in Congress, District ([1-9][0-9]?)", name)
         if not match or not re.fullmatch(r"[0-9]{3}", district) or int(district) != int(match[1]):
             raise ValueError("Florida congressional race and district disagree")
-        return f"FL-{int(match[1]):02}"
+        return f"FL-US-HOU-{int(match[1]):02}"
     return None
 
 

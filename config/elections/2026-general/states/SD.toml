@@ -31,6 +31,6 @@ status_label = "{} Results General Election November 3, 2026"
 page_election = "General Election November 3, 2026"
 
 [platform.titles]                  # the contest title as the site writes it
-"United States Senator" = "SD-SEN"
-"United States Representative" = "SD-AL"
-"Governor and Lieutenant Governor" = "SD-GOV"
+"United States Senator" = "SD-US-SEN-2"
+"United States Representative" = "SD-US-HOU-00"
+"Governor and Lieutenant Governor" = "SD-ST-GOV"

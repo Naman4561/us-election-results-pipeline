@@ -115,7 +115,7 @@ class IllinoisTests(unittest.TestCase):
         senate = {
             (r["county"], r["choice"]): int(r["total_votes"])
             for r in counties
-            if r["contest_id"] == "IL-SEN"
+            if r["contest_id"] == "IL-US-SEN-2"
         }
         # McLean is its county clerk's count and Bloomington's city commission's.
         self.assertEqual(senate[("McLean", "Juliana Stratton")], 20252 + 18197)
@@ -126,7 +126,7 @@ class IllinoisTests(unittest.TestCase):
         mclean = next(
             r
             for r in self.read(report, "results.csv")
-            if r["county"] == "McLean" and r["contest_id"] == "IL-SEN"
+            if r["county"] == "McLean" and r["contest_id"] == "IL-US-SEN-2"
         )
         self.assertEqual(
             (mclean["precincts_reporting"], mclean["precincts_total"]), (str(14 + 60), str(81 + 60))
@@ -135,13 +135,13 @@ class IllinoisTests(unittest.TestCase):
             (r["contest_id"], r["choice"]): int(r["total_votes"])
             for r in self.read(report, "contest_results.csv")
         }
-        self.assertEqual(statewide[("IL-17", "Write-in")], 17 + 5)
+        self.assertEqual(statewide[("IL-US-HOU-17", "Write-in")], 17 + 5)
         self.assertEqual(
-            statewide[("IL-GOV", "JB Pritzker / Christian Mitchell")],
+            statewide[("IL-ST-GOV", "JB Pritzker / Christian Mitchell")],
             sum(
                 int(r["total_votes"])
                 for r in counties
-                if r["contest_id"] == "IL-GOV" and r["choice"].startswith("JB Pritzker")
+                if r["contest_id"] == "IL-ST-GOV" and r["choice"].startswith("JB Pritzker")
             ),
         )
 
@@ -237,7 +237,7 @@ class ChicagoTests(unittest.TestCase):
     def test_citywide_counts_and_their_wards_add_up(self):
         responses = chicago()
         self.assertEqual(len(responses), 11)
-        senate = dict(sites.chicago_results(responses["IL-SEN"], "IL-SEN"))
+        senate = dict(sites.chicago_results(responses["IL-US-SEN-2"], "IL-US-SEN-2"))
         self.assertEqual(
             senate,
             {
@@ -252,13 +252,13 @@ class ChicagoTests(unittest.TestCase):
                 self.assertTrue(sites.chicago_results(body, race))
 
     def test_a_changed_count_is_refused(self):
-        body = chicago()["IL-08"].decode()
+        body = chicago()["IL-US-HOU-08"].decode()
         # The dialog's HTML is JSON-escaped: ">472<" is ">472<".
         for old, new in (("1,271", "1,272"), ("\\u003E472\\u003C", "\\u003E473\\u003C")):
             with self.subTest(old):
                 self.assertIn(old, body)
                 with self.assertRaises(ValueError):
-                    sites.chicago_results(body.replace(old, new, 1).encode(), "IL-08")
+                    sites.chicago_results(body.replace(old, new, 1).encode(), "IL-US-HOU-08")
 
 
 def platinum_henry():
@@ -281,9 +281,9 @@ class PlatinumTests(unittest.TestCase):
         found = sites.platinum_results(
             platinum_henry(), self.titles, "unofficial", "Henry", date=DATE
         )
-        self.assertEqual(set(found), {"IL-SEN", "IL-GOV", "IL-16", "IL-17"})
+        self.assertEqual(set(found), {"IL-US-SEN-2", "IL-ST-GOV", "IL-US-HOU-16", "IL-US-HOU-17"})
         self.assertEqual(
-            found["IL-SEN"],
+            found["IL-US-SEN-2"],
             (
                 [
                     ("Don Tracy", 11214),
@@ -294,7 +294,7 @@ class PlatinumTests(unittest.TestCase):
             ),
         )
         # A ticket's two names, printed on two lines, read as one name.
-        self.assertEqual(found["IL-GOV"][0][1][0], "(JB Pritzker (Christian Mitchell")
+        self.assertEqual(found["IL-ST-GOV"][0][1][0], "(JB Pritzker (Christian Mitchell")
 
     def test_a_changed_count_or_a_canvass_claim_is_refused(self):
         pages = platinum_henry()
@@ -319,8 +319,8 @@ class LiveVoterTurnoutTests(unittest.TestCase):
 
     def test_countywide_totals_add_up_by_method_and_by_precinct(self):
         found, when = sites.livevoterturnout_results(self.page, self.titles, "Effingham", date=DATE)
-        self.assertEqual(set(found), {"IL-SEN", "IL-GOV", "IL-12"})
-        self.assertEqual(found["IL-12"][0], [("Julie Fortier", 3054), ("Mike Bost", 12338)])
+        self.assertEqual(set(found), {"IL-US-SEN-2", "IL-ST-GOV", "IL-US-HOU-12"})
+        self.assertEqual(found["IL-US-HOU-12"][0], [("Julie Fortier", 3054), ("Mike Bost", 12338)])
         self.assertEqual(when.isoformat(), "2026-11-18T14:42:16-06:00")
 
     def test_a_changed_total_is_refused(self):
@@ -344,15 +344,15 @@ class PollResultsTests(unittest.TestCase):
 
     def test_races_add_up_and_write_ins_are_the_names_without_a_party(self):
         found, when = sites.pollresults_results(self.page, self.titles, "Stephenson", date=DATE)
-        self.assertEqual(set(found), {"IL-SEN", "IL-GOV", "IL-16", "IL-17"})
+        self.assertEqual(set(found), {"IL-US-SEN-2", "IL-ST-GOV", "IL-US-HOU-16", "IL-US-HOU-17"})
         self.assertEqual(
-            found["IL-SEN"],
+            found["IL-US-SEN-2"],
             (
                 [("Don Tracy", 8944), ("Juliana Stratton", 6620), ("Whitfield Harrington Jr", 223)],
                 (36, 36),
             ),
         )
-        self.assertIn(("Brad Ahrens (write-in)", 0), found["IL-17"][0])
+        self.assertIn(("Brad Ahrens (write-in)", 0), found["IL-US-HOU-17"][0])
         self.assertEqual(when.isoformat(), "2026-11-19T10:27:41-06:00")
 
     def test_a_changed_count_is_refused(self):
@@ -379,9 +379,11 @@ class GbsTests(unittest.TestCase):
         found, when = sites.gbs_results(
             self.raw, self.titles, "unofficial", "Cumberland", date=DATE
         )
-        self.assertEqual(set(found), {"IL-SEN", "IL-GOV", "IL-12"})
-        self.assertEqual(found["IL-12"], ([("Mike Bost", 3816), ("Julie Fortier", 909)], (12, 12)))
-        self.assertIn(("GRISELDA ROMERO (write-in)", 1), found["IL-GOV"][0])
+        self.assertEqual(set(found), {"IL-US-SEN-2", "IL-ST-GOV", "IL-US-HOU-12"})
+        self.assertEqual(
+            found["IL-US-HOU-12"], ([("Mike Bost", 3816), ("Julie Fortier", 909)], (12, 12))
+        )
+        self.assertIn(("GRISELDA ROMERO (write-in)", 1), found["IL-ST-GOV"][0])
         self.assertEqual(when.isoformat(), "2026-11-04T02:32:22.058002+00:00")
 
     def test_a_changed_count_or_a_canvass_claim_is_refused(self):
@@ -398,7 +400,9 @@ class WriteInTests(unittest.TestCase):
 
     def test_declared_write_ins_join_the_write_in_line_and_others_are_refused(self):
         reviewed = ballot.table("il-contests.json")
-        race = ballot.Race("IL-GOV", reviewed["races"]["IL-GOV"], ballot.Rules(reviewed["names"]))
+        race = ballot.Race(
+            "IL-ST-GOV", reviewed["races"]["IL-ST-GOV"], ballot.Rules(reviewed["names"])
+        )
         lines = [
             ("(Darren Bailey (Aaron B. Del Mar", 11763),
             ("(JB Pritzker (Christian Mitchell", 5289),
@@ -432,11 +436,11 @@ class EnhancedVotingTests(unittest.TestCase):
 
     def test_races_add_up_to_their_totals(self):
         found, when = self.site(self.raw, True)
-        self.assertEqual(set(found), {"IL-SEN", "IL-GOV", "IL-12"})
+        self.assertEqual(set(found), {"IL-US-SEN-2", "IL-ST-GOV", "IL-US-HOU-12"})
         self.assertEqual(
-            found["IL-12"], ([("Julie Fortier", 8310), ("Mike Bost", 15673)], (56, 56))
+            found["IL-US-HOU-12"], ([("Julie Fortier", 8310), ("Mike Bost", 15673)], (56, 56))
         )
-        self.assertIn(("WRITE-IN", 25), found["IL-GOV"][0])
+        self.assertIn(("WRITE-IN", 25), found["IL-ST-GOV"][0])
         self.assertEqual(when.isoformat(), "2026-11-17T19:53:57.886989+00:00")
 
     def test_a_changed_count_or_an_unofficial_canvass_is_refused(self):

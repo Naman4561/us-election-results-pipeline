@@ -197,6 +197,7 @@ class StateModelTests(unittest.TestCase):
             "source_id": "zz_2026_general",
             "house": (1, 2),
             "methods": ("total_votes", "early"),
+            "senate_class": 2,
         }
         return State(**{**fields, **changes})
 

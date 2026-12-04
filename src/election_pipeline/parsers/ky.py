@@ -46,9 +46,7 @@ def indexed(root, key):
 
 
 # The saved pages' import zip, for scripts/pack_import.py (election_pipeline.packing).
-PACK = {
-    "members": tuple(f"{race}.mhtml" for race in ("KY-SEN", *(f"KY-0{n}" for n in range(1, 7))))
-}
+PACK = {"members": ("KY-SEN.mhtml", *(f"KY-0{n}.mhtml" for n in range(1, 7)))}
 
 
 def parse(archive_path, source, settings, output, stats, reference=None):
@@ -140,7 +138,9 @@ def parse(archive_path, source, settings, output, stats, reference=None):
                 )
             )
         senate = {
-            r["county"] for r in rows if r["unit_type"] == "county" and r["contest_id"] == "KY-SEN"
+            r["county"]
+            for r in rows
+            if r["unit_type"] == "county" and r["contest_id"] == "KY-US-SEN-2"
         }
         if len(senate) != 120:
             raise ValueError("Kentucky county/race coverage is incomplete")

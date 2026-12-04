@@ -66,7 +66,7 @@ import zipfile
 from datetime import datetime
 from pathlib import Path
 
-from election_pipeline import counties, county_bundle, elections, parse_report, reviews
+from election_pipeline import contests, counties, county_bundle, elections, parse_report, reviews
 from election_pipeline.parsers import clarity, enhanced_voting
 from election_pipeline.parsers.local import ballot, sites
 from election_pipeline.parsers.readers import row
@@ -102,7 +102,7 @@ CITIES = {
 }
 CLARITY_PARENTS = {"il", "wrc"}
 # The race every collected county reports (the Senate's), whose precincts the unit status shows.
-BASE_RACE = "IL-SEN"
+BASE_RACE = "IL-US-SEN-2"
 
 
 def review(document, sha256s, label):
@@ -138,6 +138,12 @@ def adapter_races():
     from election_pipeline.states import state_adapter
 
     return state_adapter("IL").races
+
+
+def adapter_senate_class():
+    from election_pipeline.states import state_adapter
+
+    return state_adapter("IL").senate_class
 
 
 def reviewed_races():
@@ -318,10 +324,17 @@ def read_authority(kind, data, authority, report, date, label, settings, site=No
         )
         return reader(raw, titles, label, date=date)
     if kind == "chicago":
-        if authority != "Chicago" or not set(data) <= set(adapter_races()):
+        # Each file's role is the race it was requested for, under the name the bundle stored
+        # it by (IL-SEN, IL-01: ids before they named their level); the race is what it is now.
+        senate = adapter_senate_class()
+        races = {
+            contests.from_legacy(role, senate if role.endswith("-SEN") else None): body
+            for role, body in data.items()
+        }
+        if authority != "Chicago" or not set(races) <= set(adapter_races()):
             raise ValueError(f"{label}: Chicago's results are one file per race")
         return {
-            race: (sites.chicago_results(body, race), None) for race, body in data.items()
+            race: (sites.chicago_results(body, race), None) for race, body in races.items()
         }, None
     raise ValueError(f"{label}: unknown format {kind!r}")
 

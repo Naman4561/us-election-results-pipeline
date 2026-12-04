@@ -2,7 +2,7 @@
  "state": "MT",
  "provenance": "Montana candidates (by name, with parties from their headings) and counties from the Secretary of State's Statewide Export workbook, collected with its export page on Nov 19, 2026 (bundle SHA-256 1619e7de0cef859f7f2a331d2bad37babb391d13424b9c66fa14fedd2944b614; site: 2026 Unofficial General Election Results, last updated 11/19/2026 11:50:20 AM MT, precincts 726 of 728). The site reports no write-ins. Confirmed by the operator before release.",
  "races": {
-  "MT-SEN": {
+  "MT-US-SEN-2": {
    "candidates": [
     "KURT ALME",
     "KYLE AUSTIN",
@@ -68,7 +68,7 @@
     "Yellowstone"
    ]
   },
-  "MT-01": {
+  "MT-US-HOU-01": {
    "candidates": [
     "AARON FLINT",
     "SAM FORSTAG",
@@ -93,7 +93,7 @@
     "Silver Bow"
    ]
   },
-  "MT-02": {
+  "MT-US-HOU-02": {
    "candidates": [
     "TROY DOWNING",
     "PATRICK MCCRACKEN",

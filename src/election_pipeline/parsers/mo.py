@@ -74,7 +74,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         index += 1
         if not match:
             continue
-        race = f"MO-{int(match[1]):02}"
+        race = f"MO-US-HOU-{int(match[1]):02}"
         if race not in wanted or race in seen:
             raise ValueError(f"Missouri results: unexpected or repeated {race}")
         seen.add(race)

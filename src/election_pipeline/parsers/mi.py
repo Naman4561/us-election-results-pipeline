@@ -32,8 +32,8 @@ HEADER = [
     "Nomindated(N)/Elected(E)",
 ]  # fmt: skip
 OFFICES = {
-    "7": ("MI-SEN", "UNITED STATES SENATOR 6 YEAR TERM (1) POSITION"),
-    "3": ("MI-GOV", "GOVERNOR AND LIEUTENANT GOVERNOR 4 YEAR TERM (1) POSITION"),
+    "7": ("MI-US-SEN-2", "UNITED STATES SENATOR 6 YEAR TERM (1) POSITION"),
+    "3": ("MI-ST-GOV", "GOVERNOR AND LIEUTENANT GOVERNOR 4 YEAR TERM (1) POSITION"),
 }
 HOUSE_OFFICE = "8"
 HOUSE = re.compile(
@@ -75,7 +75,7 @@ def race_name(values):
     if office == HOUSE_OFFICE:
         if not re.fullmatch(r"\d\d", district) or not HOUSE.fullmatch(values["OfficeDescription"]):
             raise ValueError("Michigan results: unexpected U.S. House office row")
-        return f"MI-{district}"
+        return f"MI-US-HOU-{district}"
     return None
 
 
@@ -150,7 +150,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         totals[key] = votes
     if set(counties) != set(wanted):
         raise ValueError("Michigan results lack a selected office")
-    for race in ("MI-SEN", "MI-GOV"):
+    for race in ("MI-US-SEN-2", "MI-ST-GOV"):
         if counties[race] != set(COUNTIES):
             raise ValueError(f"{race}: Michigan results lack a county")
     rows = []

@@ -22,6 +22,7 @@ from pathlib import Path
 from loading import copies, migrated, requires_database
 from snapshots import SNAPSHOTS, SYNTHETIC
 
+from election_pipeline import contests as contest_ids
 from election_pipeline import parse_report, publication
 from election_pipeline.counties import key as county_key
 from election_pipeline.dashboard.server import STATIC, make_payload, national_payload
@@ -52,24 +53,84 @@ GOLDEN_FIPS = json.loads(
     (ROOT / "tests/fixtures/registry/parse_outputs_2026_fips.json").read_text(encoding="utf-8")
 )
 WITH_FIPS = ("results.csv", "county_results.csv")
+# The same files with the contest ids of the convention (docs/architecture/contest-ids.md):
+# pinned byte for byte, and, with every id written as it was before it, the hashes of
+# GOLDEN_FIPS: nothing but the ids changed.
+GOLDEN_IDS = json.loads(
+    (ROOT / "tests/fixtures/registry/parse_outputs_2026_contest_ids.json").read_text(
+        encoding="utf-8"
+    )
+)
+ID_COLUMNS = ("contest_id", "source_contest_id")
+SORTED_BY_KEY = ("contest_results.csv", "county_results.csv")
+# Eight sources write results.csv contest by contest in the order of the contests' ids, so the
+# convention's ids moved their rows (and renumbered source_line); no value changed. For these
+# files the record is of the rows, without source_line, in any order, taken from the files the
+# code before the convention wrote (provenance.json); the others are checked byte for byte.
+GOLDEN_ROW_SETS = json.loads(
+    (ROOT / "tests/fixtures/registry/parse_outputs_2026_row_sets.json").read_text(encoding="utf-8")
+)
 
 
-def without_fips(directory, name):
-    """SHA-256 of an output file as it was before it had a county_fips column."""
+def row_set(directory, name, *, ids):
+    """SHA-256 of an output file's rows, without their line numbers and in a fixed order."""
     with (Path(directory) / name).open(encoding="utf-8", newline="") as handle:
         rows = list(csv.reader(handle))
-    column = rows[0].index("county_fips")
+    header, body = rows[0], rows[1:]
+    if ids:
+        for column in (header.index(c) for c in ID_COLUMNS if c in header):
+            for row in body:
+                row[column] = before(row[column])
+    line = header.index("source_line")
+    kept = sorted([c for i, c in enumerate(row) if i != line] for row in body)
+    return hashlib.sha256(json.dumps(kept).encode("utf-8")).hexdigest()
+
+
+def before(cell):
+    """A contest id as it was written before the convention; a state's own id for a contest
+    (source_contest_id usually holds one) is not ours and stays as it is."""
+    try:
+        return contest_ids.legacy(cell)
+    except ValueError:
+        return cell
+
+
+def as_before(directory, name, *, fips, ids):
+    """SHA-256 of an output file as it was before it had a county_fips column (``fips``) and
+    before its contest ids carried a level and a Senate class (``ids``)."""
+    with (Path(directory) / name).open(encoding="utf-8", newline="") as handle:
+        rows = list(csv.reader(handle))
+    header = rows[0]
+    if ids:
+        for column in (header.index(c) for c in ID_COLUMNS if c in header):
+            for row in rows[1:]:
+                row[column] = before(row[column])
+        if name in SORTED_BY_KEY:
+            # These files are written in the order of their key columns, which began with the
+            # contest's id (election, state, county, contest ...): with the id as it was, so
+            # was the order. A row's key is unique, so sorting the whole row restores it.
+            rows[1:] = sorted(rows[1:])
+    if fips and "county_fips" in header:
+        column = header.index("county_fips")
+        rows = [r[:column] + r[column + 1 :] for r in rows]
     out = io.StringIO(newline="")
-    csv.writer(out).writerows([r[:column] + r[column + 1 :] for r in rows])
+    csv.writer(out).writerows(rows)
     return hashlib.sha256(out.getvalue().encode("utf-8")).hexdigest()
 
 
-def legacy_hashes(report):
+def hashes(report, *, fips, ids):
+    """Each output file's hash, with the changes asked for taken back out of it."""
     return {
-        name: without_fips(report["output_dir"], name) if name in WITH_FIPS else digest
+        name: as_before(report["output_dir"], name, fips=fips, ids=ids)
+        if name.endswith(".csv")
+        else digest
         for name, digest in report["output_sha256"].items()
         if (report["source_id"], name) not in TIMED
     }
+
+
+def legacy_hashes(report):
+    return hashes(report, fips=True, ids=True)
 
 
 def check_fips(report, state):
@@ -153,14 +214,14 @@ PARSED = {
 }
 # Counties a district race is counted in, where a district crosses county lines.
 COUNTY_COUNTS = {
-    "co_2026_general": {"CO-05": 1},
-    "ia_2026_general": {"IA-04": 36},
-    "id_2026_general": {"ID-01": 19},
-    "md_2026_general": {"MD-01": 11},
-    "or_2026_general": {"OR-02": 22},
-    "va_2026_general": {"VA-11": 2},
-    "wa_2026_general": {"WA-03": 7, "WA-07": 1},
-    "wv_2026_general": {"WV-01": 28, "WV-02": 27},
+    "co_2026_general": {"CO-US-HOU-05": 1},
+    "ia_2026_general": {"IA-US-HOU-04": 36},
+    "id_2026_general": {"ID-US-HOU-01": 19},
+    "md_2026_general": {"MD-US-HOU-01": 11},
+    "or_2026_general": {"OR-US-HOU-02": 22},
+    "va_2026_general": {"VA-US-HOU-11": 2},
+    "wa_2026_general": {"WA-US-HOU-03": 7, "WA-US-HOU-07": 1},
+    "wv_2026_general": {"WV-US-HOU-01": 28, "WV-US-HOU-02": 27},
 }
 # Fixtures that captured some of a state's House races: the rest were not yet posted
 # (Wisconsin's and Illinois's county pages) or not yet collected (Mississippi's counties).
@@ -270,9 +331,21 @@ class EverySourceTests(unittest.TestCase):
                         for name, digest in report["output_sha256"].items()
                         if (source_id, name) not in TIMED
                     },
-                    GOLDEN_FIPS[source_id],
+                    GOLDEN_IDS[source_id],
                 )
-                self.assertEqual(legacy_hashes(report), GOLDEN_OUTPUTS[source_id])
+                moved = GOLDEN_ROW_SETS.get(source_id, {})
+                for name, digest in moved.items():
+                    self.assertEqual(
+                        row_set(report["output_dir"], name, ids=True), digest, (source_id, name)
+                    )
+
+                def kept(found):
+                    return {k: v for k, v in found.items() if k not in moved}
+
+                self.assertEqual(
+                    kept(hashes(report, fips=False, ids=True)), kept(GOLDEN_FIPS[source_id])
+                )
+                self.assertEqual(kept(legacy_hashes(report)), kept(GOLDEN_OUTPUTS[source_id]))
                 places = check_fips(report, source.state)
                 self.assertEqual(bool(places), adapter.county_mode != "none")
                 self.assertEqual(
@@ -319,11 +392,11 @@ class EverySourceTests(unittest.TestCase):
                     keys = {c["id"] for c in geography["counties"]}
                     self.assertEqual(len(keys), len(geography["counties"]), "unique county keys")
                 # A runoff or special race is a tab of its seat, not a district of its own.
-                extra = {f"{adapter.code}-{suffix}" for suffix, _, _ in adapter.specials}
+                extra = {adapter.race(suffix) for suffix, _, _ in adapter.specials}
                 house = {
                     r
                     for r in adapter.base_races
-                    if not r.endswith(("-SEN", "-GOV")) and r not in extra
+                    if not contest_ids.parse(r).statewide and r not in extra
                 }
                 self.assertLessEqual(house, {d["id"] for d in geography["districts"]})
                 payload = make_payload(
@@ -358,7 +431,7 @@ class EverySourceTests(unittest.TestCase):
                         )
                 if adapter.county_results and source_id not in SOME_COUNTIES:
                     # A statewide race is counted in every county on the map.
-                    for race in contests & {source.state + "-SEN", source.state + "-GOV"}:
+                    for race in contests & {adapter.senate_id, adapter.governor_id}:
                         drawn = payload["races"][race]["counties"]
                         self.assertEqual(len(drawn), len(geography["counties"]), race)
                 for race, number in COUNTY_COUNTS.get(source_id, {}).items():

@@ -117,11 +117,11 @@ class CertifiedFileTests(unittest.TestCase):
             first["votes"] = str(int(first["votes"]) + 1)
 
         def missing_contest(rows):
-            rows[:] = [r for r in rows if r["contest_id"] != "SD-GOV"]
+            rows[:] = [r for r in rows if r["contest_id"] != "SD-ST-GOV"]
 
         def stranger(rows):
             for found in rows:
-                if found["contest_id"] == "SD-AL":
+                if found["contest_id"] == "SD-US-HOU-00":
                     found["source_candidate_id"] = "99999"
 
         def missing_county(rows):

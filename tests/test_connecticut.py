@@ -25,17 +25,17 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests/fixtures/connecticut"
 EXPECTED = {
     # Fusion: each candidate's party lines added up under its major party.
-    "CT-GOV": {
+    "CT-ST-GOV": {
         ("Ned Lamont and Susan Bysiewicz", "DEM"): 743529 + 29844,
         ("Ryan Fazio and Matt Corey", "REP"): 496972 + 27785,
         ("Write-in", ""): 28 + 18 + 18,
     },
-    "CT-02": {
+    "CT-US-HOU-02": {
         ("Joe Courtney", "DEM"): 182195,
         ("George Patrick Austin", "REP"): 103602 + 6068,
         ("Write-in", ""): 31,
     },
-    "CT-04": {
+    "CT-US-HOU-04": {
         ("Jim Himes", "DEM"): 157485,
         ("Michael Ted Goldstein", "REP"): 78059,
         ("Benjamin Wesley", "IND"): 4594,

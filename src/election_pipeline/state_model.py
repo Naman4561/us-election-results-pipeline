@@ -10,11 +10,13 @@ from dataclasses import dataclass
 from datetime import date
 from importlib import import_module
 
+from election_pipeline import contests
+
 LOCAL_UNITS = ("county", "town", "house_district")
-# A race held beside a regular one (a special election, a runoff) names its seat and a
-# suffix: SEN-S is a special Senate race, 05-R a runoff of district 5, which the registry
-# and the schema list next to SEN and 05.
-SPECIAL = re.compile(r"(SEN|GOV|AL|[0-9]{2})-[A-Z0-9]{1,4}")
+# A race held beside a regular one (a special election, a runoff) is named in a state's file by
+# its seat and its extras, without the state and level: SEN-3-S is the special election for a
+# Class 3 Senate seat, 05-R a runoff of House district 5 (contest ids: contests.py).
+SPECIAL = re.compile(r"(SEN-[123]|GOV|AL|[0-9]{2})(-[SR])*")
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -29,9 +31,12 @@ class State:
     methods: tuple[str, ...]
     senate: bool = True
     # The state's only Senate race this cycle is a special election (Florida's and Ohio's, for
-    # seats their Senators left): it keeps its ordinary contest ID, XX-SEN, but is labelled
-    # special, marked so in the payload, and shown on the Special tab, not the regular election.
+    # seats their Senators left): it is labelled special, marked so in the payload, and shown on
+    # the Special tab, not the regular election. Its contest ID is that of the seat, by class.
     senate_special: bool = False
+    # The class of the Senate seat the state elects this cycle (1, 2 or 3): the election's
+    # year says it for a regular election, the state's file for a special (contests.py).
+    senate_class: int | None = None
     governor: bool = False
     county_results: bool = True
     source_page: str = ""
@@ -67,8 +72,8 @@ class State:
     # counties is in, and is complete once every county in it is.
     collected_counties: bool = False
     # Races held in addition to the regular ones, as (suffix, name, tab): a special Senate
-    # election beside the regular seat is ("SEN-S", "U.S. Senate (special)", "Special"), contest
-    # ID GA-SEN-S, and a runoff of House district 5 is ("05-R", ..., "Runoff"). The dashboard
+    # election beside the regular seat is ("SEN-3", "U.S. Senate (special)", "Special"), contest
+    # ID GA-US-SEN-3, and a runoff of House district 5 is ("05-R", ..., "Runoff"). The dashboard
     # shows a seat with such races as tabs, each labelled with its tab.
     specials: tuple[tuple[str, str, str], ...] = ()
     # Races whose election-day count goes to a runoff not yet held, as (suffix, date): the
@@ -97,11 +102,11 @@ class State:
             refuse("its House districts must be sorted, unique numbers (0 is at large)")
         for suffix, label, tab in self.specials:
             if not SPECIAL.fullmatch(suffix) or not label or not tab:
-                refuse(f"a special race is a suffix like SEN-S, a name and a tab, not {suffix!r}")
+                refuse(f"a special race is like SEN-3-S or 05-R, a name and a tab, not {suffix!r}")
         if len({suffix for suffix, _, _ in self.specials}) != len(self.specials):
             refuse("a special race is listed twice")
         for suffix, day in self.runoffs:
-            if f"{self.code}-{suffix}" not in self.races:
+            if self.race(suffix) not in self.races:
                 refuse(f"its runoff {suffix!r} is not one of its races")
             try:
                 date.fromisoformat(day)
@@ -134,6 +139,8 @@ class State:
             not self.senate or any(s.split("-")[0] == "SEN" for s, _, _ in self.specials)
         ):
             refuse("a special Senate seat is its only Senate race: it has one, and no SEN-x tab")
+        if (self.senate_class is None) == bool(self.senate):
+            refuse("a Senate race has its seat's class, and no race has none")
 
     @property
     def county_mode(self):
@@ -160,24 +167,44 @@ class State:
         """Lowercase code naming the state's parser module and map file."""
         return self.code.lower()
 
+    def race(self, short):
+        """The contest ID of a race the state's file names without its state and level: ``SEN-3-S``
+        (the special election for a Class 3 Senate seat), ``GOV``, ``AL`` (the at-large seat),
+        ``05`` (House district 5), ``05-R`` (its runoff)."""
+        head, *rest = short.split("-")
+        if head == "SEN":
+            return contests.contest_id(self.code, "US", "SEN", rest[0] if rest else None, rest[1:])
+        if head == "GOV":
+            return contests.contest_id(self.code, "ST", "GOV", None, rest)
+        return contests.contest_id(self.code, "US", "HOU", "00" if head == "AL" else head, rest)
+
+    @property
+    def senate_id(self):
+        """The contest ID of the state's Senate race this cycle (None if it has none)."""
+        if not self.senate:
+            return None
+        return contests.contest_id(self.code, "US", "SEN", self.senate_class)
+
+    @property
+    def governor_id(self):
+        return contests.contest_id(self.code, "ST", "GOV") if self.governor else None
+
+    def house_id(self, number):
+        """The contest ID of a House district (0 is at large)."""
+        return contests.contest_id(self.code, "US", "HOU", f"{number:02}")
+
     @property
     def races(self):
         return {
             **(
-                {
-                    f"{self.code}-SEN": "U.S. Senate (special)"
-                    if self.senate_special
-                    else "U.S. Senate"
-                }
+                {self.senate_id: "U.S. Senate (special)" if self.senate_special else "U.S. Senate"}
                 if self.senate
                 else {}
             ),
-            **({f"{self.code}-GOV": "Governor"} if self.governor else {}),
-            **{f"{self.code}-{suffix}": label for suffix, label, _ in self.specials},
+            **({self.governor_id: "Governor"} if self.governor else {}),
+            **{self.race(suffix): label for suffix, label, _ in self.specials},
             **{
-                (
-                    identity := self.code + ("-AL" if n == 0 else f"-{n:02}")
-                ): f"U.S. House · {identity}"
+                self.house_id(n): f"U.S. House · {self.code}-" + ("AL" if n == 0 else f"{n:02}")
                 for n in self.house
             },
         }
@@ -187,25 +214,26 @@ class State:
         """The races a release must have; the House is left out where it is optional."""
         if not (self.optional_house or self.collected_counties):
             return self.races
-        house = {self.code + ("-AL" if n == 0 else f"-{n:02}") for n in self.house}
+        house = {self.house_id(n) for n in self.house}
         return {k: v for k, v in self.races.items() if k not in house}
 
     @property
     def special_seats(self):
-        """Races that are a special election with no regular race beside them, which keep an
-        ordinary contest ID: {race ID: its tab}. (A special beside a regular race is a variant.)"""
-        return {f"{self.code}-SEN": "Special"} if self.senate and self.senate_special else {}
+        """Races that are a special election with no regular race beside them, which have no ``S``
+        in their contest ID (the seat's class says it): {race ID: its tab}. (A special beside a
+        regular race is a variant.)"""
+        return {self.senate_id: "Special"} if self.senate and self.senate_special else {}
 
     @property
     def runoff_dates(self):
         """{race ID: the date of its pending runoff}."""
-        return {f"{self.code}-{suffix}": day for suffix, day in self.runoffs}
+        return {self.race(suffix): day for suffix, day in self.runoffs}
 
     @property
     def uncontested_races(self):
         """{race ID: its winner, party, basis and source} for each seat nobody opposed."""
         return {
-            f"{self.code}-{suffix}": {
+            self.race(suffix): {
                 "winner": winner,
                 "party": party,
                 "basis": basis,
@@ -222,8 +250,13 @@ class State:
         "Regular"."""
         found = {}
         for suffix, _, tab in self.specials:
-            seat = f"{self.code}-{suffix.split('-')[0]}"
-            found[f"{self.code}-{suffix}"] = (seat, tab)
+            race = contests.parse(self.race(suffix))
+            seat = contests.contest_id(race.state, race.level, race.office, race.number)
+            if race.office == "SEN" and self.senate and not self.senate_special:
+                # A second Senate seat on the ballot (a special beside the regular election) is
+                # another seat of the same office: the dashboard shows both under the regular one.
+                seat = self.senate_id
+            found[race.id] = (seat, tab)
         runoff_seats = {seat for seat, tab in found.values() if tab == "Runoff"}
         for seat in {seat for seat, _ in found.values()}:
             found[seat] = (seat, "General" if seat in runoff_seats else "Regular")

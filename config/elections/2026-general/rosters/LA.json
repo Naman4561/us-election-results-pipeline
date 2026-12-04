@@ -1,8 +1,8 @@
 {
  "state": "LA",
- "provenance": "Louisiana choice IDs and parishes from the official capture recorded in tests/fixtures/expansion/provenance.json (November 10, 2026, 04:29 UTC). Confirmed by the operator before release on November 10, 2026. The December 12 runoff races (LA-05-R, LA-06-R) from the state's own documents of election 345 as captured on December 3, 2026 (race 71423: Gabe Firment (REP) and Patricia Moore (DEM); race 71424: Chauna Banks (DEM) and Blake Miguez (REP)); the operator saw both candidate lists before release.",
+ "provenance": "Louisiana choice IDs and parishes from the official capture recorded in tests/fixtures/expansion/provenance.json (November 10, 2026, 04:29 UTC). Confirmed by the operator before release on November 10, 2026. The December 12 runoff races (LA-US-HOU-05-R, LA-US-HOU-06-R) from the state's own documents of election 345 as captured on December 3, 2026 (race 71423: Gabe Firment (REP) and Patricia Moore (DEM); race 71424: Chauna Banks (DEM) and Blake Miguez (REP)); the operator saw both candidate lists before release.",
  "races": {
-  "LA-01": {
+  "LA-US-HOU-01": {
    "candidates": [
     "124838",
     "128364",
@@ -20,7 +20,7 @@
     "Terrebonne"
    ]
   },
-  "LA-02": {
+  "LA-US-HOU-02": {
    "candidates": [
     "128128",
     "126704",
@@ -41,7 +41,7 @@
     "West Baton Rouge"
    ]
   },
-  "LA-03": {
+  "LA-US-HOU-03": {
    "candidates": [
     "128096",
     "128098",
@@ -64,7 +64,7 @@
     "Vermilion"
    ]
   },
-  "LA-04": {
+  "LA-US-HOU-04": {
    "candidates": [
     "124916",
     "128295",
@@ -90,7 +90,7 @@
     "Webster"
    ]
   },
-  "LA-05": {
+  "LA-US-HOU-05": {
    "candidates": [
     "125294",
     "127858",
@@ -129,7 +129,7 @@
     "Winn"
    ]
   },
-  "LA-05-R": {
+  "LA-US-HOU-05-R": {
    "candidates": [
     "129050",
     "129051"
@@ -161,7 +161,7 @@
     "Winn"
    ]
   },
-  "LA-06": {
+  "LA-US-HOU-06": {
    "candidates": [
     "124670",
     "128694",
@@ -188,7 +188,7 @@
     "West Baton Rouge"
    ]
   },
-  "LA-06-R": {
+  "LA-US-HOU-06-R": {
    "candidates": [
     "129052",
     "129053"
@@ -207,7 +207,7 @@
     "West Baton Rouge"
    ]
   },
-  "LA-SEN": {
+  "LA-US-SEN-2": {
    "candidates": [
     "124654",
     "124655"

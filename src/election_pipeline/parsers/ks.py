@@ -17,9 +17,9 @@ CENTRAL = timezone(timedelta(hours=-6))
 
 def race_name(name):
     if name in {"United States Senate", "Governor / Lt. Governor"}:
-        return {"United States Senate": "KS-SEN", "Governor / Lt. Governor": "KS-GOV"}[name]
+        return {"United States Senate": "KS-US-SEN-2", "Governor / Lt. Governor": "KS-ST-GOV"}[name]
     match = re.fullmatch(r"United States House of Representatives (\d+)", name)
-    return f"KS-{int(match[1]):02}" if match else None
+    return f"KS-US-HOU-{int(match[1]):02}" if match else None
 
 
 def candidate(raw):
@@ -145,7 +145,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
                 )
             if found != set(official):
                 raise ValueError("Missing Kansas county candidate")
-        if not counties or (race in {"KS-SEN", "KS-GOV"} and len(counties) != 105):
+        if not counties or (race in {"KS-US-SEN-2", "KS-ST-GOV"} and len(counties) != 105):
             raise ValueError("Kansas map must identify all 105 counties, including unreported ones")
         verify_scope("KS", race, list(official), counties)
     finish(rows, source, settings, output, stats, reference=reference)

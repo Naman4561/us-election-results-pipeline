@@ -61,11 +61,11 @@ def contest_id(name):
         raise ValueError("Invalid Texas race name")
     normalized = re.sub(r"[^A-Z0-9]", "", name.upper())
     if normalized in ("USSENATOR", "UNITEDSTATESSENATOR"):
-        return "TX-SEN"
+        return "TX-US-SEN-2"
     if normalized == "GOVERNOR":
-        return "TX-GOV"
+        return "TX-ST-GOV"
     match = re.fullmatch(r"(?:US|UNITEDSTATES)REPRESENTATIVEDISTRICT([0-9]+)", normalized)
-    return f"TX-{int(match[1]):02}" if match else None
+    return f"TX-US-HOU-{int(match[1]):02}" if match else None
 
 
 def parse(archive_path, source, settings, output, stats, reference=None):
@@ -107,7 +107,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
             identity = contest_id(race.get("N"))
             if identity not in wanted:
                 continue
-            if identity in selected or (identity == "TX-GOV") != (name == "StateWide"):
+            if identity in selected or (identity == "TX-ST-GOV") != (name == "StateWide"):
                 raise ValueError("Duplicate Texas race or race in the wrong section")
             selected.add(identity)
             race_id = count(race.get("id"), "race ID")

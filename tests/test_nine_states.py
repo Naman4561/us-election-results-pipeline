@@ -112,10 +112,16 @@ class NineStateTests(unittest.TestCase):
             for component in entry["components"]:
                 self.assertEqual(component["url"].split("/")[2], HOSTS[code], code)
         # No race is invented for offices these states do not elect in 2026.
-        for code, race in (("WA", "WA-SEN"), ("WA", "WA-GOV"), ("VA", "VA-GOV"), ("CA", "CA-SEN")):
+        for code, race in (
+            ("WA", "WA-US-SEN-1"),
+            ("WA", "WA-ST-GOV"),
+            ("VA", "VA-ST-GOV"),
+            ("CA", "CA-US-SEN-1"),
+        ):
             self.assertNotIn(race, state_adapter(code).races)
         for code in ("MD", "HI"):
-            self.assertNotIn(code + "-SEN", state_adapter(code).races)
+            self.assertFalse(state_adapter(code).senate)
+            self.assertIsNone(state_adapter(code).senate_id)
 
     def test_vote_method_contract_matches_each_state(self):
         report = self.parse("VA")
@@ -125,7 +131,7 @@ class NineStateTests(unittest.TestCase):
                 sum(row[m] for m in state_adapter("VA").methods[1:]), row["total_votes"]
             )
         senate = [
-            r for r in self.read(report, "contest_results.csv") if r["contest_id"] == "VA-SEN"
+            r for r in self.read(report, "contest_results.csv") if r["contest_id"] == "VA-US-SEN-2"
         ]
         self.assertGreater(sum(r["early_voting"] for r in senate), 0)
         self.assertEqual(report["vote_methods"], list(state_adapter("VA").methods[1:]))
@@ -410,7 +416,9 @@ class NineStateTests(unittest.TestCase):
         self.failed("IA", candidate_total)
         report = self.parse("IA")
         self.assertEqual(report["vote_methods"], ["election_day", "absentee_combined"])
-        county = [r for r in self.read(report, "county_results.csv") if r["contest_id"] == "IA-SEN"]
+        county = [
+            r for r in self.read(report, "county_results.csv") if r["contest_id"] == "IA-US-SEN-2"
+        ]
         self.assertEqual(
             sum(r["election_day"] + r["absentee_combined"] for r in county),
             sum(r["total_votes"] for r in county),
@@ -568,7 +576,7 @@ class NineStateTests(unittest.TestCase):
             "belongs to another district",
         )
         with self.assertRaisesRegex(ValueError, "unexpected Maryland Totals cell 'NR'"):
-            md.total_cell("NR", "MD-01")
+            md.total_cell("NR", "MD-US-HOU-01")
 
         def straddled(data):  # one page from a later refresh than the others
             data["house-01.html"] = re.sub(
@@ -579,7 +587,7 @@ class NineStateTests(unittest.TestCase):
 
         report = self.parse("MD", straddled)
         self.assertEqual(report["outcome"], "parsed", report)
-        self.assertEqual(report["source_update_times"]["MD-01"], "11/05/2026 11:56:33 PM")
+        self.assertEqual(report["source_update_times"]["MD-US-HOU-01"], "11/05/2026 11:56:33 PM")
         self.assertIn("; ", report["source_update_text"])
 
     def test_or_and_md_record_official_only_from_their_own_label(self):
@@ -629,7 +637,7 @@ class NineStateTests(unittest.TestCase):
     def test_hi_methods_and_tickets(self):
         report = self.parse("HI")
         rows = self.read(report, "contest_results.csv")
-        governor = {r["choice"] for r in rows if r["contest_id"] == "HI-GOV"}
+        governor = {r["choice"] for r in rows if r["contest_id"] == "HI-ST-GOV"}
         self.assertIn("GREEN, Josh / KAWAKAMI, Derek S.K.", governor)
         for row in rows:
             self.assertEqual(row["mail"] + row["in_person"], row["total_votes"])

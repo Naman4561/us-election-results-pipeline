@@ -70,16 +70,16 @@ def parse(archive_path, source, settings, output, stats, reference=None):
             for raw in flat(archive, name, 16, settings.max_csv_rows):
                 if raw[0] != "MN" or raw[2]:
                     raise ValueError("Minnesota export has wrong state/geographic grain")
-                race = "MN-SEN" if raw[3:6] == ["0102", "U.S. Senator", ""] else None
+                race = "MN-US-SEN-2" if raw[3:6] == ["0102", "U.S. Senator", ""] else None
                 match = re.fullmatch(r"U\.S\. Representative District ([1-8])", raw[4])
                 if match:
                     district = int(match[1])
-                    race = f"MN-{district:02}"
+                    race = f"MN-US-HOU-{district:02}"
                     if raw[3] != f"{103 + district:04}" or raw[5] != str(district):
                         raise ValueError("Unexpected Minnesota House office ID")
                 if race not in wanted:
                     continue
-                if ("senate" in name) != (race == "MN-SEN"):
+                if ("senate" in name) != (race == "MN-US-SEN-2"):
                     raise ValueError("Contest appears in wrong Minnesota file")
                 county = ""
                 if kind == "county":
@@ -100,7 +100,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
                     expected[key] = [reporting, precincts]
                 else:
                     actual[key] = [a + b for a, b in zip(actual[key], [reporting, precincts])]
-                    if race == "MN-SEN" and precincts != counties[raw[1]][1]:
+                    if race == "MN-US-SEN-2" and precincts != counties[raw[1]][1]:
                         raise ValueError("Minnesota county precinct denominator disagrees")
                 rows.append(
                     dict(
@@ -116,7 +116,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
                         precincts_total=precincts,
                     )
                 )
-        if "MN-GOV" in wanted:
+        if "MN-ST-GOV" in wanted:
             governor_rows, governor_expected, governor_actual = governor(
                 archive, counties, settings.max_csv_rows
             )
@@ -125,7 +125,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
             actual.update(governor_actual)
         if expected != dict(actual):
             raise ValueError("Minnesota county coverage/candidate precinct counts disagree")
-        for race in ("MN-SEN", "MN-GOV"):
+        for race in ("MN-US-SEN-2", "MN-ST-GOV"):
             for candidate in {r["source_candidate_id"] for r in rows if r["contest_id"] == race}:
                 if {
                     r["county"]
@@ -179,11 +179,11 @@ def governor(archive, counties, limit):
                 raise ValueError("Inconsistent Minnesota governor office denominator")
             denominators[key] = office_total
             sums[key] += votes
-            candidate = ("MN-GOV", raw[6], raw[7], raw[10])
+            candidate = ("MN-ST-GOV", raw[6], raw[7], raw[10])
             row = dict(
                 unit_type="state",
                 county="",
-                contest_id="MN-GOV",
+                contest_id="MN-ST-GOV",
                 source_contest_id="0331",
                 source_candidate_id=raw[6],
                 choice=raw[7],

@@ -2,7 +2,7 @@
  "state": "CT",
  "provenance": "Connecticut candidates (by name; their party lines checked for one major party each) and towns from the official results app's data files, version 55530 of election 108, collected on Nov 19, 2026 (bundle SHA-256 4d30234866145e60991e606c40372da3a2f53d12f89092b8147f926493a3998f; 774 of 774 polling places, 169 of 169 towns, every town unofficial). Write-in candidates are excluded. Confirmed by the operator before release.",
  "races": {
-  "CT-GOV": {
+  "CT-ST-GOV": {
    "candidates": [
     "Ned Lamont and Susan Bysiewicz",
     "Ryan Fazio and Matt Corey"
@@ -179,7 +179,7 @@
     "Woodstock"
    ]
   },
-  "CT-01": {
+  "CT-US-HOU-01": {
    "candidates": [
     "Amy Chai",
     "Luke Bronin",
@@ -215,7 +215,7 @@
     "Windsor Locks"
    ]
   },
-  "CT-02": {
+  "CT-US-HOU-02": {
    "candidates": [
     "George Patrick Austin",
     "Joe Courtney"
@@ -287,7 +287,7 @@
     "Woodstock"
    ]
   },
-  "CT-03": {
+  "CT-US-HOU-03": {
    "candidates": [
     "Christopher Lancia",
     "Rosa L. DeLauro",
@@ -321,7 +321,7 @@
     "Woodbridge"
    ]
   },
-  "CT-04": {
+  "CT-US-HOU-04": {
    "candidates": [
     "Benjamin Wesley",
     "Jim Himes",
@@ -347,7 +347,7 @@
     "Wilton"
    ]
   },
-  "CT-05": {
+  "CT-US-HOU-05": {
    "candidates": [
     "Chris Shea",
     "Jahana Hayes"

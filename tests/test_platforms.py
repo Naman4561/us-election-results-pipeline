@@ -66,7 +66,7 @@ class PlatformTests(unittest.TestCase):
 
     def test_two_titles_for_one_race_are_refused(self):
         def twice(table):
-            table["titles"]["Governor again"] = "GA-GOV"
+            table["titles"]["Governor again"] = "GA-ST-GOV"
 
         with edited("GA", twice), self.assertRaisesRegex(ValueError, "once"):
             platforms.enhanced_voting(self.source("GA"))
@@ -103,9 +103,11 @@ class PlatformTests(unittest.TestCase):
 
     def test_clarity_titles_ignore_doubled_spaces_and_quote_folding_is_a_setting(self):
         south_carolina = platforms.clarity(self.source("SC"))
-        self.assertEqual(south_carolina.race("U.S.  Senate"), "SC-SEN")
-        self.assertEqual(south_carolina.race("U.S. House of Representatives, District  1"), "SC-01")
-        self.assertEqual(south_carolina.workbook_race("U.S. Senate (Vote For 1)"), "SC-SEN")
+        self.assertEqual(south_carolina.race("U.S.  Senate"), "SC-US-SEN-2")
+        self.assertEqual(
+            south_carolina.race("U.S. House of Representatives, District  1"), "SC-US-HOU-01"
+        )
+        self.assertEqual(south_carolina.workbook_race("U.S. Senate (Vote For 1)"), "SC-US-SEN-2")
         self.assertIsNone(south_carolina.workbook_race("U.S. Senate"))
         self.assertFalse(south_carolina.same_name("Mark 'Jr' Elworth", 'Mark "Jr" Elworth'))
         colorado = platforms.clarity(self.source("CO"))
@@ -130,7 +132,7 @@ class PlatformTests(unittest.TestCase):
     def test_enr_titles_and_counties_come_from_the_definition(self):
         self.assertEqual(
             platforms.enr(self.source("NM")).race("United States Representative DISTRICT 2"),
-            "NM-02",
+            "NM-US-HOU-02",
         )
         self.assertIsNone(platforms.enr(self.source("NM")).race("United States Senator DISTRICT 1"))
         self.assertEqual(len(platforms.enr(self.source("MT")).counties), 56)

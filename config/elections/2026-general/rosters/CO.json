@@ -2,7 +2,7 @@
  "state": "CO",
  "provenance": "Clarity choice keys and counties. Reviewed from the official captures recorded in tests/fixtures/nine_states/provenance.json (November 6, 2026 UTC).",
  "races": {
-  "CO-SEN": {
+  "CO-US-SEN-2": {
    "candidates": [
     "20-1",
     "20-2",
@@ -78,7 +78,7 @@
     "Yuma"
    ]
   },
-  "CO-01": {
+  "CO-US-HOU-01": {
    "candidates": [
     "110-7",
     "110-8",
@@ -92,7 +92,7 @@
     "Jefferson"
    ]
   },
-  "CO-02": {
+  "CO-US-HOU-02": {
    "candidates": [
     "120-7",
     "120-8",
@@ -112,7 +112,7 @@
     "Weld"
    ]
   },
-  "CO-03": {
+  "CO-US-HOU-03": {
    "candidates": [
     "130-7",
     "130-8",
@@ -149,7 +149,7 @@
     "San Miguel"
    ]
   },
-  "CO-04": {
+  "CO-US-HOU-04": {
    "candidates": [
     "140-7",
     "140-8",
@@ -179,7 +179,7 @@
     "Yuma"
    ]
   },
-  "CO-05": {
+  "CO-US-HOU-05": {
    "candidates": [
     "150-10",
     "150-11",
@@ -190,7 +190,7 @@
     "El Paso"
    ]
   },
-  "CO-06": {
+  "CO-US-HOU-06": {
    "candidates": [
     "160-10",
     "160-11",
@@ -206,7 +206,7 @@
     "Jefferson"
    ]
   },
-  "CO-07": {
+  "CO-US-HOU-07": {
    "candidates": [
     "170-15",
     "170-16",
@@ -229,7 +229,7 @@
     "Weld"
    ]
   },
-  "CO-08": {
+  "CO-US-HOU-08": {
    "candidates": [
     "180-21",
     "180-22",
@@ -241,7 +241,7 @@
     "Weld"
    ]
   },
-  "CO-GOV": {
+  "CO-ST-GOV": {
    "candidates": [
     "210-24",
     "210-25",

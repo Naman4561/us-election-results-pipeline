@@ -32,13 +32,13 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests/fixtures/montana"
 SENATE = "04069UNITED STATES SENATOR"
 EXPECTED = {
-    "MT-SEN": {
+    "MT-US-SEN-2": {
         "KURT ALME": 235693,
         "SETH BODNAR": 184574,
         "ALANI BANKHEAD": 59984,
         "KYLE AUSTIN": 9018,
     },
-    "MT-01": {"SAM FORSTAG": 135132, "AARON FLINT": 124854, "NICK SHEEDY": 7721},
+    "MT-US-HOU-01": {"SAM FORSTAG": 135132, "AARON FLINT": 124854, "NICK SHEEDY": 7721},
 }
 
 
@@ -95,16 +95,16 @@ class MontanaTests(unittest.TestCase):
             statewide.setdefault(found["contest_id"], {})[found["choice"]] = int(
                 found["total_votes"]
             )
-        self.assertEqual(set(statewide), {"MT-SEN", "MT-01", "MT-02"})
+        self.assertEqual(set(statewide), {"MT-US-SEN-2", "MT-US-HOU-01", "MT-US-HOU-02"})
         for race, expected in EXPECTED.items():
             self.assertEqual(statewide[race], expected)
         counties = self.read(report, "county_results.csv")
         self.assertEqual(
-            {r["county"] for r in counties if r["contest_id"] == "MT-SEN"},
+            {r["county"] for r in counties if r["contest_id"] == "MT-US-SEN-2"},
             set(platforms.enr(self.source).counties),
         )
         rows = self.read(report, "results.csv")
-        senate = [r for r in rows if r["contest_id"] == "MT-SEN" and not r["county"]]
+        senate = [r for r in rows if r["contest_id"] == "MT-US-SEN-2" and not r["county"]]
         self.assertEqual(
             {(r["precincts_reporting"], r["precincts_total"]) for r in senate}, {("726", "728")}
         )

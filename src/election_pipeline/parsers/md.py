@@ -29,10 +29,13 @@ from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
 from election_pipeline.parsers.status import results_status
 
-MEMBERS = {"MD-GOV": "governor.html", **{f"MD-0{n}": f"house-0{n}.html" for n in range(1, 9)}}
+MEMBERS = {
+    "MD-ST-GOV": "governor.html",
+    **{f"MD-US-HOU-0{n}": f"house-0{n}.html" for n in range(1, 9)},
+}
 HEADINGS = {
-    "MD-GOV": ("Governor / Lt. Governor",),
-    **{f"MD-0{n}": ("Representative in Congress", f"District {n}") for n in range(1, 9)},
+    "MD-ST-GOV": ("Governor / Lt. Governor",),
+    **{f"MD-US-HOU-0{n}": ("Representative in Congress", f"District {n}") for n in range(1, 9)},
 }
 TITLE = "{} 2026 Gubernatorial General Election Results for "
 

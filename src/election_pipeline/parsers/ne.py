@@ -16,8 +16,8 @@ HEADER = (
     "CandidateName,CurrentDateTime,VoteFor,CandidateVotes,CandidatePercentage,PrecinctsReporting"
 ).split(",")
 RACES = {
-    "For United States Senator - 6 Year Term": "NE-SEN",
-    "For Governor and Lt. Governor": "NE-GOV",
+    "For United States Senator - 6 Year Term": "NE-US-SEN-2",
+    "For Governor and Lt. Governor": "NE-ST-GOV",
 }
 LABEL = "{} Results General Election November 3, 2026"
 
@@ -51,11 +51,11 @@ def parse(archive_path, source, settings, output, stats, reference=None):
                 match = re.fullmatch(r"District (0[1-3])", raw["AreaNum"])
                 if raw["AreaType"] != "CG" or not match:
                     raise ValueError("Unexpected Nebraska congressional geography")
-                race = "NE-" + match[1]
+                race = "NE-US-HOU-" + match[1]
             if race not in wanted:
                 continue
             if (
-                race in ("NE-SEN", "NE-GOV") and (raw["AreaType"] != "SW" or raw["AreaNum"])
+                race in ("NE-US-SEN-2", "NE-ST-GOV") and (raw["AreaType"] != "SW" or raw["AreaNum"])
             ) or raw["VoteFor"] != "1":
                 raise ValueError("Nebraska result is not a single-choice statewide total")
             if race in races and races[race] != raw["RaceID"]:

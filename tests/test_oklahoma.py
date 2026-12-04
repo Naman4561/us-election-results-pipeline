@@ -22,25 +22,25 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests/fixtures/oklahoma/20261103_CountyResults_csv.zip"
 DOWNLOADED = "2026-11-11T01:58:18+00:00"
 EXPECTED = {
-    "OK-SEN": {
+    "OK-US-SEN-2": {
         "KEVIN HERN": 639860,
         "N'KIYLA JASMINE THOMAS": 439522,
         "SEVIER WHITE": 10209,
         "RON MEINHARDT": 14504,
         "CURTIS STINNETT": 14635,
     },
-    "OK-GOV": {
+    "OK-ST-GOV": {
         "MIKE MAZZEI": 582039,
         "CYNDI MUNSON": 514776,
         "ORLANDO LYNN BUSH": 5014,
         "ROBERT E BROOKS SR": 11660,
         "JERRY GRIFFIN": 7441,
     },
-    "OK-01": {"MARK TEDFORD": 121397, "JOHN CROISANT": 110707},
-    "OK-02": {"JOSH BRECHEEN": 144054, "BRANDON WADE": 61409, "RONNIE HOPKINS": 6520},
-    "OK-03": {"FRANK D. LUCAS": 122181, "SUZIE BYRD": 68832},
-    "OK-04": {"TOM COLE": 125631, "MITCHELL JACOB": 86108, "ROCCO BONACCI": 6389},
-    "OK-05": {
+    "OK-US-HOU-01": {"MARK TEDFORD": 121397, "JOHN CROISANT": 110707},
+    "OK-US-HOU-02": {"JOSH BRECHEEN": 144054, "BRANDON WADE": 61409, "RONNIE HOPKINS": 6520},
+    "OK-US-HOU-03": {"FRANK D. LUCAS": 122181, "SUZIE BYRD": 68832},
+    "OK-US-HOU-04": {"TOM COLE": 125631, "MITCHELL JACOB": 86108, "ROCCO BONACCI": 6389},
+    "OK-US-HOU-05": {
         "STEPHANIE BICE": 131023,
         "JENA NELSON": 127687,
         "ROBERT P. HENRI": 4027,
@@ -99,7 +99,7 @@ class OklahomaTests(unittest.TestCase):
         self.assertEqual(statewide, EXPECTED)
         counties = self.read(report, "county_results.csv")
         self.assertEqual(
-            {r["county"] for r in counties if r["contest_id"] == "OK-SEN"}, set(ok.COUNTIES)
+            {r["county"] for r in counties if r["contest_id"] == "OK-US-SEN-2"}, set(ok.COUNTIES)
         )
         adair = {
             r["choice"]: (
@@ -109,7 +109,7 @@ class OklahomaTests(unittest.TestCase):
                 int(r["total_votes"]),
             )
             for r in counties
-            if r["county"] == "Adair" and r["contest_id"] == "OK-GOV"
+            if r["county"] == "Adair" and r["contest_id"] == "OK-ST-GOV"
         }
         self.assertEqual(adair["MIKE MAZZEI"], (39, 302, 2839, 3180))
         self.assertIn("Le Flore", {r["county"] for r in counties})

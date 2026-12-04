@@ -162,7 +162,7 @@ class CountyScalingTests(unittest.TestCase):
         payload, _ = f.payload(report)
         self.assertEqual(payload["county_collection"]["manual"], 69)
         self.assertFalse(payload["county_collection"]["complete"])
-        self.assertEqual(len(payload["races"]["MS-SEN"]["counties"]), 82)
+        self.assertEqual(len(payload["races"]["MS-US-SEN-2"]["counties"]), 82)
         self.assertEqual(f.settings.max_zip_members, 20)
         self.assertEqual(f.source.effective_settings(f.settings).max_zip_members, 100)
 
@@ -416,9 +416,9 @@ class CountyScalingTests(unittest.TestCase):
         f = self.f
         archive = self.certify_all(skip={"WALTHALL"})
         report = f.parse(archive)
-        self.assertEqual(report["contests"], ["MS-SEN"])
+        self.assertEqual(report["contests"], ["MS-US-SEN-2"])
         payload, _ = f.payload(report)
-        self.assertEqual(set(payload["races"]), {"MS-SEN"})
+        self.assertEqual(set(payload["races"]), {"MS-US-SEN-2"})
 
         with self.assertRaisesRegex(ValueError, "WALTHALL"):
             set_house(f.source, f.settings, f.root, True)
@@ -429,13 +429,16 @@ class CountyScalingTests(unittest.TestCase):
         )
         report = f.parse(f.store.cached_archive(f.store.read_state()))
         self.assertEqual(report["outcome"], "parsed", report)
-        self.assertEqual(report["contests"], ["MS-01", "MS-02", "MS-03", "MS-04", "MS-SEN"])
-        self.assertEqual(report["house_coverage"]["MS-03"], ["WALTHALL"])
-        self.assertEqual(report["house_coverage"]["MS-01"], [])
+        self.assertEqual(
+            report["contests"],
+            ["MS-US-HOU-01", "MS-US-HOU-02", "MS-US-HOU-03", "MS-US-HOU-04", "MS-US-SEN-2"],
+        )
+        self.assertEqual(report["house_coverage"]["MS-US-HOU-03"], ["WALTHALL"])
+        self.assertEqual(report["house_coverage"]["MS-US-HOU-01"], [])
         payload, _ = f.payload(report)
-        self.assertEqual(payload["races"]["MS-03"]["missing_counties"], ["Walthall"])
-        self.assertEqual(payload["races"]["MS-02"]["missing_counties"], [])
-        self.assertNotIn("missing_counties", payload["races"]["MS-SEN"])
+        self.assertEqual(payload["races"]["MS-US-HOU-03"]["missing_counties"], ["Walthall"])
+        self.assertEqual(payload["races"]["MS-US-HOU-02"]["missing_counties"], [])
+        self.assertNotIn("missing_counties", payload["races"]["MS-US-SEN-2"])
 
         # Polls carry the setting forward; every county is certified, so none is fetched.
         with patch.object(county_files, "fetch_file", side_effect=AssertionError("polled")):
@@ -445,21 +448,26 @@ class CountyScalingTests(unittest.TestCase):
 
         set_house(f.source, f.settings, f.root, False)
         report = f.parse(f.store.cached_archive(f.store.read_state()))
-        self.assertEqual(report["contests"], ["MS-SEN"])
+        self.assertEqual(report["contests"], ["MS-US-SEN-2"])
 
     def test_house_counts_need_a_certified_recap_and_the_district_candidates(self):
         f = self.f
         raw, review = synthetic_review(f, "NESHOBA")
-        house = {"MS-03": dict.fromkeys(ms.house_policy()["districts"]["MS-03"], 7)}
+        house = {"MS-US-HOU-03": dict.fromkeys(ms.house_policy()["districts"]["MS-US-HOU-03"], 7)}
         certified = {**review, "certified": True, "certified_on": "2026-11-04", "house": house}
         self.assertEqual(
             reviewed_file(raw, f.counties["NESHOBA"], f.policy, certified)["house"], house
         )
+        # A recap signed before contest ids named their level keys its districts as they were.
+        before = {**certified, "house": {"MS-03": house["MS-US-HOU-03"]}}
+        self.assertEqual(
+            reviewed_file(raw, f.counties["NESHOBA"], f.policy, before)["house"], house
+        )
         for changes in (
             dict(certified=False, certified_on=None),
-            dict(house={"MS-05": house["MS-03"]}),
-            dict(house={"MS-03": {**house["MS-03"], "Someone Else": 1}}),
-            dict(house={"MS-03": {**house["MS-03"], "Michael Guest": -1}}),
+            dict(house={"MS-US-HOU-05": house["MS-US-HOU-03"]}),
+            dict(house={"MS-US-HOU-03": {**house["MS-US-HOU-03"], "Someone Else": 1}}),
+            dict(house={"MS-US-HOU-03": {**house["MS-US-HOU-03"], "Michael Guest": -1}}),
             dict(house={}),
         ):
             with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, "House"):

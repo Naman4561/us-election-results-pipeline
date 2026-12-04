@@ -45,7 +45,8 @@ def house_policy():
     if (
         value["state"] != "MS"
         or value["election_date"] != "2026-11-03"
-        or set(value["districts"]) != {"MS-01", "MS-02", "MS-03", "MS-04"}
+        or set(value["districts"])
+        != {"MS-US-HOU-01", "MS-US-HOU-02", "MS-US-HOU-03", "MS-US-HOU-04"}
         or len(value["primary_district"]) != 82
         or not set(value["primary_district"].values()) <= set(value["districts"])
     ):
@@ -622,8 +623,8 @@ def parse(archive_path, source, settings, output, stats, reference=None):
                 {
                     "unit_type": "county",
                     "county": county["key"],
-                    "contest_id": "MS-SEN",
-                    "source_contest_id": "MS-SEN",
+                    "contest_id": "MS-US-SEN-2",
+                    "source_contest_id": "MS-US-SEN-2",
                     "source_candidate_id": name,
                     "choice": name,
                     "choice_party": contract["candidates"][name],
@@ -654,7 +655,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
     races = adapter.races if house_on else adapter.base_races
     finish(rows, source, settings, output, stats, reference=reference, races=races)
     if house_on:
-        house = {r["contest_id"]: set() for r in rows if r["contest_id"] != "MS-SEN"}
+        house = {r["contest_id"]: set() for r in rows if r["contest_id"] != "MS-US-SEN-2"}
         for row in rows:
             if row["contest_id"] in house:
                 house[row["contest_id"]].add(row["county"])
@@ -758,8 +759,8 @@ def parse_recap(archive_path, name, source, settings, output, stats, reference=N
         return {
             "unit_type": "county" if county else "state",
             "county": county,
-            "contest_id": "MS-SEN",
-            "source_contest_id": "MS-SEN",
+            "contest_id": "MS-US-SEN-2",
+            "source_contest_id": "MS-US-SEN-2",
             "source_candidate_id": choice,
             "choice": choice,
             "choice_party": candidates[choice],

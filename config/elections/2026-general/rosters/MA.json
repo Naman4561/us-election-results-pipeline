@@ -2,7 +2,7 @@
  "state": "MA",
  "provenance": "PD43+ (electionstats.state.ma.us) candidates and cities and towns, reviewed from its city/town CSVs of the 2026 general election captured November 23, 2026 (tests/fixtures/massachusetts/provenance.json); every town is on the Census county-subdivision map.",
  "races": {
-  "MA-SEN": {
+  "MA-US-SEN-2": {
    "candidates": [
     "Edward J. Markey",
     "John Deaton",
@@ -363,7 +363,7 @@
     "Yarmouth"
    ]
   },
-  "MA-GOV": {
+  "MA-ST-GOV": {
    "candidates": [
     "Healey and Driscoll",
     "Minogue and Oliver",
@@ -723,7 +723,7 @@
     "Yarmouth"
    ]
   },
-  "MA-01": {
+  "MA-US-HOU-01": {
    "candidates": [
     "Richard E. Neal",
     "Nadia Donya Milleron"
@@ -814,7 +814,7 @@
     "Worthington"
    ]
   },
-  "MA-02": {
+  "MA-US-HOU-02": {
    "candidates": [
     "James P. McGovern"
    ],
@@ -889,7 +889,7 @@
     "Worcester"
    ]
   },
-  "MA-03": {
+  "MA-US-HOU-03": {
    "candidates": [
     "Lori Loureiro Trahan",
     "Gary J. Grossi",
@@ -933,7 +933,7 @@
     "Winchendon"
    ]
   },
-  "MA-04": {
+  "MA-US-HOU-04": {
    "candidates": [
     "Jake Auchincloss",
     "Thomas Stalcup"
@@ -976,7 +976,7 @@
     "Wrentham"
    ]
   },
-  "MA-05": {
+  "MA-US-HOU-05": {
    "candidates": [
     "Katherine M. Clark"
    ],
@@ -1006,7 +1006,7 @@
     "Woburn"
    ]
   },
-  "MA-06": {
+  "MA-US-HOU-06": {
    "candidates": [
     "Dan Koh",
     "Micah Quinney Jones"
@@ -1053,7 +1053,7 @@
     "Wilmington"
    ]
   },
-  "MA-07": {
+  "MA-US-HOU-07": {
    "candidates": [
     "Ayanna S. Pressley"
    ],
@@ -1067,7 +1067,7 @@
     "Somerville"
    ]
   },
-  "MA-08": {
+  "MA-US-HOU-08": {
    "candidates": [
     "Stephen F. Lynch",
     "Robert Gerald Burke",
@@ -1097,7 +1097,7 @@
     "Whitman"
    ]
   },
-  "MA-09": {
+  "MA-US-HOU-09": {
    "candidates": [
     "Bill Keating",
     "R. Tyler Macallister"

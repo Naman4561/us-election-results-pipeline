@@ -218,17 +218,17 @@ class PublicationArtifactTests(unittest.TestCase):
             "attested_by": "Operator",
             "attested_at": "2026-12-03T18:00:00+00:00",
         }
-        held = {**good, "pending_contests": ["MN-01"], "pending_note": "recount until Dec 8"}
+        held = {**good, "pending_contests": ["MN-US-HOU-01"], "pending_note": "recount until Dec 8"}
         self.assertEqual(publication.attestation(held), held)
         self.assertEqual(
-            publication.attestation({**good, "pending_contests": ["MN-01", "MN-SEN"]}),
-            {**good, "pending_contests": ["MN-01", "MN-SEN"]},
+            publication.attestation({**good, "pending_contests": ["MN-US-HOU-01", "MN-US-SEN-2"]}),
+            {**good, "pending_contests": ["MN-US-HOU-01", "MN-US-SEN-2"]},
         )
         for change in (
             {"pending_contests": []},
-            {"pending_contests": "MN-01"},
-            {"pending_contests": ["MN-SEN", "MN-01"]},  # not sorted
-            {"pending_contests": ["MN-01", "MN-01"]},  # not distinct
+            {"pending_contests": "MN-US-HOU-01"},
+            {"pending_contests": ["MN-US-SEN-2", "MN-US-HOU-01"]},  # not sorted
+            {"pending_contests": ["MN-US-HOU-01", "MN-US-HOU-01"]},  # not distinct
             {"pending_contests": ["mn-01"]},
             {"pending_contests": [1]},
             {"pending_note": "a note with no race"},
@@ -240,21 +240,23 @@ class PublicationArtifactTests(unittest.TestCase):
                 publication.attestation({**good, **change})
 
     def test_a_feed_that_holds_races_back_is_recorded_without_anyone_attesting_it(self):
-        held = {"mode": "source_feed", "pending_contests": ["LA-05-R", "LA-06-R"]}
+        held = {"mode": "source_feed", "pending_contests": ["LA-US-HOU-05-R", "LA-US-HOU-06-R"]}
         noted = {**held, "pending_note": "December 12 runoff"}
         self.assertEqual(publication.attestation(held), held)
         self.assertEqual(publication.attestation(noted), noted)
         for bad in (
             {"mode": "source_feed"},
             {"mode": "source_feed", "pending_contests": []},
-            {**held, "pending_contests": ["LA-06-R", "LA-05-R"]},
+            {**held, "pending_contests": ["LA-US-HOU-06-R", "LA-US-HOU-05-R"]},
             {**held, "attested_by": "Operator"},  # no one attests a feed's own record
             {**held, "pending_note": " "},
         ):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 publication.attestation(bad)
         # A contest ID may carry a runoff or special suffix, which an operator's record allows too.
-        publication.check_pending_fields({"pending_contests": ["GA-SEN-S", "LA-05-R", "MN-01"]})
+        publication.check_pending_fields(
+            {"pending_contests": ["GA-US-SEN-2-S", "LA-US-HOU-05-R", "MN-US-HOU-01"]}
+        )
         with self.assertRaises(ValueError):
             publication.check_pending_fields({"pending_contests": ["LA-05-r"]})
 
@@ -267,17 +269,20 @@ class PublicationArtifactTests(unittest.TestCase):
         self.assertIsNone(publication.feed_pending(report(pending_contests=[])))
         self.assertEqual(
             publication.feed_pending(
-                report(pending_contests=["LA-06-R", "LA-05-R"], pending_note="December 12 runoff")
+                report(
+                    pending_contests=["LA-US-HOU-06-R", "LA-US-HOU-05-R"],
+                    pending_note="December 12 runoff",
+                )
             ),
             {
                 "mode": "source_feed",
-                "pending_contests": ["LA-05-R", "LA-06-R"],
+                "pending_contests": ["LA-US-HOU-05-R", "LA-US-HOU-06-R"],
                 "pending_note": "December 12 runoff",
             },
         )
 
     def test_a_changed_or_cleared_feed_record_is_never_taken_for_the_live_publication(self):
-        held = {"mode": "source_feed", "pending_contests": ["LA-05-R"]}
+        held = {"mode": "source_feed", "pending_contests": ["LA-US-HOU-05-R"]}
         operator = {"mode": "approved_snapshot", "certified_on": "2026-11-24"}
         # Nothing held back now: the live publication's own record must not be a feed's (a runoff
         # since certified), but an operator's attestation is left alone, as before.
@@ -290,15 +295,20 @@ class PublicationArtifactTests(unittest.TestCase):
         self.assertFalse(publication.same_record({"attestation": None}, held))
         self.assertFalse(
             publication.same_record(
-                {"attestation": held}, {**held, "pending_contests": ["LA-05-R", "LA-06-R"]}
+                {"attestation": held},
+                {**held, "pending_contests": ["LA-US-HOU-05-R", "LA-US-HOU-06-R"]},
             )
         )
 
     def test_the_races_held_back_must_be_the_states_own(self):
         publication.check_pending("MN", None)
         publication.check_pending("MN", {"mode": "approved_snapshot"})
-        publication.check_pending("MN", {"pending_contests": ["MN-01", "MN-SEN"]})
-        for state, contests in (("MN", ["WI-01"]), ("MN", ["MN-99"]), ("WI", ["MN-01"])):
+        publication.check_pending("MN", {"pending_contests": ["MN-US-HOU-01", "MN-US-SEN-2"]})
+        for state, contests in (
+            ("MN", ["WI-US-HOU-01"]),
+            ("MN", ["MN-US-HOU-99"]),
+            ("WI", ["MN-US-HOU-01"]),
+        ):
             with (
                 self.subTest(state=state, contests=contests),
                 self.assertRaisesRegex(ValueError, "not .* races"),
@@ -349,7 +359,7 @@ class PublicationArtifactTests(unittest.TestCase):
         live = {
             "output_sha256": {"results.csv": "a" * 64},
             "output_rows": 180,
-            "contests": ["WA-01"],
+            "contests": ["WA-US-HOU-01"],
             "minimum_candidates": 2,
             "source_update_text": "2026-11-08T01:04:18.1236473Z",
         }
@@ -457,7 +467,7 @@ class PublicationArtifactTests(unittest.TestCase):
         live = {
             "output_sha256": {"results.csv": "a" * 64},
             "output_rows": 5,
-            "contests": ["WA-01"],
+            "contests": ["WA-US-HOU-01"],
             "source_update_text": "11/5/2026 2:04 PM",
         }
         collected = {
@@ -856,14 +866,14 @@ class ContestContractTests(unittest.TestCase):
         }
 
     def test_an_optional_house_release_has_every_race_or_every_other_race(self):
-        full = ["MS-01", "MS-02", "MS-03", "MS-04", "MS-SEN"]
-        for contests in (["MS-SEN"], full):
+        full = ["MS-US-HOU-01", "MS-US-HOU-02", "MS-US-HOU-03", "MS-US-HOU-04", "MS-US-SEN-2"]
+        for contests in (["MS-US-SEN-2"], full):
             variables = publication.build_variables(self.metadata("MS", contests))
             self.assertEqual(variables["races"], contests)
-        for contests in (["MS-01", "MS-SEN"], full[::-1], [], None):
+        for contests in (["MS-US-HOU-01", "MS-US-SEN-2"], full[::-1], [], None):
             with self.subTest(contests=contests), self.assertRaisesRegex(ValueError, "contract"):
                 publication.build_variables(self.metadata("MS", contests))
         # A state without an optional House still needs every race.
-        senate_only = [c for c in sorted(CONTESTS.values()) if c.endswith("-SEN")]
+        senate_only = [c for c in sorted(CONTESTS.values()) if "-US-SEN-" in c]
         with self.assertRaisesRegex(ValueError, "contract"):
             publication.build_variables(self.metadata("NC", senate_only))

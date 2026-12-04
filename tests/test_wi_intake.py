@@ -106,7 +106,7 @@ class IntakeTests(unittest.TestCase):
             ("for another county", {"review.county": "Dane"}),
             (
                 "counts that do not add up",
-                {"review.totals": {"WI-GOV": 1}, "review.schema": "election-review/1"},
+                {"review.totals": {"WI-ST-GOV": 1}, "review.schema": "election-review/1"},
             ),
         ):
             with self.subTest(label), self.assertRaises(ValueError):

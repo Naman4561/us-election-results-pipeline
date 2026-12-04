@@ -2,7 +2,7 @@
  "state": "MI",
  "provenance": "Michigan candidates (by name, with the export's candidate IDs and parties checked for consistency) and counties from the Secretary of State's county results export, 2026STATE_GENERAL_MI_CENR_BY_COUNTY.txt (SHA-256 4cb0e2737583184ea5bb7b130b97f5ca8dbc9dc36de0be604bfa094c1f9ee42a), downloaded by the operator from mvic.sos.state.mi.us (site shows: STATE GENERAL, UNOFFICIAL; Updated 11/18/2026 7:17:44 PM; Counties 83/83). Write-in candidates are excluded. Confirmed by the operator before release.",
  "races": {
-  "MI-GOV": {
+  "MI-ST-GOV": {
    "candidates": [
     "Douglas Campbell",
     "Anthony Hudson",
@@ -96,7 +96,7 @@
     "Wexford"
    ]
   },
-  "MI-SEN": {
+  "MI-US-SEN-2": {
    "candidates": [
     "Douglas P. Marsh",
     "Lydia Christensen",
@@ -191,7 +191,7 @@
     "Wexford"
    ]
   },
-  "MI-01": {
+  "MI-US-HOU-01": {
    "candidates": [
     "Liz Hakola",
     "LaVeta Davenport",
@@ -240,7 +240,7 @@
     "Wexford"
    ]
   },
-  "MI-02": {
+  "MI-US-HOU-02": {
    "candidates": [
     "Charlotte Magoon",
     "John Moolenaar",
@@ -270,7 +270,7 @@
     "Wexford"
    ]
   },
-  "MI-03": {
+  "MI-US-HOU-03": {
    "candidates": [
     "Hillary Scholten",
     "Terri DeBoer",
@@ -282,7 +282,7 @@
     "Ottawa"
    ]
   },
-  "MI-04": {
+  "MI-US-HOU-04": {
    "candidates": [
     "Bill Huizenga",
     "Sean McCann",
@@ -297,7 +297,7 @@
     "Van Buren"
    ]
   },
-  "MI-05": {
+  "MI-US-HOU-05": {
    "candidates": [
     "Jim Bronke",
     "Tim Walberg",
@@ -318,7 +318,7 @@
     "St. Joseph"
    ]
   },
-  "MI-06": {
+  "MI-US-HOU-06": {
    "candidates": [
     "Clyde Shabazz",
     "Linda Rayburn",
@@ -334,7 +334,7 @@
     "Wayne"
    ]
   },
-  "MI-07": {
+  "MI-US-HOU-07": {
    "candidates": [
     "Shane Dedrick",
     "William Lawrence",
@@ -350,7 +350,7 @@
     "Shiawassee"
    ]
   },
-  "MI-08": {
+  "MI-US-HOU-08": {
    "candidates": [
     "Jim Casha",
     "Kathy Goodwin",
@@ -366,7 +366,7 @@
     "Tuscola"
    ]
   },
-  "MI-09": {
+  "MI-US-HOU-09": {
    "candidates": [
     "Destiny Clayton",
     "Jim Walkowicz",
@@ -385,7 +385,7 @@
     "Tuscola"
    ]
   },
-  "MI-10": {
+  "MI-US-HOU-10": {
    "candidates": [
     "Andrea L. Kirby",
     "Michael Bouchard",
@@ -398,7 +398,7 @@
     "Oakland"
    ]
   },
-  "MI-11": {
+  "MI-US-HOU-11": {
    "candidates": [
     "Ryan Teasdale",
     "Ethan Baker",
@@ -410,7 +410,7 @@
     "Oakland"
    ]
   },
-  "MI-12": {
+  "MI-US-HOU-12": {
    "candidates": [
     "Gary Walkowicz",
     "Rashida Tlaib",
@@ -423,7 +423,7 @@
     "Wayne"
    ]
   },
-  "MI-13": {
+  "MI-US-HOU-13": {
    "candidates": [
     "Simone R. Coleman",
     "T.P. Nykoriak",
