@@ -1,6 +1,7 @@
 """Minnesota's documented 16-field semicolon exports, pinned in one bundle."""
 
 import csv
+import dataclasses
 import io
 import re
 import zipfile
@@ -21,6 +22,24 @@ GOVERNOR_FILES = {
     "governor.txt": MEDIA_BASE + "Governor.txt",
     "governor-precinct.txt": MEDIA_BASE + "governorpct.txt",
 }
+
+
+def legacy_source(source):
+    """The definition Minnesota had before the governor's race was read: the same bundle without
+    the governor's two files (the archives collected until then hold the Senate and House only)."""
+    return dataclasses.replace(
+        source,
+        expected_members=tuple(m for m in source.expected_members if m not in GOVERNOR_FILES),
+        files=tuple((name, url) for name, url in source.files if name not in GOVERNOR_FILES),
+    )
+
+
+def stored_source(archive_path, source):
+    """The definition a stored archive is checked against: the current one, or the one before the
+    governor's race when the archive holds neither of its files (one of them alone is refused)."""
+    with zipfile.ZipFile(archive_path) as archive:
+        names = set(archive.namelist())
+    return source if names & set(GOVERNOR_FILES) else legacy_source(source)
 
 
 def validate_source(source):
@@ -116,7 +135,9 @@ def parse(archive_path, source, settings, output, stats, reference=None):
                         precincts_total=precincts,
                     )
                 )
-        if "MN-ST-GOV" in wanted:
+        # An archive of the era before the governor's race holds no governor files: its publication
+        # has no MN-ST-GOV, which adoption records as an absent contest (``stored_source``).
+        if "MN-ST-GOV" in wanted and "governor.txt" in archive.namelist():
             governor_rows, governor_expected, governor_actual = governor(
                 archive, counties, settings.max_csv_rows
             )

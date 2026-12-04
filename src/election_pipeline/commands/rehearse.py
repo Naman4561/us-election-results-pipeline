@@ -230,7 +230,10 @@ def run(args):
             continue
         started, rounds = time.monotonic(), []
         for _ in range(4):
-            result = deploy(args.revision, "adopt-history", "--from", old, "--into", new, "--apply")
+            limit = ["--limit", str(args.limit)] if args.limit else []
+            result = deploy(
+                args.revision, "adopt-history", "--from", old, "--into", new, "--apply", *limit
+            )
             rounds.append(
                 {
                     "outcome": result.get("outcome"),
@@ -241,7 +244,7 @@ def run(args):
                 }
             )
             print(json.dumps({"state": state, "round": rounds[-1]}, default=str), flush=True)
-            if result.get("outcome") == "adopted" or not result.get("adopted"):
+            if args.limit or result.get("outcome") == "adopted" or not result.get("adopted"):
                 break
         entry.update(seconds=round(time.monotonic() - started), rounds=rounds)
         atomic_json(reports / "summary.json", summary)
@@ -280,6 +283,7 @@ def main():
         if name == "run":
             step.add_argument("--apply", action="store_true", help="adopt (else dry runs only)")
             step.add_argument("--states", nargs="*", choices=HISTORY)
+            step.add_argument("--limit", type=int, help="adopt at most this many snapshots")
     args = parser.parse_args()
     return {"prepare": prepare, "run": run, "cleanup": cleanup}[args.action](args)
 
