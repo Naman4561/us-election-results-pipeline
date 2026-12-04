@@ -8,6 +8,9 @@
 #   sudo /opt/election-rehearsal/REVISION/.venv/bin/python /opt/election-rehearsal/REVISION/scripts/rehearse.py run --revision REVISION [--apply] [--states ms ...]
 #   sudo /opt/election-rehearsal/REVISION/.venv/bin/python /opt/election-rehearsal/REVISION/scripts/rehearse.py cleanup --revision REVISION
 #   sudo bash rehearse_release.sh remove REVISION      (after cleanup: the checkout and image)
+#
+# `stage REVISION` only clones the revision and makes its environment (no image, no restore),
+# for the read-only `rehearse.py sweep`, which parses every old snapshot and changes nothing.
 set -euo pipefail
 
 if [[ "$EUID" -ne 0 ]]; then
@@ -31,11 +34,11 @@ if [[ "$action" == remove ]]; then
     printf 'removed %s and %s\n' "$release" "$image"
     exit 0
 fi
-if [[ "$action" != prepare || ! "$backup" =~ ^backup_[0-9a-f]{32}$ ]]; then
-    printf 'Usage: rehearse_release.sh prepare REVISION backup_<32 hex>\n' >&2
+if [[ "$action" != stage && ( "$action" != prepare || ! "$backup" =~ ^backup_[0-9a-f]{32}$ ) ]]; then
+    printf 'Usage: rehearse_release.sh prepare REVISION backup_<32 hex> | stage REVISION\n' >&2
     exit 1
 fi
-if [[ "$(systemctl show -p ActiveState --value election-backup.service)" == activating ]]; then
+if [[ "$action" == prepare && "$(systemctl show -p ActiveState --value election-backup.service)" == activating ]]; then
     printf 'A backup is running; retry after it finishes.\n' >&2
     exit 1
 fi
@@ -77,6 +80,10 @@ if [[ ! -x "$release/.venv/bin/python" ]]; then
     printf '%s\n' "$release/src" > "$packages/election-pipeline.pth"
 fi
 "$release/.venv/bin/python" -c 'import dotenv, psycopg, pglast, election_pipeline'
+if [[ "$action" == stage ]]; then
+    printf 'staged %s\n' "$release"
+    exit 0
+fi
 
 nice -n 19 docker build --build-arg "VCS_REF=$revision" --tag "$image" "$release"
 image_id="$(docker image inspect --format '{{.Id}}' "$image")"

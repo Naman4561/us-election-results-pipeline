@@ -14,7 +14,9 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
+from collections import Counter
 from pathlib import Path
 
 from dotenv import dotenv_values
@@ -253,6 +255,50 @@ def run(args):
     return 0
 
 
+def sweep(args):
+    """Parse every old snapshot of each state with the current parser, in the earlier-snapshot
+    mode, and count what happens. Nothing is published, loaded or written to production: the
+    archives are read where they lie and each parse's output goes to a folder that is removed."""
+    from election_pipeline.parsers.scope import earlier_snapshot
+    from election_pipeline.parsing import _parse
+    from election_pipeline.settings import load_config
+
+    live = dict(dotenv_values(PRODUCTION))
+    data = Path(live["DATA_DIR"])
+    settings, sources = load_config(repo_root() / "config")
+    report = {}
+    for state in args.states:
+        old, source = f"{state}_2026_general", sources[f"{state}_2026_general_all"]
+        files = sorted(data.glob(f"raw/{state.upper()}/*/{old}/*.zip"))
+        files = files[: args.limit] if args.limit else files
+        outcomes, absent, started = Counter(), Counter(), time.monotonic()
+        by_age = []
+        for index, path in enumerate(files):
+            stats = {}
+            with tempfile.TemporaryDirectory() as folder, earlier_snapshot():
+                try:
+                    _parse(path, source, settings, Path(folder), stats, None)
+                    outcome = "parsed"
+                except Exception as error:
+                    outcome = "failed: " + str(error)[:110]
+            outcomes[outcome] += 1
+            absent.update(stats.get("absent_contests", []))
+            by_age.append((index, outcome == "parsed"))
+        halves = [
+            sum(ok for _, ok in by_age[a:b])
+            for a, b in ((0, len(by_age) // 2), (len(by_age) // 2, len(by_age)))
+        ]
+        report[state] = {
+            "archives": len(files),
+            "outcomes": dict(outcomes),
+            "absent_contests": dict(absent),
+            "parsed_in_older_half_and_newer_half": halves,
+            "seconds": round(time.monotonic() - started),
+        }
+        print(json.dumps({state: report[state]}), flush=True)
+    return 0
+
+
 def refresh(args):
     """Move a prepared rehearsal to newer code: the checkout, the image and the catalog's release.
     The scratch database and data stay as they are (a failed adoption leaves them consistent)."""
@@ -306,12 +352,17 @@ def cleanup(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
-    for name in ("prepare", "run", "refresh", "cleanup"):
+    for name in ("prepare", "run", "refresh", "sweep", "cleanup"):
         step = sub.add_parser(name)
         step.add_argument("--revision", required=True)
         if name == "prepare":
             step.add_argument("--backup-id", required=True)
             step.add_argument("--image-id", required=True)
+        if name == "sweep":
+            step.add_argument(
+                "--states", nargs="+", choices=HISTORY, default=["mn", "tx", "nc", "ne"]
+            )
+            step.add_argument("--limit", type=int, help="the oldest N archives of each state")
         if name == "refresh":
             step.add_argument("--code", required=True, help="the revision to move to")
         if name == "run":
@@ -319,9 +370,9 @@ def main():
             step.add_argument("--states", nargs="*", choices=HISTORY)
             step.add_argument("--limit", type=int, help="adopt at most this many snapshots")
     args = parser.parse_args()
-    return {"prepare": prepare, "run": run, "refresh": refresh, "cleanup": cleanup}[args.action](
-        args
-    )
+    return {"prepare": prepare, "run": run, "refresh": refresh, "sweep": sweep, "cleanup": cleanup}[
+        args.action
+    ](args)
 
 
 if __name__ == "__main__":
