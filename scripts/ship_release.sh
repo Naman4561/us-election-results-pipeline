@@ -13,6 +13,14 @@
 #
 #   ... bash /tmp/ship.sh refs/heads/BRANCH REVISION ak_2026_general
 #
+# Name OLD=NEW for a source this release renames (its id in the election definition changes):
+# between staging and the release, with the staged release's own code (which names NEW), its
+# history is renamed (``deploy.py rename-source --apply``, docs/architecture/renaming-a-source.md).
+# Hold the worker timer first; a rename that already happened (a ship that failed after it, shipped
+# again) is not done twice.
+#
+#   ... bash /tmp/ship.sh refs/heads/BRANCH REVISION nc_2026_general_all=nc_2026_general
+#
 # Follow it with `journalctl -u election-ship-SHORT -f`. Its last line is the outcome
 # ("== result: released" or "== result: not shipped"), which stays in the journal after
 # the unit is collected. "released" is printed only after the last step passed: a stop or hangup
@@ -33,15 +41,19 @@ fi
 ref="${1:-}"
 revision="${2:-}"
 moved=()
+renames=()
 for source in "${@:3}"; do
-    if [[ ! "$source" =~ ^[a-z]{2}_[a-z0-9_]+$ ]]; then
-        printf 'Not a source ID: %s\n' "$source" >&2
+    if [[ "$source" =~ ^[a-z]{2}_[a-z0-9_]+=[a-z]{2}_[a-z0-9_]+$ ]]; then
+        renames+=("$source")
+    elif [[ "$source" =~ ^[a-z]{2}_[a-z0-9_]+$ ]]; then
+        moved+=(--moved-source "$source")
+    else
+        printf 'Not a source ID or OLD=NEW: %s\n' "$source" >&2
         exit 1
     fi
-    moved+=(--moved-source "$source")
 done
 if [[ ! "$ref" =~ ^refs/heads/[A-Za-z0-9_./-]+$ || ! "$revision" =~ ^[0-9a-f]{40}$ ]]; then
-    printf 'Usage: ship_release.sh refs/heads/BRANCH FULL_40_CHARACTER_REVISION [MOVED_SOURCE...]\n' >&2
+    printf 'Usage: ship_release.sh refs/heads/BRANCH FULL_40_CHARACTER_REVISION [MOVED_SOURCE|OLD=NEW...]\n' >&2
     exit 1
 fi
 repository='https://github.com/Naman4561/us-election-results-pipeline'
@@ -254,6 +266,17 @@ grep -E 'CI passed|modules and|^Ran |^OK|Release staged' "$log" | tail -8
 release="/opt/election-releases/$revision"
 while [[ "$(systemctl show -p ActiveState --value election-backup.service)" == activating ]]; do
     sleep 30
+done
+for pair in "${renames[@]}"; do
+    old="${pair%%=*}"
+    new="${pair#*=}"
+    printf '== renaming %s to %s %s\n' "$old" "$new" "$(now)"
+    "$release/.venv/bin/python" "$release/scripts/deploy.py" rename-source --from "$old" --to "$new" \
+        --apply | python3 -c '
+import json, sys
+result = json.load(sys.stdin)
+print(json.dumps({k: result.get(k) for k in ("outcome", "error", "source", "to", "catalog")}))
+sys.exit(result.get("outcome") not in ("renamed", "resumed", "already_renamed"))'
 done
 printf '== releasing %s\n' "$(now)"
 "$release/.venv/bin/python" "$release/scripts/deploy.py" release --release "$release" \

@@ -264,6 +264,25 @@ class ShipPollTests(unittest.TestCase):
         self.assertIn('[[ "$verdict" == *pause=* ]] && pause="${verdict##*pause=}"', text)
         self.assertIn('sleep "$pause"', text)
 
+    def test_a_source_a_release_renames_is_renamed_after_staging_and_before_the_release(self):
+        text = script()
+        # OLD=NEW names a rename; a plain source id is a moved source, as before.
+        self.assertIn('[[ "$source" =~ ^[a-z]{2}_[a-z0-9_]+=[a-z]{2}_[a-z0-9_]+$ ]]', text)
+        self.assertIn('renames+=("$source")', text)
+        self.assertIn('moved+=(--moved-source "$source")', text)
+        staged = text.index("printf '== staging")
+        renaming = text.index("rename-source --from")
+        releasing = text.index("printf '== releasing")
+        self.assertLess(staged, renaming)
+        self.assertLess(renaming, releasing)
+        # It runs the staged release's own code (which names the new id), and applies.
+        self.assertIn(
+            '"$release/.venv/bin/python" "$release/scripts/deploy.py" rename-source', text
+        )
+        self.assertIn("--apply", text[renaming:releasing])
+        # A rename that is not recorded as done stops the ship before the release.
+        self.assertIn('"renamed", "resumed", "already_renamed"', text[renaming:releasing])
+
 
 @unittest.skipUnless(shutil.which("bash"), "needs bash")
 class ShipOutcomeTests(unittest.TestCase):

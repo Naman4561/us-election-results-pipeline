@@ -67,10 +67,16 @@ def main():
     )
     renamer = sub.add_parser(
         "rename-source",
-        help="What renaming a source with its history would touch (a dry run: nothing changes)",
+        help="Rename a source with its history: what it would touch, or (--apply) do it",
     )
     renamer.add_argument("--from", dest="old", required=True, help="The source's id now")
-    renamer.add_argument("--to", dest="new", required=True, help="The id it would have")
+    renamer.add_argument("--to", dest="new", required=True, help="The id it takes")
+    renamer.add_argument(
+        "--apply",
+        action="store_true",
+        help="Rename it (the worker held, from the release that names the new id); "
+        "without this, nothing changes",
+    )
     certify = sub.add_parser("certify", help="Publish a source's certified results")
     certify.add_argument("--source", required=True)
     certify.add_argument(
@@ -206,8 +212,24 @@ def main():
         elif action == "set-acquisition":
             result = control.set_acquisition(path, args.source)
         elif action == "rename-source":
-            with connect(control.db_settings(prod, writer=True)) as conn:
-                result = rename.plan(conn, path, prod["DATA_DIR"], state, args.old, args.new)
+            backups = config.get("BACKUP_DIR", rename.BACKUPS)
+            settings = control.db_settings(prod, writer=True)
+            if args.apply:
+                result = rename.apply(
+                    settings,
+                    path,
+                    prod["DATA_DIR"],
+                    state,
+                    args.old,
+                    args.new,
+                    backups_dir=backups,
+                    require_idle=control.require_no_backup,
+                )
+            else:
+                with connect(settings) as conn:
+                    result = rename.plan(
+                        conn, path, prod["DATA_DIR"], state, args.old, args.new, backups
+                    )
         elif action == "edit-catalog":
             operations = json.loads(args.plan.read_text(encoding="utf-8"))
             result = control.edit_catalog(path, operations, apply=args.apply)

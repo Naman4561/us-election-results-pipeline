@@ -220,7 +220,9 @@ the catalog's lock and written only if the whole catalog still validates. It cha
 keep their commands (dashboard activation, `register`, `disable`, `certify`), and receipts are
 never edited. `remove` and `rename` are refused for any entry that is live or has been prepared,
 published or imported, because its name keys the stored snapshots and publications: moving a
-live source to a new id is a data migration, not a catalog edit.
+live source to a new id is a data migration, not a catalog edit: that is `deploy rename-source --from
+OLD --to NEW` (a dry run; `--apply` renames it) with its history, shipped as `ship_release.sh REF REV
+OLD=NEW`, described with its runbook in [renaming a source](architecture/renaming-a-source.md).
 
 A source whose counties were imported by hand as one zip (Wisconsin, Illinois) is moved to its county
 bundle with `deploy convert-import --source` once it is paused and HTTP: the first bundle is
