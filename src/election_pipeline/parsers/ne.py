@@ -8,7 +8,7 @@ import zipfile
 from election_pipeline import parse_report
 from election_pipeline.parsers.readers import integer
 from election_pipeline.parsers.results import finish
-from election_pipeline.parsers.scope import verify_rows
+from election_pipeline.parsers.scope import earlier, verify_rows
 from election_pipeline.parsers.status import results_status
 
 HEADER = (
@@ -84,5 +84,8 @@ def parse(archive_path, source, settings, output, stats, reference=None):
                 )
             )
     verify_rows("NE", rows)
-    finish(rows, source, settings, output, stats, reference=reference)
+    # A snapshot from before the feed held the House districts has statewide races only.
+    houses = {race for race in wanted if race.startswith("NE-US-HOU-")}
+    absent = houses if earlier() and not houses & {row["contest_id"] for row in rows} else ()
+    finish(rows, source, settings, output, stats, reference=reference, absent=absent)
     stats.update(**parse_report.fields(official))

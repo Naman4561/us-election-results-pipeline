@@ -8,6 +8,7 @@ source's live one. Prints the run report as one JSON line; exits 0 unless the ru
 import argparse
 import json
 
+from election_pipeline.parsers.scope import earlier_snapshot
 from election_pipeline.paths import repo_root
 from election_pipeline.settings import load_config
 from election_pipeline.workflow import run_source
@@ -27,17 +28,18 @@ def main():
     source = sources[args.source]
     if source.dataset != "election_results":
         raise ValueError("Only a results source has history to adopt")
-    result = run_source(
-        source,
-        settings,
-        root / "data",
-        root=root,
-        status=args.status,
-        replay_sha256=args.sha256,
-        publish_replay=True,
-        historical=True,
-        after=args.after,
-    )
+    with earlier_snapshot():
+        result = run_source(
+            source,
+            settings,
+            root / "data",
+            root=root,
+            status=args.status,
+            replay_sha256=args.sha256,
+            publish_replay=True,
+            historical=True,
+            after=args.after,
+        )
     print(json.dumps(result, default=str), flush=True)
     return 0 if result["outcome"] in OK else 1
 

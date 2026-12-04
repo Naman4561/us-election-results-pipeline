@@ -9,7 +9,7 @@ from collections import defaultdict
 
 from election_pipeline.parsers.readers import integer
 from election_pipeline.parsers.results import finish
-from election_pipeline.parsers.scope import verify_rows
+from election_pipeline.parsers.scope import earlier, verify_rows
 
 MEDIA_BASE = "https://electionresultsfiles.sos.mn.gov/20261103/"
 MEDIA_FILES = {
@@ -35,11 +35,14 @@ def legacy_source(source):
 
 
 def stored_source(archive_path, source):
-    """The definition a stored archive is checked against: the current one, or the one before the
-    governor's race when the archive holds neither of its files (one of them alone is refused)."""
+    """The definition a stored archive is checked against: the current one, or, when an earlier
+    snapshot is being read (``scope.earlier_snapshot``) and holds neither governor file, the one
+    before the governor's race (one file alone is refused)."""
     with zipfile.ZipFile(archive_path) as archive:
         names = set(archive.namelist())
-    return source if names & set(GOVERNOR_FILES) else legacy_source(source)
+    if names & set(GOVERNOR_FILES) or not earlier():
+        return source
+    return legacy_source(source)
 
 
 def validate_source(source):
@@ -137,7 +140,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
                 )
         # An archive of the era before the governor's race holds no governor files: its publication
         # has no MN-ST-GOV, which adoption records as an absent contest (``stored_source``).
-        legacy = "governor.txt" not in archive.namelist()
+        legacy = earlier() and "governor.txt" not in archive.namelist()
         absent = {"MN-ST-GOV"} & set(wanted) if legacy else set()
         if "MN-ST-GOV" in wanted and not legacy:
             governor_rows, governor_expected, governor_actual = governor(
