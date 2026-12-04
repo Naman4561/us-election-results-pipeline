@@ -119,7 +119,9 @@ def finish(
     wanted = adapter.races if races is None else races
     if not adapter.accepts(wanted):
         raise ValueError("Unsupported contest set for this state")
-    absent = set(absent)
+    from election_pipeline.parsers import eras
+
+    absent = set(absent) | eras.absent()  # what the era being read never carried
     if not absent <= set(wanted) or absent == set(wanted):
         raise ValueError("Absent contests must be some of the release's races")
     wanted = set(wanted) - absent

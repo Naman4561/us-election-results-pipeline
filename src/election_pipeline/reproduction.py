@@ -130,7 +130,9 @@ def reproduce(root, source, settings, data_dir, db, publication_id):
     with tempfile.TemporaryDirectory(prefix="reproduce-") as directory:
         scratch = ArchiveStore(Path(directory), source)
         scratch_copy(raw, scratch, publication["raw_sha256"])
-        parsed = parse_source(source, settings, Path(directory), sha256=publication["raw_sha256"])
+        parsed = parse_source(
+            source, settings, Path(directory), sha256=publication["raw_sha256"], rereading=True
+        )
         report["parser_code_sha256"] = (parsed.get("identity") or {}).get("code_sha256")
         if parsed.get("outcome") != "parsed":
             differences["parse"] = {"outcome": parsed.get("outcome"), "error": parsed.get("error")}

@@ -7,9 +7,10 @@ import re
 import zipfile
 from collections import defaultdict
 
+from election_pipeline.parsers import eras
 from election_pipeline.parsers.readers import integer
 from election_pipeline.parsers.results import finish
-from election_pipeline.parsers.scope import earlier, verify_rows
+from election_pipeline.parsers.scope import verify_rows
 
 MEDIA_BASE = "https://electionresultsfiles.sos.mn.gov/20261103/"
 MEDIA_FILES = {
@@ -34,15 +35,22 @@ def legacy_source(source):
     )
 
 
-def stored_source(archive_path, source):
-    """The definition a stored archive is checked against: the current one, or, when an earlier
-    snapshot is being read (``scope.earlier_snapshot``) and holds neither governor file, the one
-    before the governor's race (one file alone is refused)."""
+def before_governor(archive_path):
+    """An archive holding neither governor file (one of them alone is refused as current)."""
     with zipfile.ZipFile(archive_path) as archive:
-        names = set(archive.namelist())
-    if names & set(GOVERNOR_FILES) or not earlier():
-        return source
-    return legacy_source(source)
+        return not set(archive.namelist()) & set(GOVERNOR_FILES)
+
+
+# The format as it was before the governor's race was read; used to adopt history only (it lacks
+# a contest), see parsers/eras.py.
+ERAS = (
+    eras.Era(
+        "before-governor",
+        before_governor,
+        legacy_source,
+        absent=frozenset({"MN-ST-GOV"}),
+    ),
+)
 
 
 def validate_source(source):
@@ -140,9 +148,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
                 )
         # An archive of the era before the governor's race holds no governor files: its publication
         # has no MN-ST-GOV, which adoption records as an absent contest (``stored_source``).
-        legacy = earlier() and "governor.txt" not in archive.namelist()
-        absent = {"MN-ST-GOV"} & set(wanted) if legacy else set()
-        if "MN-ST-GOV" in wanted and not legacy:
+        if "MN-ST-GOV" in wanted and "MN-ST-GOV" not in eras.absent():
             governor_rows, governor_expected, governor_actual = governor(
                 archive, counties, settings.max_csv_rows
             )
@@ -176,7 +182,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         if denominators != dict(sums):
             raise ValueError("Minnesota candidates do not sum to official office totals")
     verify_rows("MN", rows)
-    finish(rows, source, settings, output, stats, reference=reference, absent=absent)
+    finish(rows, source, settings, output, stats, reference=reference)
 
 
 def governor(archive, counties, limit):

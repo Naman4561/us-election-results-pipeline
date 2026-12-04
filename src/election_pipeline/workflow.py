@@ -213,6 +213,7 @@ def run_source(
                         store.root,
                         sha256=digest,
                         reference=reference,
+                        rereading=bool(replay_sha256),
                     ),
                 )
 
@@ -240,6 +241,7 @@ def run_source(
                                 store.root,
                                 sha256=digest,
                                 reference=reference,
+                                rereading=bool(replay_sha256),
                             ),
                         )
 

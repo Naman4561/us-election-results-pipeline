@@ -1,4 +1,4 @@
-"""Minnesota archives from before the governor's race are checked as that era's bundle."""
+"""Minnesota archives from before the governor's race, and the checks an earlier snapshot needs."""
 
 import tempfile
 import unittest
@@ -6,7 +6,7 @@ import zipfile
 from pathlib import Path
 
 from election_pipeline.checks import InvalidArchive, validate_archive
-from election_pipeline.parsers import mn, scope
+from election_pipeline.parsers import eras, mn, scope
 from election_pipeline.parsers.rosters import ROSTERS
 from election_pipeline.paths import repo_root
 from election_pipeline.publication import build_variables
@@ -30,39 +30,39 @@ class EraTests(unittest.TestCase):
                 zipped.writestr(name, "x")
         return path
 
-    def test_a_current_archive_is_checked_as_the_current_definition(self):
+    def test_a_current_archive_is_in_no_era(self):
         path = self.archive([*SENATE_HOUSE, "governor.txt", "governor-precinct.txt"])
-        self.assertIs(mn.stored_source(path, self.source), self.source)
-        validate_archive(path, mn.stored_source(path, self.source), self.settings)
+        with scope.earlier_snapshot():
+            self.assertIsNone(eras.resolve(mn, path))
 
-    def test_an_archive_without_the_governor_is_checked_as_the_era_before_it(self):
+    def test_an_archive_without_the_governor_is_the_era_before_it_when_adopting(self):
         path = self.archive(SENATE_HOUSE)
         with scope.earlier_snapshot():
-            era = mn.stored_source(path, self.source)
-        self.assertEqual(set(era.expected_members), set(SENATE_HOUSE))
-        self.assertFalse({"governor.txt", "governor-precinct.txt"} & {n for n, _ in era.files})
-        validate_archive(path, era, self.settings)
+            era = eras.resolve(mn, path)
+            self.assertEqual(era.name, "before-governor")
+            checked = era.source(self.source)
+        self.assertEqual(set(checked.expected_members), set(SENATE_HOUSE))
+        validate_archive(path, checked, self.settings)
 
-    def test_a_live_archive_without_the_governor_is_not_relaxed(self):
+    def test_a_live_archive_without_the_governor_is_in_no_era(self):
         path = self.archive(SENATE_HOUSE)
-        self.assertIs(mn.stored_source(path, self.source), self.source)
-
-    def test_the_current_definition_still_refuses_that_archive(self):
-        path = self.archive(SENATE_HOUSE)
+        self.assertIsNone(eras.resolve(mn, path))
         with self.assertRaises(InvalidArchive):
             validate_archive(path, self.source, self.settings)
 
-    def test_one_governor_file_alone_is_refused(self):
+    def test_one_governor_file_alone_is_in_no_era(self):
         path = self.archive([*SENATE_HOUSE, "governor.txt"])
         with scope.earlier_snapshot():
-            self.assertIs(mn.stored_source(path, self.source), self.source)
+            self.assertIsNone(eras.resolve(mn, path))
         with self.assertRaises(InvalidArchive):
             validate_archive(path, self.source, self.settings)
 
     def test_an_archive_missing_a_senate_file_is_refused_in_either_era(self):
         path = self.archive([n for n in SENATE_HOUSE if n != "house.txt"])
-        with scope.earlier_snapshot(), self.assertRaises(InvalidArchive):
-            validate_archive(path, mn.stored_source(path, self.source), self.settings)
+        with scope.earlier_snapshot():
+            era = eras.resolve(mn, path)
+            with self.assertRaises(InvalidArchive):
+                validate_archive(path, era.source(self.source), self.settings)
 
 
 class ContractTests(unittest.TestCase):

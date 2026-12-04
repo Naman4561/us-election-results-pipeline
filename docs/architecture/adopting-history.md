@@ -86,4 +86,5 @@ unchanged.
 It does not change what the dashboard shows, the live publication of any source, or the old id's
 rows. It does not adopt the `test` publications. It does not make a parser read a format it
 cannot: a snapshot the current parser refuses is reported as failed, not adopted, and needs a
-reader for its era (the format-eras rule).
+reader for its era ([format eras](format-eras.md)). Minnesota, Nebraska and North Carolina's
+older files are read that way; Texas's `results.html` pages and Mississippi's first collection are not.

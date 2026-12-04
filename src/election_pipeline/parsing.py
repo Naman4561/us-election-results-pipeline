@@ -9,6 +9,7 @@ import os
 import tempfile
 import uuid
 import zipfile
+from contextlib import nullcontext
 from pathlib import Path
 
 from election_pipeline.checks import validate_payload
@@ -63,25 +64,46 @@ def reference_check(path, source, totals, limit):
 HANDLED = (OSError, ValueError, KeyError, TypeError, csv.Error, zipfile.BadZipFile)
 
 
+def era_of(archive, source):
+    """The format era a stored archive is read as (parsers/eras.py), or None: the current format,
+    a certified file, or a live parse, which never reads an era."""
+    from election_pipeline.parsers import certified, eras
+    from election_pipeline.states import state_adapter
+
+    if certified.member(archive):
+        return None
+    return eras.resolve(state_adapter(source.state).parser, archive)
+
+
 def _parse(archive, source, settings, output, stats, reference):
-    from election_pipeline.parsers import certified
+    from election_pipeline.parsers import certified, eras
     from election_pipeline.states import parser_for, state_adapter
 
     # A certified snapshot holds the state's certified file, not the feed's members.
     name = certified.member(archive)
+    era = None
     if name:
         parser = certified.parser_for(source, name)
         stats.update(certified_file=name)
     else:
         # A stored archive is checked as the source was defined when it was collected, where a
-        # parser says the definition has changed since (New Jersey: an import zip, then a bundle).
-        stored = getattr(state_adapter(source.state).parser, "stored_source", None)
-        validate_payload(archive, stored(archive, source) if stored else source, settings)
-        parser = parser_for(source)
+        # parser says the definition has changed since (New Jersey: an import zip, then a bundle)
+        # or keeps an era for it (parsers/eras.py: live collection reads the current format only).
+        module = state_adapter(source.state).parser
+        era = era_of(archive, source)
+        stored = getattr(module, "stored_source", None)
+        if era:
+            checked = era.source(source)
+            stats.update(format_era=era.name)
+        else:
+            checked = stored(archive, source) if stored else source
+        validate_payload(archive, checked, settings)
+        parser = era.parse if era and era.parse else parser_for(source)
     try:
         if name:
             return parser(archive, name, source, settings, output, stats, reference)
-        return parser(archive, source, settings, output, stats, reference)
+        with eras.reading_as(era):
+            return parser(archive, source, settings, output, stats, reference)
     except HANDLED:
         raise
     except Exception as error:
@@ -91,6 +113,23 @@ def _parse(archive, source, settings, output, stats, reference):
 
 
 def parse_source(
+    source: Source,
+    settings: CollectorSettings,
+    data_dir: Path,
+    *,
+    sha256: str | None = None,
+    reference: Path | None = None,
+    rereading: bool = False,
+) -> dict:
+    """``rereading``: the snapshot is a stored one, accepted when it was collected (a replay or a
+    reproduction): it may be read by an older format era's reader (parsers/eras.py)."""
+    from election_pipeline.parsers import eras
+
+    with eras.rereading() if rereading else nullcontext():
+        return _parse_source(source, settings, data_dir, sha256=sha256, reference=reference)
+
+
+def _parse_source(
     source: Source,
     settings: CollectorSettings,
     data_dir: Path,
@@ -120,6 +159,8 @@ def parse_source(
             "source_signature": source.signature(settings),
             "code_sha256": parse_code_hash(source.state),
             "reference_sha256": file_hash(reference) if reference is not None else None,
+            # An old era's reading of a snapshot is never taken for the current format's.
+            **({"format_era": era.name} if (era := era_of(archive, source)) else {}),
         }
 
         run = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()

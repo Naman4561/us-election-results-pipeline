@@ -282,7 +282,7 @@ class WorkflowTests(unittest.TestCase):
         store.write_state({**store.read_state(), "sha256": newest})
         latest = self.f.root / "runs" / self.f.source.source_id / "latest.json"
 
-        def parse(source, settings, root, *, sha256, reference=None):
+        def parse(source, settings, root, *, sha256, reference=None, rereading=False):
             if sha256 == newest:
                 return {"outcome": "validation_failed", "error": "page format changed"}
             return {"outcome": "parsed", "internal_reconciliation": "passed", "output_dir": "x"}
