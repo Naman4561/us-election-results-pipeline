@@ -83,7 +83,17 @@ def write_groups(path, groups, dimensions, measures):
 
 
 def finish(
-    rows, source, settings, output, stats, *, reference=None, reconcile=None, units=(), races=None
+    rows,
+    source,
+    settings,
+    output,
+    stats,
+    *,
+    reference=None,
+    reconcile=None,
+    units=(),
+    races=None,
+    absent=(),
 ):
     """Check rows against the state's races and methods; write the shared outputs.
 
@@ -95,6 +105,9 @@ def finish(
     may hide a county.
     ``races``: the release's races, where the state accepts more than one set (see
     ``State.accepts``); by default every race of the state.
+    ``absent``: races of that set the archive's era never carried (an archive from before the
+    state's feed held them): they must have no rows, and the stats say so (``absent_contests``).
+    Only a reader of an old era passes it.
     """
     from election_pipeline.parsing import reference_check
     from election_pipeline.states import state_adapter
@@ -106,6 +119,10 @@ def finish(
     wanted = adapter.races if races is None else races
     if not adapter.accepts(wanted):
         raise ValueError("Unsupported contest set for this state")
+    absent = set(absent)
+    if not absent <= set(wanted) or absent == set(wanted):
+        raise ValueError("Absent contests must be some of the release's races")
+    wanted = set(wanted) - absent
     keys, names, reported, county, precinct = set(), set(), {}, {}, {}
     coverage = defaultdict(set)
     places, fips_of = None, {}
@@ -210,6 +227,7 @@ def finish(
         all_counts_zero=known and not any(v[-1] for v in statewide.values()),
         contest_count=len(wanted),
         contests=sorted(wanted),
+        **({"absent_contests": sorted(absent)} if absent else {}),
         county_counts={k: len(v) for k, v in coverage.items()},
         reference_comparison=reference_check(reference, source, official, settings.max_csv_rows)
         if reference is not None

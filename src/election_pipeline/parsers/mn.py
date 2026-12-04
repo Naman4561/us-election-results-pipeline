@@ -137,7 +137,9 @@ def parse(archive_path, source, settings, output, stats, reference=None):
                 )
         # An archive of the era before the governor's race holds no governor files: its publication
         # has no MN-ST-GOV, which adoption records as an absent contest (``stored_source``).
-        if "MN-ST-GOV" in wanted and "governor.txt" in archive.namelist():
+        legacy = "governor.txt" not in archive.namelist()
+        absent = {"MN-ST-GOV"} & set(wanted) if legacy else set()
+        if "MN-ST-GOV" in wanted and not legacy:
             governor_rows, governor_expected, governor_actual = governor(
                 archive, counties, settings.max_csv_rows
             )
@@ -171,7 +173,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         if denominators != dict(sums):
             raise ValueError("Minnesota candidates do not sum to official office totals")
     verify_rows("MN", rows)
-    finish(rows, source, settings, output, stats, reference=reference)
+    finish(rows, source, settings, output, stats, reference=reference, absent=absent)
 
 
 def governor(archive, counties, limit):

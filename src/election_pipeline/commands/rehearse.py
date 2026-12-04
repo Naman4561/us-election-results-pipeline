@@ -253,6 +253,38 @@ def run(args):
     return 0
 
 
+def refresh(args):
+    """Move a prepared rehearsal to newer code: the checkout, the image and the catalog's release.
+    The scratch database and data stay as they are (a failed adoption leaves them consistent)."""
+    found = names(args.revision)
+    if not REVISION.fullmatch(args.code):
+        raise ValueError("Give the full 40-character code revision")
+    checkout, work = found["checkout"], found["work"]
+    if not (work / "state" / "catalog.json").is_file():
+        raise ValueError("Prepare the rehearsal first")
+    for command in (
+        ["git", "-C", str(checkout), "fetch", "--quiet", "origin"],
+        ["git", "-C", str(checkout), "checkout", "--quiet", "--detach", args.code],
+    ):
+        subprocess.run(command, check=True)
+    tag = f"election-rehearsal:{args.revision}"
+    subprocess.run(
+        ["nice", "-n", "19", "docker", "build", "--quiet", "--build-arg", f"VCS_REF={args.code}"]
+        + ["--tag", tag, str(checkout)],
+        check=True,
+        stdout=subprocess.DEVNULL,
+    )
+    image_id = subprocess.check_output(
+        ["docker", "image", "inspect", "--format", "{{.Id}}", tag], text=True
+    ).strip()
+    path = work / "state" / "catalog.json"
+    value = json.loads(path.read_text(encoding="utf-8"))
+    value["release"] = {**value["release"], "image_id": image_id, "revision": args.code}
+    catalog.write(path, value)
+    print(json.dumps({"outcome": "refreshed", "code": args.code, "image": image_id}), flush=True)
+    return 0
+
+
 def cleanup(args):
     found = names(args.revision)
     database = found["database"]
@@ -274,18 +306,22 @@ def cleanup(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
-    for name in ("prepare", "run", "cleanup"):
+    for name in ("prepare", "run", "refresh", "cleanup"):
         step = sub.add_parser(name)
         step.add_argument("--revision", required=True)
         if name == "prepare":
             step.add_argument("--backup-id", required=True)
             step.add_argument("--image-id", required=True)
+        if name == "refresh":
+            step.add_argument("--code", required=True, help="the revision to move to")
         if name == "run":
             step.add_argument("--apply", action="store_true", help="adopt (else dry runs only)")
             step.add_argument("--states", nargs="*", choices=HISTORY)
             step.add_argument("--limit", type=int, help="adopt at most this many snapshots")
     args = parser.parse_args()
-    return {"prepare": prepare, "run": run, "cleanup": cleanup}[args.action](args)
+    return {"prepare": prepare, "run": run, "refresh": refresh, "cleanup": cleanup}[args.action](
+        args
+    )
 
 
 if __name__ == "__main__":
