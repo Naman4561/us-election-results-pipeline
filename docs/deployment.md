@@ -223,6 +223,11 @@ published or imported, because its name keys the stored snapshots and publicatio
 live source to a new id is a data migration, not a catalog edit: that is `deploy rename-source --from
 OLD --to NEW` (a dry run; `--apply` renames it) with its history, shipped as `ship_release.sh REF REV
 OLD=NEW`, described with its runbook in [renaming a source](architecture/renaming-a-source.md).
+The history of a source that a newer one *replaced* (`mn_2026_general` by `mn_2026_general_all`) is
+kept with `deploy adopt-history --from OLD --into NEW` (a dry run; `--apply` adopts it, with the
+worker held): each snapshot is read again with the current parser and published under the current id
+as history that no dashboard shows. See [adopting a retired source's
+history](architecture/adopting-history.md).
 
 A source whose counties were imported by hand as one zip (Wisconsin, Illinois) is moved to its county
 bundle with `deploy convert-import --source` once it is paused and HTTP: the first bundle is

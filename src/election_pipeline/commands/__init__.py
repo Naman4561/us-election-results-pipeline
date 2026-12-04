@@ -23,6 +23,7 @@ GROUPS = {
         "run-source": "run_source",
         "run-manual-source": "run_manual_source",
         "run-republish": "run_republish",
+        "run-adopt": "run_adopt",
         "run-reproduction": "run_reproduction",
         "run-dbt": "run_dbt",
         "publish": "publish",

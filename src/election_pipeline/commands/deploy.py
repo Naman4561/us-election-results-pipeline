@@ -9,7 +9,15 @@ from pathlib import Path
 from dotenv import dotenv_values
 
 from election_pipeline.database import connect
-from election_pipeline.deployment import catalog, control, dashboard, golive, rename
+from election_pipeline.deployment import (
+    adopt,
+    catalog,
+    containers,
+    control,
+    dashboard,
+    golive,
+    rename,
+)
 
 
 def main():
@@ -76,6 +84,21 @@ def main():
         action="store_true",
         help="Rename it (the worker held, from the release that names the new id); "
         "without this, nothing changes",
+    )
+    adopter = sub.add_parser(
+        "adopt-history",
+        help="Adopt a retired source's snapshots as history of the source that replaced it: "
+        "what it would do, or (--apply) do it",
+    )
+    adopter.add_argument("--from", dest="old", required=True, help="The retired source's id")
+    adopter.add_argument("--into", dest="new", required=True, help="The current source's id")
+    adopter.add_argument(
+        "--apply",
+        action="store_true",
+        help="Adopt it (the worker held); without this, nothing changes",
+    )
+    adopter.add_argument(
+        "--limit", type=int, help="Stop after trying this many snapshots (run again to continue)"
     )
     certify = sub.add_parser("certify", help="Publish a source's certified results")
     certify.add_argument("--source", required=True)
@@ -230,6 +253,40 @@ def main():
                     result = rename.plan(
                         conn, path, prod["DATA_DIR"], state, args.old, args.new, backups
                     )
+        elif action == "adopt-history":
+            settings = control.db_settings(prod, writer=True)
+            if args.apply:
+                image = catalog.read(path)["release"]["image_id"]
+
+                def job(source_id, sha256, status, after):
+                    arguments = ["scripts/run_adopt.py", "--source", source_id]
+                    arguments += ["--sha256", sha256, "--status", status]
+                    arguments += ["--after", after] if after else []
+                    try:
+                        output = containers.run_job(
+                            image,
+                            prod,
+                            config,
+                            arguments,
+                            timeout=int(config.get("JOB_TIMEOUT", "240")),
+                        )
+                    except Exception as error:
+                        raise RuntimeError(control.redacted(str(error), prod)) from None
+                    return [json.loads(x) for x in output.splitlines() if x.startswith("{")][-1]
+
+                result = adopt.apply(
+                    settings,
+                    prod["DATA_DIR"],
+                    state,
+                    args.old,
+                    args.new,
+                    job,
+                    limit=args.limit,
+                    require_idle=control.require_no_backup,
+                )
+            else:
+                with connect(settings) as conn:
+                    result = adopt.plan(conn, prod["DATA_DIR"], args.old, args.new)
         elif action == "edit-catalog":
             operations = json.loads(args.plan.read_text(encoding="utf-8"))
             result = control.edit_catalog(path, operations, apply=args.apply)
