@@ -732,6 +732,40 @@ class PublicationDatabaseTests(unittest.TestCase):
         self.assertEqual(control.close_interrupted(prod, self.f.source.source_id, since), 0)
         self.assertEqual(control.close_interrupted(prod, "another_source", since), 0)
 
+    def test_a_historical_publication_is_frozen_but_never_live(self):
+        older = self.load(self.f.rows)
+        rows = [row.copy() for row in self.f.rows]
+        rows[0][9], rows[0][13] = "1", "9"
+        newer = self.load(rows)
+        live = publish(self.root, self.db, newer, "unofficial")
+        # An older release is refused as a live one ...
+        with self.assertRaisesRegex(ValueError, "earlier release"):
+            publish(self.root, self.db, older, "unofficial", skip_current=True)
+        # ... but can be frozen as history: it is not the live publication, and it is built once.
+        history = publish(self.root, self.db, older, "unofficial", historical=True)
+        self.assertEqual(history["outcome"], "published")
+        self.assertNotEqual(history["publication_id"], live["publication_id"])
+        self.assertEqual(self.current(), live["publication_id"])
+        self.assertEqual(
+            self.query(
+                "SELECT count(*) AS n FROM serving.contest_results WHERE publication_id=%s",
+                (history["publication_id"],),
+            )[0]["n"],
+            len(CONTESTS),
+        )
+        again = publish(self.root, self.db, older, "unofficial", historical=True)
+        self.assertEqual(again, {**again, "outcome": "already_current"})
+        self.assertEqual(again["publication_id"], history["publication_id"])
+        self.assertEqual(
+            self.query("SELECT count(*) AS n FROM serving.publications")[0]["n"],
+            2,
+        )
+        attempt = self.query(
+            "SELECT previous_publication_id FROM ops.publication_attempts WHERE publication_id=%s",
+            (history["publication_id"],),
+        )[0]
+        self.assertIsNone(attempt["previous_publication_id"])
+
     def test_publication_failure_idempotency_corrections_and_restore(self):
         first_release = self.load(self.f.rows)
         first = publish(self.root, self.db, first_release, "test")

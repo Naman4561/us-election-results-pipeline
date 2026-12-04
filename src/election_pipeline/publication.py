@@ -423,9 +423,20 @@ def votes_changed(conn, publication_id, previous_id):
     )
 
 
-def promote(conn, metadata, attempt_id, schema, code_hash, status, attested=None):
+def promote(
+    conn, metadata, attempt_id, schema, code_hash, status, attested=None, *, historical=False,
+    after=None,
+):  # fmt: skip
+    """Freeze the candidate as a publication and make it the source's live one.
+
+    ``historical`` freezes it without making it live (adopting a retired source's history,
+    ``deployment/adopt.py``): it need not be newer than the live one, the live one is left
+    alone, and ``after`` (the publication adopted just before it, or None) is what its vote
+    totals are compared with, for the time they first changed.
+    """
     current = current_publication(conn, metadata["source_id"])
-    require_forward_release(conn, current, metadata)
+    if not historical:
+        require_forward_release(conn, current, metadata)
 
     releases = (
         "stg_releases" if metadata["dataset"] == "election_results" else "stg_demographic_releases"
@@ -504,10 +515,17 @@ def promote(conn, metadata, attempt_id, schema, code_hash, status, attested=None
                 raise ValueError(f"No rows copied from {model}")
 
         if metadata["dataset"] == "election_results":
-            votes_changed(conn, publication_id, current and current["publication_id"])
+            votes_changed(
+                conn, publication_id, after if historical else current and current["publication_id"]
+            )
 
-    activate(conn, publication_id, metadata["source_id"])
-    outcome = "skipped" if current and current["publication_id"] == publication_id else "published"
+    if not historical:
+        activate(conn, publication_id, metadata["source_id"])
+    outcome = (
+        "skipped"
+        if not historical and current and current["publication_id"] == publication_id
+        else "published"
+    )
 
     conn.execute(
         """
@@ -519,7 +537,7 @@ def promote(conn, metadata, attempt_id, schema, code_hash, status, attested=None
         (
             outcome,
             publication_id,
-            current["publication_id"] if current else None,
+            current["publication_id"] if current and not historical else None,
             attempt_id,
         ),
     )
@@ -882,11 +900,13 @@ def same_record(current, record):
     return held == record
 
 
-def prepare(root, db, release_id, status, *, skip_current=False, attested=None):
+def prepare(root, db, release_id, status, *, skip_current=False, attested=None, historical=False):
     """Transform and validate one release; retain an immutable checked checkpoint.
 
     An official status needs the state's own source to mark the snapshot official, or
-    an operator's ``attested`` certification (see ``attestation``).
+    an operator's ``attested`` certification (see ``attestation``). A ``historical``
+    release (see ``promote``) is compared with nothing live, and one already published
+    with this code and status is not built again.
     """
     if status not in STATUSES:
         raise ValueError("Status must be test, unofficial or official")
@@ -919,7 +939,20 @@ def prepare(root, db, release_id, status, *, skip_current=False, attested=None):
             if not live or live["raw_sha256"] != metadata["raw_sha256"]:
                 raise ValueError("Only the currently published snapshot can be approved")
         code_hash = project_hash(root, metadata)
-        if skip_current:
+        if historical:
+            existing = conn.execute(
+                "SELECT publication_id FROM serving.publications WHERE source_id = %s "
+                "AND release_id = %s AND transform_sha256 = %s AND status = %s "
+                "AND attestation IS NULL",
+                (metadata["source_id"], release_id, code_hash, status),
+            ).fetchone()
+            if existing:
+                return {
+                    "outcome": "already_current",
+                    "publication_id": str(existing["publication_id"]),
+                    "release_id": release_id,
+                }
+        elif skip_current:
             current = current_publication(conn, metadata["source_id"])
             if (
                 current
@@ -985,7 +1018,7 @@ def prepare(root, db, release_id, status, *, skip_current=False, attested=None):
             raise
 
 
-def publish_prepared(root, db, candidate_id):
+def publish_prepared(root, db, candidate_id, *, historical=False, after=None):
     """Promote only the pinned release and table contents which passed validation."""
     with connect(db) as conn:
         attempt = conn.execute(
@@ -1017,6 +1050,8 @@ def publish_prepared(root, db, candidate_id):
                 attempt["transform_sha256"],
                 attempt["requested_status"],
                 attempt["attestation"],
+                historical=historical,
+                after=after,
             )
         # Promotion is committed before cleanup; a cleanup failure must not undo publication.
         try:
@@ -1044,11 +1079,17 @@ def discard(db, candidate_id):
     return {"outcome": "discarded", "candidate_id": str(candidate_id)}
 
 
-def publish(root, db, release_id, status, *, skip_current=False, attested=None):
-    result = prepare(root, db, release_id, status, skip_current=skip_current, attested=attested)
+def publish(
+    root, db, release_id, status, *, skip_current=False, attested=None, historical=False,
+    after=None,
+):  # fmt: skip
+    result = prepare(
+        root, db, release_id, status, skip_current=skip_current, attested=attested,
+        historical=historical,
+    )  # fmt: skip
     if result["outcome"] == "already_current":
         return result
-    return publish_prepared(root, db, result["candidate_id"])
+    return publish_prepared(root, db, result["candidate_id"], historical=historical, after=after)
 
 
 def restore(db, publication_id):

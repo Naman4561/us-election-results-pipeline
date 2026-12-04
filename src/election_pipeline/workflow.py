@@ -73,11 +73,16 @@ def run_source(
     prepare_only=False,
     check_only=False,
     attested=None,
+    historical=False,
+    after=None,
 ):
     """Retry committed stages idempotently. Replay does not publish by default.
 
     ``attested`` is an operator's certification of an official publication (see
     ``publication.attestation``).
+
+    ``historical`` publishes a replayed snapshot as history: it never becomes the live
+    publication (``publication.promote``); ``after`` is the publication adopted before it.
 
     ``prepare_only`` keeps a validated candidate for a later promotion. ``check_only``
     validates and discards one (a new release proving it can publish each source). It
@@ -91,6 +96,8 @@ def run_source(
         raise ValueError("--publish-replay requires --replay-sha256")
     if (prepare_only or check_only) and publish_replay:
         raise ValueError("Preparing or checking cannot publish a replay")
+    if historical and not publish_replay:
+        raise ValueError("Only a published replay can be historical")
 
     store = ArchiveStore(Path(data_dir), source)
 
@@ -301,6 +308,8 @@ def run_source(
                         status,
                         skip_current=True,
                         attested=attested,
+                        historical=historical,
+                        after=after,
                     ),
                 )
 
