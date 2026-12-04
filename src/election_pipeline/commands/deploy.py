@@ -8,7 +8,8 @@ from pathlib import Path
 
 from dotenv import dotenv_values
 
-from election_pipeline.deployment import catalog, control, dashboard, golive
+from election_pipeline.database import connect
+from election_pipeline.deployment import catalog, control, dashboard, golive, rename
 
 
 def main():
@@ -64,6 +65,12 @@ def main():
     editor.add_argument(
         "--apply", action="store_true", help="Write it; without this, show before and after"
     )
+    renamer = sub.add_parser(
+        "rename-source",
+        help="What renaming a source with its history would touch (a dry run: nothing changes)",
+    )
+    renamer.add_argument("--from", dest="old", required=True, help="The source's id now")
+    renamer.add_argument("--to", dest="new", required=True, help="The id it would have")
     certify = sub.add_parser("certify", help="Publish a source's certified results")
     certify.add_argument("--source", required=True)
     certify.add_argument(
@@ -198,6 +205,9 @@ def main():
             result = control.convert_import(path, args.source, prod, config)
         elif action == "set-acquisition":
             result = control.set_acquisition(path, args.source)
+        elif action == "rename-source":
+            with connect(control.db_settings(prod, writer=True)) as conn:
+                result = rename.plan(conn, path, prod["DATA_DIR"], state, args.old, args.new)
         elif action == "edit-catalog":
             operations = json.loads(args.plan.read_text(encoding="utf-8"))
             result = control.edit_catalog(path, operations, apply=args.apply)
