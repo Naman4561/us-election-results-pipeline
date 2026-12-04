@@ -201,11 +201,15 @@ def build_variables(metadata):
     }
     if metadata["dataset"] == "election_results":
         state = state_adapter(metadata["state"])
-        contests = metadata.get("parser_report", {}).get("contests")
+        report = metadata.get("parser_report", {})
+        contests, absent = report.get("contests"), report.get("absent_contests", [])
+        # A reader of an old era names the contests its archive never carried (``finish``'s
+        # ``absent``): they complete the state's set, but the build is of the ones it has.
         if (
             not isinstance(contests, list)
+            or not isinstance(absent, list)
             or contests != sorted(contests)
-            or not state.accepts(contests)
+            or not state.accepts({*contests, *absent})
         ):
             raise ValueError("Ingestion release has an invalid contest contract")
         variables.update(

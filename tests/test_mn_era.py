@@ -8,7 +8,9 @@ from pathlib import Path
 from election_pipeline.checks import InvalidArchive, validate_archive
 from election_pipeline.parsers import mn
 from election_pipeline.paths import repo_root
+from election_pipeline.publication import build_variables
 from election_pipeline.settings import load_config
+from election_pipeline.states import state_adapter
 
 SENATE_HOUSE = ["senate-county.txt", "senate.txt", "house-county.txt", "house.txt", "counties.txt"]
 
@@ -54,6 +56,33 @@ class EraTests(unittest.TestCase):
         path = self.archive([n for n in SENATE_HOUSE if n != "house.txt"])
         with self.assertRaises(InvalidArchive):
             validate_archive(path, mn.stored_source(path, self.source), self.settings)
+
+
+class ContractTests(unittest.TestCase):
+    def metadata(self, **report):
+        return {
+            "dataset": "election_results",
+            "state": "MN",
+            "release_id": 1,
+            "election_date": "2026-11-03",
+            "parser_report": report,
+        }
+
+    def test_an_era_without_the_governor_builds_the_races_it_has(self):
+        every = sorted(state_adapter("MN").races)
+        have = [race for race in every if race != "MN-ST-GOV"]
+        built = build_variables(self.metadata(contests=have, absent_contests=["MN-ST-GOV"]))
+        self.assertEqual(built["races"], have)
+
+    def test_the_same_contests_without_saying_they_are_absent_are_refused(self):
+        have = sorted(r for r in state_adapter("MN").races if r != "MN-ST-GOV")
+        with self.assertRaises(ValueError):
+            build_variables(self.metadata(contests=have))
+
+    def test_absent_contests_do_not_stand_in_for_a_contest_that_is_missing(self):
+        have = sorted(r for r in state_adapter("MN").races if r not in ("MN-ST-GOV", "MN-US-SEN-2"))
+        with self.assertRaises(ValueError):
+            build_variables(self.metadata(contests=have, absent_contests=["MN-ST-GOV"]))
 
 
 if __name__ == "__main__":
