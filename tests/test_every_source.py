@@ -243,6 +243,15 @@ class EverySourceTests(unittest.TestCase):
         )
         self.assertLessEqual(SYNTHETIC, results)
 
+    def test_no_map_draws_two_units_under_one_key(self):
+        # Results are matched to shapes by key: St. Louis County and St. Louis city once
+        # shared one, so county results would have landed on both shapes.
+        for path in sorted(STATIC.glob("??-map.json")):
+            # The national map (us-map.json) draws states, not counties.
+            counties = json.loads(path.read_text(encoding="utf-8")).get("counties", [])
+            keys = [county["id"] for county in counties]
+            self.assertEqual(len(keys), len(set(keys)), path.name)
+
     def test_every_snapshot_parses_verifies_converts_replays_and_draws(self):
         providers = {}
         for source_id in sorted(SNAPSHOTS):

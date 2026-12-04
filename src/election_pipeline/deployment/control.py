@@ -1288,6 +1288,137 @@ def set_acquisition(path, name):
     }
 
 
+EDITABLE_KEYS = frozenset(
+    {"acquisition", "paused", "final"}
+    | {"manual_max_age_seconds", "manual_final", "manual_final_counties"}
+)
+# What a source's entry holds once it has been prepared, published or imported by hand. An
+# entry with any of these has history in the database that its name is the key to.
+HISTORY_KEYS = frozenset(
+    {"candidate_id", "publication_id", "published_at", "manual_candidate", "manual_snapshot"}
+)
+
+
+def edited_catalog(value, operations):
+    """``value`` with the plan's operations applied to its sources, checked as a whole.
+
+    Each operation is a dict with ``op`` and ``source``:
+
+    * ``set`` (``values``) and ``unset`` (``keys``) change only keys that no other command owns
+      (``EDITABLE_KEYS``); ``public``, ``enabled`` and ``status`` move through the dashboard,
+      ``register``, ``disable`` and ``certify``, and receipts are written by what makes them;
+    * ``add`` registers a configured source as ``register`` does;
+    * ``remove`` and ``rename`` need a disabled, private entry with no history, since the
+      source's name is what its snapshots and publications are stored under.
+
+    The result must pass ``catalog.validate``, so no edit can leave a catalog the dashboard
+    and worker would refuse.
+    """
+    result = json.loads(json.dumps(value))
+    sources = result["sources"]
+    for step in operations:
+        op, name = step.get("op"), step.get("source")
+        if op not in ("set", "unset", "add", "remove", "rename") or not isinstance(name, str):
+            raise ValueError(
+                f"Each operation needs an op (set, unset, add, remove, rename) and a source: {step}"
+            )
+        extra = set(step) - {
+            "op",
+            "source",
+            {"set": "values", "unset": "keys", "rename": "to"}.get(op, ""),
+        }
+        if extra:
+            raise ValueError(f"{op} {name}: unexpected {sorted(extra)}")
+        if op == "add":
+            if name in sources:
+                raise ValueError(f"{name} is already in the catalog")
+            if catalog.configured().get(name) is None:
+                raise ValueError(f"{name} is not a configured source")
+            sources[name] = {
+                "acquisition": "http",
+                "enabled": False,
+                "public": False,
+                "status": "unofficial",
+            }
+            continue
+        entry = sources.get(name)
+        if entry is None:
+            raise ValueError(f"{name} is not in the catalog")
+        if op in ("set", "unset"):
+            keys = step.get("values" if op == "set" else "keys")
+            if not keys or not set(keys) <= EDITABLE_KEYS:
+                refused = sorted(set(keys or ()) - EDITABLE_KEYS)
+                raise ValueError(
+                    f"{op} {name}: name keys among {sorted(EDITABLE_KEYS)}"
+                    + (f"; {refused} are changed by their own commands" if refused else "")
+                )
+            if op == "set":
+                entry.update(step["values"])
+            else:
+                for key in keys:
+                    entry.pop(key, None)
+            continue
+        if entry["enabled"] or entry["public"] or HISTORY_KEYS & set(entry):
+            raise ValueError(
+                f"{op} {name}: only a disabled, private entry with no history can {op}; "
+                "its name keys the stored snapshots and publications"
+            )
+        if op == "remove":
+            del sources[name]
+        else:
+            target = step.get("to")
+            if not isinstance(target, str) or target in sources:
+                raise ValueError(f"rename {name}: 'to' must be a name not in the catalog")
+            sources[target] = sources.pop(name)
+    return catalog.validate(result)
+
+
+def changed_entries(before, after):
+    return {
+        name: {"before": before["sources"].get(name), "after": after["sources"].get(name)}
+        for name in sorted(set(before["sources"]) | set(after["sources"]))
+        if before["sources"].get(name) != after["sources"].get(name)
+    }
+
+
+def edit_catalog(path, operations, *, apply=False):
+    """Plan, and with ``apply`` make, an edit of the catalog's sources (see ``edited_catalog``).
+
+    Without ``apply`` nothing is written: the result shows each changed entry before and
+    after, so the plan can be read before it is run. ``drift`` names the edited sources whose
+    acquisition then differs from the election definition's, which the monitor would report.
+    """
+    declared = catalog.acquisition()
+    changes = {}
+
+    def change(value):
+        after = edited_catalog(value, operations)
+        changes.update(changed_entries(value, after))
+        value["sources"] = after["sources"]
+
+    if not operations:
+        raise ValueError("The plan has no operations")
+    value = catalog.read(path)
+    change(value)
+    if apply and changes:
+        # Run again under the catalog's lock: the plan applied is the plan checked, on the
+        # catalog as it is then.
+        changes.clear()
+        catalog.update(path, change)
+    drift = sorted(
+        name
+        for name, pair in changes.items()
+        if pair["after"]
+        and name in declared
+        and pair["after"]["acquisition"] != declared[name].mode
+    )
+    return {
+        "outcome": ("edited" if apply else "dry_run") if changes else "unchanged",
+        "changes": changes,
+        **({"drift": drift} if drift else {}),
+    }
+
+
 def mark_final(path, name):
     """Record that a paused collected source's results are final until the state certifies
     (Mississippi, every county certified before the statewide canvass): its pause is then

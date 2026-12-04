@@ -375,6 +375,14 @@ def main():
         # Virginia's independent cities and Baltimore City share base names with counties
         # (Fairfax County / Fairfax city), so those states key counties by full name.
         label = "NAME" if code in FULL_NAME_STATES else "BASENAME"
+        if code not in TOWN_STATES and label == "BASENAME":
+            # Missouri's St. Louis County and St. Louis city share a base name: only the
+            # units that collide keep their full Census name, so each has its own key.
+            shared = Counter(county_key(f["attributes"]["BASENAME"]) for f in counties)
+            for f in counties:
+                a = f["attributes"]
+                a["LABEL"] = a["NAME"] if shared[county_key(a["BASENAME"])] > 1 else a["BASENAME"]
+            label = "LABEL"
         if code in TOWN_STATES:
             # Census marks open water (Connecticut's Long Island Sound) as a subdivision
             # "not defined"; no one votes there.

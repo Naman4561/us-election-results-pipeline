@@ -56,6 +56,14 @@ def main():
         "convert-import",
     ):
         sub.add_parser(name).add_argument("--source", required=True)
+    editor = sub.add_parser(
+        "edit-catalog",
+        help="Check, and with --apply make, a planned edit of the catalog's sources",
+    )
+    editor.add_argument("--plan", type=Path, required=True, help="A JSON list of operations")
+    editor.add_argument(
+        "--apply", action="store_true", help="Write it; without this, show before and after"
+    )
     certify = sub.add_parser("certify", help="Publish a source's certified results")
     certify.add_argument("--source", required=True)
     certify.add_argument(
@@ -190,6 +198,9 @@ def main():
             result = control.convert_import(path, args.source, prod, config)
         elif action == "set-acquisition":
             result = control.set_acquisition(path, args.source)
+        elif action == "edit-catalog":
+            operations = json.loads(args.plan.read_text(encoding="utf-8"))
+            result = control.edit_catalog(path, operations, apply=args.apply)
         elif action == "mark-unofficial":
             result = control.mark_unofficial(path, args.source)
         elif action == "certify":

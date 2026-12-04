@@ -581,6 +581,83 @@ class DeploymentTests(unittest.TestCase):
             },
         )
 
+    def test_edit_catalog_shows_before_and_after_and_writes_nothing_without_apply(self):
+        plan = [
+            {"op": "set", "source": NC, "values": {"paused": True}},
+            {"op": "rename", "source": GA, "to": "ak_2026_general"},
+            {"op": "remove", "source": SC},
+        ]
+        before = json.dumps(catalog.read(self.path), sort_keys=True)
+        result = control.edit_catalog(self.path, plan)
+        self.assertEqual(result["outcome"], "dry_run")
+        self.assertEqual(sorted(result["changes"]), ["ak_2026_general", GA, NC, SC])
+        self.assertNotIn("paused", result["changes"][NC]["before"])
+        self.assertTrue(result["changes"][NC]["after"]["paused"])
+        self.assertIsNone(result["changes"][SC]["after"])
+        self.assertIsNone(result["changes"]["ak_2026_general"]["before"])
+        self.assertEqual(json.dumps(catalog.read(self.path), sort_keys=True), before)
+        # Nothing to change is said so, and a plan with no steps is a mistake.
+        same = [{"op": "set", "source": NC, "values": {"acquisition": "http"}}]
+        self.assertEqual(control.edit_catalog(self.path, same)["outcome"], "unchanged")
+        with self.assertRaisesRegex(ValueError, "no operations"):
+            control.edit_catalog(self.path, [])
+
+    def test_edit_catalog_refuses_what_other_commands_own_or_would_orphan_history(self):
+        def refused(plan, message):
+            with self.assertRaisesRegex(ValueError, message):
+                control.edit_catalog(self.path, plan)
+
+        # Visibility, status and receipts have commands that check what they change.
+        for key in ("public", "enabled", "status", "publication_id"):
+            refused([{"op": "set", "source": GA, "values": {key: True}}], "own commands")
+        refused([{"op": "unset", "source": NC, "keys": ["status"]}], "own commands")
+        refused([{"op": "set", "source": NC, "values": {}}], "name keys")
+        refused(
+            [{"op": "set", "source": NC, "color": "red", "values": {"paused": True}}], "unexpected"
+        )
+        refused([{"op": "frobnicate", "source": NC}], "needs an op")
+        refused([{"op": "set", "source": "zz_2026_general", "values": {"paused": True}}], "not in")
+        # A source that is live, or has been prepared, published or imported, keeps its name.
+        refused([{"op": "remove", "source": NC}], "no history")
+        refused([{"op": "rename", "source": KY, "to": "ak_2026_general"}], "no history")
+        self.value["sources"][GA]["publication_id"] = "p1"
+        self.save()
+        refused([{"op": "remove", "source": GA}], "no history")
+        # The result must be a catalog the dashboard and worker accept.
+        refused([{"op": "set", "source": GA, "values": {"paused": True}}], "paused")
+        refused([{"op": "rename", "source": SC, "to": "not_configured"}], "unconfigured")
+        refused([{"op": "rename", "source": SC, "to": GA}], "not in the catalog")
+        refused([{"op": "add", "source": GA}], "already in")
+        refused([{"op": "add", "source": "not_configured"}], "not a configured source")
+
+    @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
+    def test_edit_catalog_applies_a_checked_plan_under_the_lock_and_reports_drift(self):
+        plan = [
+            {"op": "set", "source": NC, "values": {"paused": True}},
+            {"op": "rename", "source": SC, "to": "ak_2026_general"},
+        ]
+        generation = catalog.read(self.path)["generation"]
+        result = control.edit_catalog(self.path, plan, apply=True)
+        self.assertEqual(result["outcome"], "edited")
+        value = catalog.read(self.path)
+        self.assertEqual(value["generation"], generation + 1)
+        self.assertTrue(value["sources"][NC]["paused"])
+        self.assertIn("ak_2026_general", value["sources"])
+        self.assertNotIn(SC, value["sources"])
+        # A plan that does nothing writes nothing.
+        again = [{"op": "set", "source": NC, "values": {"paused": True}}]
+        self.assertEqual(control.edit_catalog(self.path, again, apply=True)["outcome"], "unchanged")
+        self.assertEqual(catalog.read(self.path)["generation"], generation + 1)
+        # An entry that no longer matches what the election definition says is reported.
+        manual = {"op": "set", "source": KY, "values": {"acquisition": "manual"}}
+        with patch.object(
+            catalog,
+            "acquisition",
+            return_value={KY: Acquisition(mode="http", final=None, max_age_seconds=None)},
+        ):
+            result = control.edit_catalog(self.path, [manual], apply=True)
+        self.assertEqual(result["drift"], [KY])
+
     @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
     def test_convert_import_runs_offline_in_the_release_image_for_a_paused_http_source(self):
         wi = "wi_2026_general"

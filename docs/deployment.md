@@ -208,6 +208,20 @@ zip, then its counties polled). To `http` the entry must be enabled and is left 
 release collects nothing until `deploy resume`; the last publication stays served. To `manual` it
 must be paused or disabled. It edits nothing else.
 
+`deploy edit-catalog --plan FILE [--apply]` is the general editor, for a release whose sources
+do not fit a single-purpose command. The plan is a JSON list of operations on the catalog's
+sources: `{"op": "set", "source": S, "values": {...}}`, `{"op": "unset", "source": S, "keys":
+[...]}`, `{"op": "add", "source": S}` (registered as `register` does), `{"op": "remove",
+"source": S}` and `{"op": "rename", "source": S, "to": T}`. Without `--apply` nothing is
+written: it prints each changed entry before and after, and `drift` for any whose acquisition
+then differs from the election definition. With `--apply` the same plan is checked again under
+the catalog's lock and written only if the whole catalog still validates. It changes only
+`acquisition`, `paused`, `final` and the manual freshness keys; visibility, enabling and status
+keep their commands (dashboard activation, `register`, `disable`, `certify`), and receipts are
+never edited. `remove` and `rename` are refused for any entry that is live or has been prepared,
+published or imported, because its name keys the stored snapshots and publications: moving a
+live source to a new id is a data migration, not a catalog edit.
+
 A source whose counties were imported by hand as one zip (Wisconsin, Illinois) is moved to its county
 bundle with `deploy convert-import --source` once it is paused and HTTP: the first bundle is
 built offline from the zip, with every county, and nothing is published until the next run
