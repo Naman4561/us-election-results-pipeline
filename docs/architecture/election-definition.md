@@ -16,7 +16,7 @@ config/elections/2026-general/
   datasets/<name>.toml   # a source that is not a state's results (NC's absentee file)
   rosters/CT.json        # the reviewed candidates and counties of every race
   counties/CT.json       # the state's county table
-  tables/il-units.json   # other reviewed tables: county contracts, IL contests, NH towns, ...
+  tables/il-units.json   # other reviewed tables: county contracts (IL's: State Board; il-units-county.json: its own sites), IL contests, NH towns, ...
 config/methods.toml      # the vote methods a state may split results into
 ```
 

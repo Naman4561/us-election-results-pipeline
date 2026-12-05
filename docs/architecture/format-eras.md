@@ -42,6 +42,16 @@ an adoption reads it with the missing contests named.
    old definition and, if the new reader cannot read it, the old reader; add its fixture.
 4. Ship. Replays and reproductions then read each stored snapshot with its own era.
 
+## Illinois: a whole contract
+
+Illinois's source changed what it reads, not one file. On election night each county's own site was
+read (`tables/il-units-county.json`: 108 authorities, a dozen formats); after the canvass the State
+Board's county pages are (`tables/il-units.json`: 102 counties, one format). The source id did not
+change, so its publications and history stay one line. The module keeps both: the State Board's is the
+current contract, and the `county-bundle` era reads an election-night bundle under the county one
+(`il.using(il.COUNTY_TABLE)`), so older snapshots and the next election night still read. A bundle is
+that era when its recorded policy fingerprint is the county table's.
+
 ## Not covered
 
 - Texas's early `results.html` pages and Mississippi's first collection (a version-1 bundle under a

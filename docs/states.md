@@ -20,7 +20,7 @@ this page explains them.
 | Hawaii | Office of Elections `summary.txt` | Governor, House 1–2 (3) | No | Mail, in person |
 | Iowa | Clarity | Senate, Governor, House 1–4 (6) | All 99 counties | Election Day, absentee |
 | Idaho | Enhanced Voting | Senate, Governor, House 1–2 (4) | All 44 counties | Total only |
-| Illinois | Each election authority's own results (Clarity sites, or reports saved by hand), as a county bundle | Senate, Governor, House 1–17 (19) | Collected counties | Total only |
+| Illinois | The State Board's official canvass, county by county (a form), as a county bundle | Senate, Governor, House 1–17 (19) | Collected counties | Total only |
 | Indiana | Election Division results JSON | House 1–9 (9) | All counties of each district | Total only |
 | Kansas | Saved by hand from the results page | Senate, Governor, House 1–4 (6) | Reported counties | Total only |
 | Kentucky | State Board results pages, saved by hand | Senate, House 1–6 (7) | All 120 counties | Total only |
@@ -143,14 +143,16 @@ leaves it out rather than estimate it. A missing count is unknown, never zero.
 **County bundles** (a zip of a manifest and one member per county; see
 [data collection](architecture/data-collection.md#county-bundles))
 
-- **Illinois:** the State Board posts results only after its December canvass, so each of the 108
-  election authorities (102 counties and six city election commissions) is a unit of
-  `tables/il-units.json`: polled where a reader takes its site (Clarity, platinumelectionresults,
-  pollresults, GBS, livevoterturnout, Enhanced Voting, Chicago's results form) and saved by the operator
-  with a receipt and a signed review where not (`deploy import-county`). A county is published once
-  every authority in it is in, as their sum, and a count still under way is named as partial. Contest
-  titles and candidate spellings are in `tables/il-contests.json`; a name not in it is refused rather
-  than counted as a write-in. A canvass is read once.
+- **Illinois:** the State Board's official canvass, read from its county results page
+  (`ElectionVoteTotalsCounty.aspx`). The page is a form: each of the 102 counties is a unit of
+  `tables/il-units.json` read from the form posted back for it (format `sbe`, read once, as the canvass
+  is final); the county the page first shows (Adams) is the plain request, since a form posted for the
+  county already shown answers with no results. The six city commissions have no unit: their votes are
+  in their county's. A county is published once its page is read; the page has totals only, and named
+  write-ins are summed into one "Write-in" line. Contest titles and candidate spellings are in
+  `tables/il-contests.json`. Election night's contract (each authority's own site: Clarity, pollresults,
+  GBS and others, or a saved report) is kept in `tables/il-units-county.json` and read as the
+  `county-bundle` era ([format eras](architecture/format-eras.md#illinois-a-whole-contract)).
 - **Wisconsin:** the Elections Commission posts results only once it certifies, so each county's own
   report is collected, polled where the county answers and saved by hand where not. Readers take the
   layouts that recur, each checked against the totals it prints; any other report is transcribed into a
