@@ -1,0 +1,31 @@
+{
+ "about": "Pages of the Illinois State Board of Elections' county results (https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d, the 2026 General Election), kept unchanged as the pipeline's reader saw them. Each county's page is the answer to the page's own form posted with that county selected. Gzip-compressed; the SHA-256 is of the page.",
+ "fetched": "2026-12-05",
+ "files": {
+  "ADAMS.html.gz": {
+   "sha256": "d9668124c3d77bb2f9c874044869cb67749016eeeed9ec141568aa4da3013c5e",
+   "bytes": 201778,
+   "what": "Adams County: the page as first shown (a plain request), Adams being the county it shows"
+  },
+  "ADAMS-posted.html.gz": {
+   "sha256": "1d254e41e233e766050542ff4adf356869ca953f11121837508785c93bad9a17",
+   "bytes": 172889,
+   "what": "what the page's form answers when it is posted with Adams selected: the race list and no results"
+  },
+  "ALEXANDER.html.gz": {
+   "sha256": "b4d85def611530d01fd095453187b26083992def468d4616ca316b604649a2d0",
+   "bytes": 237863,
+   "what": "Alexander County, the form posted with Alexander selected"
+  },
+  "COOK.html.gz": {
+   "sha256": "1e1d4239fbc3660d63f18e43d45f426234a63617b6b600f00ca64bc2810fd49b",
+   "bytes": 1571258,
+   "what": "Cook County (which holds the City of Chicago's election commission; many House districts), the form posted with Cook selected"
+  },
+  "KNOX.html.gz": {
+   "sha256": "37eca3d56b9a436425b7b4c653248859f3d9326ef73df47e5ec37fb85bdcf149",
+   "bytes": 251765,
+   "what": "Knox County (which holds the City of Galesburg's election commission), the form posted with Knox selected"
+  }
+ }
+}

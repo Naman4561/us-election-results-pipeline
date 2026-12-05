@@ -275,3 +275,53 @@ def gbs_results(raw, titles, report, label, *, date):
             raise ValueError(f"{label} {race}: unexpected precincts reporting")
         found[race] = (lines, (reporting, total))
     return found, datetime.fromisoformat(election["lastUpdated"])
+
+
+def sbe_selected(markup, control):
+    """The text of the option the State Board's results form shows selected in ``control``."""
+    block = re.search(r"<select[^>]*" + control + r".*?</select>", markup, re.S)
+    chosen = block and re.search(r'<option[^>]*selected="selected"[^>]*>([^<]*)<', block[0])
+    if chosen is None:
+        raise ValueError(f"The page's {control} has no selection")
+    return " ".join(unescape(chosen[1]).split())
+
+
+def sbe_results(raw, titles, label, *, date):
+    """{race: (lines, None)} and no update time, from the State Board of Elections' county page
+    (ElectionVoteTotalsCounty.aspx) for the 2026 general election: the board's official canvass of
+    one county, its election authorities' results added up. The page must show the election and
+    the county asked for: it is a form, and a request that does not change the county it shows
+    comes back with the race list and no results. ``titles`` is {the board's contest title:
+    race}; a contest not in it is not ours. Each contest's candidates must add up to its printed
+    total; a line with no party is a write-in the board names."""
+    page = raw.decode("utf-8")
+    if sbe_selected(page, "ddlElections") != f"{date[:4]} GENERAL ELECTION":
+        raise ValueError(f"{label}: the page shows another election")
+    shown = sbe_selected(page, "ddlJurisdictions")
+    if re.sub(r"[^A-Z]", "", shown.upper()) != re.sub(r"[^A-Z]", "", label.upper()):
+        raise ValueError(f"{label}: the page shows {shown}")
+    marks = list(re.finditer(r"<asp:Label[^>]*>([^<]+)</asp:Label>", page))
+    found = {}
+    for position, mark in enumerate(marks):
+        end = marks[position + 1].start() if position + 1 < len(marks) else len(page)
+        table = re.search(r"<table.*?</table>", page[mark.end() : end], re.S)
+        race = titles.get(" ".join(unescape(mark[1]).split()))
+        if table is None or race is None:
+            continue
+        if race in found:
+            raise ValueError(f"{label} {race}: contest printed twice")
+        rows = cells(table[0])[0]
+        if [c.lower() for c in rows[0][:3]] != ["candidate", "party", "total votes"]:
+            raise ValueError(f"{label} {race}: unexpected table")
+        *body, last = rows[1:]
+        if not body or last[0] != "Vote Totals":
+            raise ValueError(f"{label} {race}: no vote totals")
+        lines = []
+        for name, party, votes, *_ in body:
+            lines.append((name if party else f"{name} (write-in)", formatted_count(votes)))
+        if sum(v for _, v in lines) != formatted_count(last[2]):
+            raise ValueError(f"{label} {race}: candidates do not add up to the printed total")
+        found[race] = (lines, None)
+    if not found:
+        raise ValueError(f"{label}: the page shows no results")
+    return found, None

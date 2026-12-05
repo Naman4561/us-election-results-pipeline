@@ -88,6 +88,7 @@ FORMATS = (
     "pollresults",
     "gbs",
     "enhanced_voting",
+    "sbe",
     "review",
 )
 # The six city election commissions and the county each lies in; every other authority
@@ -124,6 +125,28 @@ MANUAL_COMPLETE = True  # a county saved by hand is complete coverage, not a sta
 COUNTY_BASIS = "collected_county_reports"
 ACQUISITIONS = ("poll", "saved", "review")
 stamp = county_bundle.stamp
+
+
+def ordinal(number):
+    """``12`` as the State Board prints a district: 12TH."""
+    suffix = (
+        "TH" if 10 <= number % 100 <= 20 else {1: "ST", 2: "ND", 3: "RD"}.get(number % 10, "TH")
+    )
+    return f"{number}{suffix}"
+
+
+def sbe_titles():
+    """{the State Board's title of a contest: race} for the races this pipeline publishes."""
+    races = adapter_races()
+    titles = {"GOVERNOR AND LIEUTENANT GOVERNOR": "IL-ST-GOV"}
+    for race in races:
+        if "-US-SEN-" in race:
+            titles["UNITED STATES SENATOR"] = race
+        elif "-US-HOU-" in race:
+            titles[f"{ordinal(int(race.rsplit('-', 1)[1]))} CONGRESS"] = race
+    if not set(titles.values()) <= set(races):
+        raise ValueError("Illinois's State Board titles name a race the state does not have")
+    return titles
 
 
 def key_of(name):
@@ -323,6 +346,10 @@ def read_authority(kind, data, authority, report, date, label, settings, site=No
             else sites.pollresults_results
         )
         return reader(raw, titles, label, date=date)
+    if kind == "sbe":
+        if len(data) != 1:
+            raise ValueError(f"{label}: a State Board county is one page")
+        return sites.sbe_results(next(iter(data.values())), sbe_titles(), label, date=date)
     if kind == "chicago":
         # Each file's role is the race it was requested for, under the name the bundle stored
         # it by (IL-SEN, IL-01: ids before they named their level); the race is what it is now.
