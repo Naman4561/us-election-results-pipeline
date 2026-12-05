@@ -224,234 +224,341 @@ def build_parser():
     return parser
 
 
+class Context:
+    """What every subcommand handler needs: its arguments and the deployment's settings."""
+
+    def __init__(self, args, config, prod):
+        self.args = args
+        self.config = config
+        self.prod = prod
+        self.path = Path(config["CATALOG_FILE"])
+        self.state = Path(config["CONTROL_STATE_DIR"])
+
+    def writer(self):
+        return control.db_settings(self.prod, writer=True)
+
+
+def attestation(args):
+    """The attested-by record a certification carries, stamped now."""
+    return {
+        "evidence_url": args.evidence_url,
+        "certified_on": args.certified_on,
+        "attested_by": args.attested_by,
+        "attested_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+def do_status(ctx):
+    value = catalog.read(ctx.path)
+    return {
+        "generation": value["generation"],
+        "release": value["release"]["revision"],
+        "dashboard": value["dashboard"]["name"],
+        "sources": {
+            n: {k: e[k] for k in ("acquisition", "enabled", "public", "status")}
+            for n, e in value["sources"].items()
+        },
+    }
+
+
+def do_release(ctx):
+    a = ctx.args
+    return control.release(
+        ctx.path, a.release, a.image, ctx.prod, ctx.config, a.moved_source, a.check_all
+    )
+
+
+def do_rollback_release(ctx):
+    return control.rollback_release(ctx.path, ctx.config)
+
+
+def do_reproduce(ctx):
+    a = ctx.args
+    return control.reproduce(ctx.path, ctx.prod, ctx.config, a.source, a.check_all)
+
+
+def do_prepare(ctx):
+    return control.prepare(ctx.path, ctx.args.source, ctx.prod, ctx.config)
+
+
+def do_promote(ctx):
+    return control.promote(ctx.path, ctx.args.source, ctx.prod, ctx.config)
+
+
+def do_register(ctx):
+    return control.register(ctx.path, ctx.args.source)
+
+
+def do_disable(ctx):
+    return control.disable(ctx.path, ctx.args.source)
+
+
+def do_pause(ctx):
+    return control.pause(ctx.path, ctx.args.source, True)
+
+
+def do_resume(ctx):
+    return control.pause(ctx.path, ctx.args.source, False)
+
+
+def do_final(ctx):
+    return control.mark_final(ctx.path, ctx.args.source)
+
+
+def do_convert_import(ctx):
+    return control.convert_import(ctx.path, ctx.args.source, ctx.prod, ctx.config)
+
+
+def do_set_acquisition(ctx):
+    return control.set_acquisition(ctx.path, ctx.args.source)
+
+
+def do_rename_source(ctx):
+    a = ctx.args
+    backups = ctx.config.get("BACKUP_DIR", rename.BACKUPS)
+    settings = ctx.writer()
+    if a.apply:
+        return rename.apply(
+            settings,
+            ctx.path,
+            ctx.prod["DATA_DIR"],
+            ctx.state,
+            a.old,
+            a.new,
+            backups_dir=backups,
+            require_idle=control.require_no_backup,
+        )
+    with connect(settings) as conn:
+        return rename.plan(conn, ctx.path, ctx.prod["DATA_DIR"], ctx.state, a.old, a.new, backups)
+
+
+def adoption_job(ctx):
+    """The function that runs one snapshot's adoption in a job container of the live release."""
+    image = catalog.read(ctx.path)["release"]["image_id"]
+
+    def job(source_id, sha256, status, after):
+        arguments = ["scripts/run_adopt.py", "--source", source_id]
+        arguments += ["--sha256", sha256, "--status", status]
+        arguments += ["--after", after] if after else []
+        try:
+            output = containers.run_job(
+                image,
+                ctx.prod,
+                ctx.config,
+                arguments,
+                timeout=int(ctx.config.get("JOB_TIMEOUT", "240")),
+            )
+        except Exception as error:
+            raise RuntimeError(control.redacted(str(error), ctx.prod)) from None
+        return [json.loads(x) for x in output.splitlines() if x.startswith("{")][-1]
+
+    return job
+
+
+def do_adopt_history(ctx):
+    a = ctx.args
+    data = ctx.prod["DATA_DIR"]
+    settings = ctx.writer()
+    if a.apply:
+        return adopt.apply(
+            settings,
+            data,
+            ctx.state,
+            a.old,
+            a.new,
+            adoption_job(ctx),
+            limit=a.limit,
+            require_idle=control.require_no_backup,
+            changed_only=a.changed_only,
+        )
+    with connect(settings) as conn:
+        return adopt.plan(conn, data, a.old, a.new, a.changed_only)
+
+
+def do_retire_source(ctx):
+    a = ctx.args
+    settings = ctx.writer()
+    if a.restore:
+        return retire.restore(settings, a.old)
+    if not a.new:
+        raise ValueError("Name the source that replaced it with --into")
+    configured = set(catalog.configured())
+    known = set(catalog.read(ctx.path)["sources"])
+    data = ctx.prod["DATA_DIR"]
+    if a.apply:
+        return retire.apply(
+            settings,
+            a.old,
+            a.new,
+            configured,
+            known,
+            data,
+            changed_only=a.changed_only,
+            leave_unadopted=a.leave_unadopted,
+        )
+    with connect(settings) as conn:
+        return retire.plan(conn, a.old, a.new, configured, known, data, a.changed_only)
+
+
+def do_edit_catalog(ctx):
+    operations = json.loads(ctx.args.plan.read_text(encoding="utf-8"))
+    return control.edit_catalog(ctx.path, operations, apply=ctx.args.apply)
+
+
+def do_mark_unofficial(ctx):
+    return control.mark_unofficial(ctx.path, ctx.args.source)
+
+
+def do_certify(ctx):
+    a = ctx.args
+    attested = certified = None
+    if a.certified_file:
+        certified = {
+            "file": a.certified_file,
+            "sha256": a.sha256,
+            "downloaded_at": a.downloaded_at,
+            "name": a.certified_name,
+        }
+    if a.approve_snapshot or a.certified_file:
+        attested = attestation(a)
+        if a.pending_contest:
+            attested["pending_contests"] = sorted(set(a.pending_contest))
+        if a.pending_note:
+            attested["pending_note"] = a.pending_note
+    elif a.pending_contest or a.pending_note:
+        raise ValueError("Pending races go with an attested certification, not a feed's")
+    return control.certify(
+        ctx.path,
+        a.source,
+        ctx.prod,
+        ctx.config,
+        approve=a.approve_snapshot,
+        certified=certified,
+        attested=attested,
+    )
+
+
+def do_import_county(ctx):
+    a = ctx.args
+    if bool(a.part) == bool(a.file):
+        raise ValueError("Give the county's --file, or one --part for each of its files")
+    files = dict(part.split("=", 1) for part in a.part) if a.part else a.file
+    return control.import_county(
+        ctx.path, a.county, files, a.review_json, ctx.prod, ctx.config, a.source
+    )
+
+
+def do_county_final(ctx):
+    return control.county_final(ctx.path, ctx.args.county)
+
+
+def do_ms_house(ctx):
+    a = ctx.args
+    return control.ms_house(ctx.path, a.enable, a.allow_missing, ctx.prod, ctx.config)
+
+
+def do_go_live(ctx):
+    a = ctx.args
+    acquire = None
+    if a.manual_file:
+        acquire = {
+            "file": a.manual_file,
+            "sha256": a.sha256,
+            "downloaded_at": a.downloaded_at,
+            "generated_at": a.generated_at,
+            "certified": a.certified_name,
+            "attested": attestation(a) if a.certified_name else None,
+        }
+    return golive.go_live(
+        ctx.path,
+        a.source,
+        ctx.prod,
+        ctx.config,
+        acquire=acquire,
+        final=a.final,
+        stop_before_activation=a.stop_before_activation,
+    )
+
+
+def do_start_dashboard(ctx):
+    return control.start_dashboard(ctx.path, ctx.args.source, ctx.prod, ctx.config)
+
+
+def do_activate(ctx):
+    a = ctx.args
+    candidate = json.loads(
+        (ctx.state / f"candidate-{a.candidate}.json").read_text(encoding="utf-8")
+    )
+    report = json.loads(a.restore_report.read_text(encoding="utf-8")) if a.restore_report else {}
+    return control.activate(ctx.path, candidate, report, ctx.config)
+
+
+def do_rollback_dashboard(ctx):
+    return control.rollback_dashboard(ctx.path, ctx.config)
+
+
+def do_recover_handoff(ctx):
+    with catalog.locked(ctx.path, exclusive=True):
+        dashboard.recover(ctx.state / "handoff.json")
+    return {"outcome": "recovered"}
+
+
+def do_discard_dashboard(ctx):
+    dashboard.stop_unused(ctx.args.name, catalog.read(ctx.path))
+    return {"outcome": "discarded"}
+
+
+def do_run(ctx):
+    """One worker cycle; its exit code is the command's, and it prints its own report."""
+    # systemd prevents overlapping cycles; this lock also covers manual invocations.
+    with catalog.locked(ctx.state / "worker.json", exclusive=True, nonblocking=True):
+        return control.run_enabled(ctx.path, ctx.prod, ctx.config)
+
+
+# Every subcommand's handler, keyed by its name. A handler returns the result to print as JSON.
+HANDLERS = {
+    "status": do_status,
+    "release": do_release,
+    "rollback-release": do_rollback_release,
+    "reproduce": do_reproduce,
+    "prepare": do_prepare,
+    "promote": do_promote,
+    "register": do_register,
+    "disable": do_disable,
+    "pause": do_pause,
+    "resume": do_resume,
+    "final": do_final,
+    "convert-import": do_convert_import,
+    "set-acquisition": do_set_acquisition,
+    "rename-source": do_rename_source,
+    "adopt-history": do_adopt_history,
+    "retire-source": do_retire_source,
+    "edit-catalog": do_edit_catalog,
+    "mark-unofficial": do_mark_unofficial,
+    "certify": do_certify,
+    "import-county": do_import_county,
+    "county-final": do_county_final,
+    "ms-house": do_ms_house,
+    "go-live": do_go_live,
+    "start-dashboard": do_start_dashboard,
+    "activate": do_activate,
+    "rollback-dashboard": do_rollback_dashboard,
+    "recover-handoff": do_recover_handoff,
+    "discard-dashboard": do_discard_dashboard,
+}
+
+
 def main():
     args = build_parser().parse_args()
     config = dict(dotenv_values(args.config, interpolate=False))
     prod = dict(dotenv_values(config["PRODUCTION_ENV"], interpolate=False))
-    path = Path(config["CATALOG_FILE"])
-    state = Path(config["CONTROL_STATE_DIR"])
-    state.mkdir(parents=True, exist_ok=True, mode=0o755)
+    ctx = Context(args, config, prod)
+    ctx.state.mkdir(parents=True, exist_ok=True, mode=0o755)
     os.umask(0o077)
     try:
-        action = args.action
-        if action == "run":
-            # systemd prevents overlapping cycles; this lock also covers manual invocations.
-            with catalog.locked(state / "worker.json", exclusive=True, nonblocking=True):
-                return control.run_enabled(path, prod, config)
-        if action == "status":
-            value = catalog.read(path)
-            result = {
-                "generation": value["generation"],
-                "release": value["release"]["revision"],
-                "dashboard": value["dashboard"]["name"],
-                "sources": {
-                    n: {k: e[k] for k in ("acquisition", "enabled", "public", "status")}
-                    for n, e in value["sources"].items()
-                },
-            }
-        elif action == "release":
-            result = control.release(
-                path, args.release, args.image, prod, config, args.moved_source, args.check_all
-            )
-        elif action == "rollback-release":
-            result = control.rollback_release(path, config)
-        elif action == "reproduce":
-            result = control.reproduce(path, prod, config, args.source, args.check_all)
-        elif action in ("prepare", "promote"):
-            result = getattr(control, action)(path, args.source, prod, config)
-        elif action == "register":
-            result = control.register(path, args.source)
-        elif action == "disable":
-            result = control.disable(path, args.source)
-        elif action in ("pause", "resume"):
-            result = control.pause(path, args.source, action == "pause")
-        elif action == "final":
-            result = control.mark_final(path, args.source)
-        elif action == "convert-import":
-            result = control.convert_import(path, args.source, prod, config)
-        elif action == "set-acquisition":
-            result = control.set_acquisition(path, args.source)
-        elif action == "rename-source":
-            backups = config.get("BACKUP_DIR", rename.BACKUPS)
-            settings = control.db_settings(prod, writer=True)
-            if args.apply:
-                result = rename.apply(
-                    settings,
-                    path,
-                    prod["DATA_DIR"],
-                    state,
-                    args.old,
-                    args.new,
-                    backups_dir=backups,
-                    require_idle=control.require_no_backup,
-                )
-            else:
-                with connect(settings) as conn:
-                    result = rename.plan(
-                        conn, path, prod["DATA_DIR"], state, args.old, args.new, backups
-                    )
-        elif action == "adopt-history":
-            settings = control.db_settings(prod, writer=True)
-            if args.apply:
-                image = catalog.read(path)["release"]["image_id"]
-
-                def job(source_id, sha256, status, after):
-                    arguments = ["scripts/run_adopt.py", "--source", source_id]
-                    arguments += ["--sha256", sha256, "--status", status]
-                    arguments += ["--after", after] if after else []
-                    try:
-                        output = containers.run_job(
-                            image,
-                            prod,
-                            config,
-                            arguments,
-                            timeout=int(config.get("JOB_TIMEOUT", "240")),
-                        )
-                    except Exception as error:
-                        raise RuntimeError(control.redacted(str(error), prod)) from None
-                    return [json.loads(x) for x in output.splitlines() if x.startswith("{")][-1]
-
-                result = adopt.apply(
-                    settings,
-                    prod["DATA_DIR"],
-                    state,
-                    args.old,
-                    args.new,
-                    job,
-                    limit=args.limit,
-                    require_idle=control.require_no_backup,
-                    changed_only=args.changed_only,
-                )
-            else:
-                with connect(settings) as conn:
-                    result = adopt.plan(
-                        conn, prod["DATA_DIR"], args.old, args.new, args.changed_only
-                    )
-        elif action == "retire-source":
-            settings = control.db_settings(prod, writer=True)
-            if args.restore:
-                result = retire.restore(settings, args.old)
-            else:
-                if not args.new:
-                    raise ValueError("Name the source that replaced it with --into")
-                configured, known = set(catalog.configured()), set(catalog.read(path)["sources"])
-                if args.apply:
-                    result = retire.apply(
-                        settings,
-                        args.old,
-                        args.new,
-                        configured,
-                        known,
-                        prod["DATA_DIR"],
-                        changed_only=args.changed_only,
-                        leave_unadopted=args.leave_unadopted,
-                    )
-                else:
-                    with connect(settings) as conn:
-                        result = retire.plan(
-                            conn,
-                            args.old,
-                            args.new,
-                            configured,
-                            known,
-                            prod["DATA_DIR"],
-                            args.changed_only,
-                        )
-        elif action == "edit-catalog":
-            operations = json.loads(args.plan.read_text(encoding="utf-8"))
-            result = control.edit_catalog(path, operations, apply=args.apply)
-        elif action == "mark-unofficial":
-            result = control.mark_unofficial(path, args.source)
-        elif action == "certify":
-            attested = certified = None
-            if args.certified_file:
-                certified = {
-                    "file": args.certified_file,
-                    "sha256": args.sha256,
-                    "downloaded_at": args.downloaded_at,
-                    "name": args.certified_name,
-                }
-            if args.approve_snapshot or args.certified_file:
-                attested = {
-                    "evidence_url": args.evidence_url,
-                    "certified_on": args.certified_on,
-                    "attested_by": args.attested_by,
-                    "attested_at": datetime.now(timezone.utc).isoformat(),
-                }
-                if args.pending_contest:
-                    attested["pending_contests"] = sorted(set(args.pending_contest))
-                if args.pending_note:
-                    attested["pending_note"] = args.pending_note
-            elif args.pending_contest or args.pending_note:
-                raise ValueError("Pending races go with an attested certification, not a feed's")
-            result = control.certify(
-                path,
-                args.source,
-                prod,
-                config,
-                approve=args.approve_snapshot,
-                certified=certified,
-                attested=attested,
-            )
-        elif action == "import-county":
-            if bool(args.part) == bool(args.file):
-                raise ValueError("Give the county's --file, or one --part for each of its files")
-            files = dict(part.split("=", 1) for part in args.part) if args.part else args.file
-            result = control.import_county(
-                path, args.county, files, args.review_json, prod, config, args.source
-            )
-        elif action == "county-final":
-            result = control.county_final(path, args.county)
-        elif action == "ms-house":
-            result = control.ms_house(path, args.enable, args.allow_missing, prod, config)
-        elif action == "go-live":
-            acquire = None
-            if args.manual_file:
-                acquire = {
-                    "file": args.manual_file,
-                    "sha256": args.sha256,
-                    "downloaded_at": args.downloaded_at,
-                    "generated_at": args.generated_at,
-                    "certified": args.certified_name,
-                    "attested": {
-                        "evidence_url": args.evidence_url,
-                        "certified_on": args.certified_on,
-                        "attested_by": args.attested_by,
-                        "attested_at": datetime.now(timezone.utc).isoformat(),
-                    }
-                    if args.certified_name
-                    else None,
-                }
-            result = golive.go_live(
-                path,
-                args.source,
-                prod,
-                config,
-                acquire=acquire,
-                final=args.final,
-                stop_before_activation=args.stop_before_activation,
-            )
-        elif action == "start-dashboard":
-            result = control.start_dashboard(path, args.source, prod, config)
-        elif action == "activate":
-            candidate = json.loads(
-                (state / f"candidate-{args.candidate}.json").read_text(encoding="utf-8")
-            )
-            report = (
-                json.loads(args.restore_report.read_text(encoding="utf-8"))
-                if args.restore_report
-                else {}
-            )
-            result = control.activate(path, candidate, report, config)
-        elif action == "rollback-dashboard":
-            result = control.rollback_dashboard(path, config)
-        elif action == "recover-handoff":
-            with catalog.locked(path, exclusive=True):
-                dashboard.recover(state / "handoff.json")
-            result = {"outcome": "recovered"}
-        else:
-            dashboard.stop_unused(args.name, catalog.read(path))
-            result = {"outcome": "discarded"}
+        if args.action == "run":
+            return do_run(ctx)
+        result = HANDLERS[args.action](ctx)
         print(json.dumps(result, indent=2), flush=True)
         return 0
     except Exception as error:
