@@ -887,6 +887,116 @@ def verify_bundle(directory):
     return manifest
 
 
+def grant_restore_access(temporary_db, name, writer_role, reader_role):
+    """Let the writer create in the restored database, and the dashboard role connect to it."""
+    with connect(temporary_db) as admin:
+        admin.execute(sql.SQL("REVOKE ALL ON DATABASE {} FROM PUBLIC").format(sql.Identifier(name)))
+        admin.execute(
+            sql.SQL("GRANT CONNECT, CREATE, TEMPORARY ON DATABASE {} TO {}").format(
+                sql.Identifier(name),
+                sql.Identifier(writer_role),
+            )
+        )
+        admin.execute(
+            sql.SQL("GRANT CONNECT ON DATABASE {} TO {}").format(
+                sql.Identifier(name),
+                sql.Identifier(reader_role),
+            )
+        )
+
+
+def check_writer(restored, manifest, writer_role):
+    """The restored tables belong to the writer, and it can still write the state tables."""
+    restored.execute(sql.SQL("SET LOCAL ROLE {}").format(sql.Identifier(writer_role)))
+    for table in manifest["database_inventory"]:
+        schema, relation = table.split(".", 1)
+        owner = restored.execute(
+            "SELECT pg_get_userbyid(c.relowner) AS owner "
+            "FROM pg_class c "
+            "JOIN pg_namespace n ON n.oid=c.relnamespace "
+            "WHERE n.nspname=%s AND c.relname=%s",
+            (schema, relation),
+        ).fetchone()
+        if owner["owner"] != writer_role:
+            raise ValueError("Restored table ownership does not match the writer")
+
+    restored.execute("UPDATE ops.sources SET source_id=source_id WHERE false")
+    restored.execute(
+        "UPDATE serving.current_publications SET publication_id=publication_id WHERE false"
+    )
+
+
+def check_reader(restored, manifest, writer_role, reader_role):
+    """The dashboard role reads the published tables only, and changes none of them."""
+    restored.execute("GRANT USAGE ON SCHEMA serving TO election_dashboard")
+    restored.execute("GRANT SELECT ON ALL TABLES IN SCHEMA serving TO election_dashboard")
+    for schema in manifest.get("database_schemas", SCHEMAS):
+        if not re.fullmatch(r"[a-z]{2}", schema):
+            continue
+        for table in (
+            "county_candidate_results",
+            "contest_candidate_results",
+            "county_absentee_demographics",
+            "state_absentee_demographics",
+            "county_feed_status",
+        ):
+            relation = schema + "." + table
+            if relation in manifest["database_inventory"]:
+                restored.execute(
+                    sql.SQL("GRANT USAGE ON SCHEMA {} TO election_dashboard").format(
+                        sql.Identifier(schema)
+                    )
+                )
+                restored.execute(
+                    sql.SQL("GRANT SELECT ON {} TO election_dashboard").format(
+                        sql.Identifier(schema, table)
+                    )
+                )
+    if writer_role:
+        restored.execute(
+            sql.SQL(
+                "ALTER DEFAULT PRIVILEGES FOR ROLE {} IN SCHEMA serving "
+                "GRANT SELECT ON TABLES TO election_dashboard"
+            ).format(sql.Identifier(writer_role))
+        )
+
+    restored.execute(sql.SQL("SET LOCAL ROLE {}").format(sql.Identifier(reader_role)).as_string())
+    restored.execute("SELECT count(*) FROM serving.current_publications").fetchone()
+    published_tables = {
+        "county_candidate_results",
+        "contest_candidate_results",
+        "county_absentee_demographics",
+        "state_absentee_demographics",
+        "county_feed_status",
+    }
+    for relation in manifest["database_inventory"]:
+        schema, table = relation.split(".", 1)
+        if not re.fullmatch(r"[a-z]{2}", schema):
+            continue
+        if table in published_tables:
+            restored.execute(
+                sql.SQL("SELECT count(*) FROM {}").format(sql.Identifier(schema, table))
+            ).fetchone()
+            if restored.execute(
+                "SELECT has_table_privilege(current_user, %s, 'UPDATE') AS ok", (relation,)
+            ).fetchone()["ok"]:
+                raise ValueError("Restored dashboard can change state publications")
+        elif restored.execute(
+            "SELECT has_table_privilege(current_user, %s, 'SELECT') AS ok", (relation,)
+        ).fetchone()["ok"]:
+            raise ValueError("Restored dashboard can read state ingestion tables")
+
+    if restored.execute(
+        "SELECT has_table_privilege(current_user, 'serving.current_publications', 'UPDATE') AS ok"
+    ).fetchone()["ok"]:
+        raise ValueError("Restored dashboard role can change the current publication")
+
+    if restored.execute(
+        "SELECT has_schema_privilege(current_user, 'landing', 'USAGE') AS ok"
+    ).fetchone()["ok"]:
+        raise ValueError("Restored dashboard role can access landing data")
+
+
 def check_restore(
     root,
     db,
@@ -925,22 +1035,7 @@ def check_restore(
             created = True
 
         if writer_role:
-            with connect(temporary_db) as admin:
-                admin.execute(
-                    sql.SQL("REVOKE ALL ON DATABASE {} FROM PUBLIC").format(sql.Identifier(name))
-                )
-                admin.execute(
-                    sql.SQL("GRANT CONNECT, CREATE, TEMPORARY ON DATABASE {} TO {}").format(
-                        sql.Identifier(name),
-                        sql.Identifier(writer_role),
-                    )
-                )
-                admin.execute(
-                    sql.SQL("GRANT CONNECT ON DATABASE {} TO {}").format(
-                        sql.Identifier(name),
-                        sql.Identifier(reader_role),
-                    )
-                )
+            grant_restore_access(temporary_db, name, writer_role, reader_role)
 
         with (directory / "database.dump").open("rb") as handle:
             docker_command(
@@ -964,24 +1059,7 @@ def check_restore(
                 connect(temporary_db) as restored,
                 restored.transaction(force_rollback=True),
             ):
-                restored.execute(sql.SQL("SET LOCAL ROLE {}").format(sql.Identifier(writer_role)))
-                for table in manifest["database_inventory"]:
-                    schema, relation = table.split(".", 1)
-                    owner = restored.execute(
-                        "SELECT pg_get_userbyid(c.relowner) AS owner "
-                        "FROM pg_class c "
-                        "JOIN pg_namespace n ON n.oid=c.relnamespace "
-                        "WHERE n.nspname=%s AND c.relname=%s",
-                        (schema, relation),
-                    ).fetchone()
-                    if owner["owner"] != writer_role:
-                        raise ValueError("Restored table ownership does not match the writer")
-
-                restored.execute("UPDATE ops.sources SET source_id=source_id WHERE false")
-                restored.execute(
-                    "UPDATE serving.current_publications "
-                    "SET publication_id=publication_id WHERE false"
-                )
+                check_writer(restored, manifest, writer_role)
 
         with connect(temporary_db) as restored, restored.transaction():
             restored.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
@@ -1011,76 +1089,7 @@ def check_restore(
             }
 
         with connect(temporary_db) as restored, restored.transaction():
-            restored.execute("GRANT USAGE ON SCHEMA serving TO election_dashboard")
-            restored.execute("GRANT SELECT ON ALL TABLES IN SCHEMA serving TO election_dashboard")
-            for schema in manifest.get("database_schemas", SCHEMAS):
-                if not re.fullmatch(r"[a-z]{2}", schema):
-                    continue
-                for table in (
-                    "county_candidate_results",
-                    "contest_candidate_results",
-                    "county_absentee_demographics",
-                    "state_absentee_demographics",
-                    "county_feed_status",
-                ):
-                    relation = schema + "." + table
-                    if relation in manifest["database_inventory"]:
-                        restored.execute(
-                            sql.SQL("GRANT USAGE ON SCHEMA {} TO election_dashboard").format(
-                                sql.Identifier(schema)
-                            )
-                        )
-                        restored.execute(
-                            sql.SQL("GRANT SELECT ON {} TO election_dashboard").format(
-                                sql.Identifier(schema, table)
-                            )
-                        )
-            if writer_role:
-                restored.execute(
-                    sql.SQL(
-                        "ALTER DEFAULT PRIVILEGES FOR ROLE {} IN SCHEMA serving "
-                        "GRANT SELECT ON TABLES TO election_dashboard"
-                    ).format(sql.Identifier(writer_role))
-                )
-
-            restored.execute(
-                sql.SQL("SET LOCAL ROLE {}").format(sql.Identifier(reader_role)).as_string()
-            )
-            restored.execute("SELECT count(*) FROM serving.current_publications").fetchone()
-            published_tables = {
-                "county_candidate_results",
-                "contest_candidate_results",
-                "county_absentee_demographics",
-                "state_absentee_demographics",
-                "county_feed_status",
-            }
-            for relation in manifest["database_inventory"]:
-                schema, table = relation.split(".", 1)
-                if not re.fullmatch(r"[a-z]{2}", schema):
-                    continue
-                if table in published_tables:
-                    restored.execute(
-                        sql.SQL("SELECT count(*) FROM {}").format(sql.Identifier(schema, table))
-                    ).fetchone()
-                    if restored.execute(
-                        "SELECT has_table_privilege(current_user, %s, 'UPDATE') AS ok", (relation,)
-                    ).fetchone()["ok"]:
-                        raise ValueError("Restored dashboard can change state publications")
-                elif restored.execute(
-                    "SELECT has_table_privilege(current_user, %s, 'SELECT') AS ok", (relation,)
-                ).fetchone()["ok"]:
-                    raise ValueError("Restored dashboard can read state ingestion tables")
-
-            if restored.execute(
-                "SELECT has_table_privilege(current_user, "
-                "'serving.current_publications', 'UPDATE') AS ok"
-            ).fetchone()["ok"]:
-                raise ValueError("Restored dashboard role can change the current publication")
-
-            if restored.execute(
-                "SELECT has_schema_privilege(current_user, 'landing', 'USAGE') AS ok"
-            ).fetchone()["ok"]:
-                raise ValueError("Restored dashboard role can access landing data")
+            check_reader(restored, manifest, writer_role, reader_role)
 
         report.update(
             outcome="passed",

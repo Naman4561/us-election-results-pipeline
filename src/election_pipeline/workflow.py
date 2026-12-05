@@ -205,17 +205,20 @@ def run_source(
 
                 report["raw_sha256"] = digest
 
-                parsed = stage(
-                    "parse",
-                    lambda: parse_source(
-                        source,
-                        settings,
-                        store.root,
-                        sha256=digest,
-                        reference=reference,
-                        rereading=bool(replay_sha256),
-                    ),
-                )
+                def parse(sha256):
+                    return stage(
+                        "parse",
+                        lambda: parse_source(
+                            source,
+                            settings,
+                            store.root,
+                            sha256=sha256,
+                            reference=reference,
+                            rereading=bool(replay_sha256),
+                        ),
+                    )
+
+                parsed = parse(digest)
 
                 if (
                     check_only
@@ -233,17 +236,7 @@ def run_source(
                             "error": parsed.get("error"),
                         }
                         digest = report["raw_sha256"] = fallback
-                        parsed = stage(
-                            "parse",
-                            lambda: parse_source(
-                                source,
-                                settings,
-                                store.root,
-                                sha256=digest,
-                                reference=reference,
-                                rereading=bool(replay_sha256),
-                            ),
-                        )
+                        parsed = parse(digest)
 
                 if parsed["outcome"] not in ("parsed", "already_parsed"):
                     raise ValueError(f"Parsing failed: {parsed.get('error', parsed['outcome'])}")
