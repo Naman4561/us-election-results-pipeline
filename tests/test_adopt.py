@@ -191,6 +191,60 @@ class Fixture(unittest.TestCase):
         return run
 
 
+class ChangedOnlyTests(Fixture):
+    """With changed_only, a snapshot whose vote totals equal the one before it is left."""
+
+    def lay_out_votes(self):
+        """The usual layout, but snapshot 5's votes differ from 1 and 4 (which match each other)."""
+        self.lay_out(self.conn)
+        self.conn.execute(
+            "UPDATE serving.contest_results SET total_votes = 2, contest_votes = 2"
+            " WHERE publication_id IN ("
+            " SELECT p.publication_id FROM serving.publications p JOIN ops.snapshots s"
+            " USING (snapshot_id) WHERE s.source_id = %s AND s.raw_sha256 = %s)",
+            (OLD, sha_of(5)),
+        )
+
+    def test_the_plan_leaves_the_snapshot_that_changed_nothing(self):
+        self.lay_out_votes()
+        everything = adopt.plan(self.conn, self.data, OLD, NEW)
+        found = adopt.plan(self.conn, self.data, OLD, NEW, changed_only=True)
+        self.assertEqual(everything["to_adopt"], 3)  # 1, 4 and 5
+        self.assertEqual(found["to_adopt"], 2)  # 1 (the first) and 5 (votes changed)
+        self.assertEqual(found["unchanged_left"], 1)  # 4: the same votes as 1
+
+    def test_apply_adopts_only_the_snapshots_that_changed_and_chains_them(self):
+        self.lay_out_votes()
+        run = self.job(self.conn)
+        result = adopt.apply(
+            self.db,
+            self.data,
+            self.control,
+            OLD,
+            NEW,
+            run,
+            worker_lock=idle_lock,
+            changed_only=True,
+        )
+        self.assertEqual(result["outcome"], "adopted")
+        self.assertEqual((result["adopted"], result["left"]), (2, 0))
+        self.assertEqual([call[0] for call in run.calls], [sha_of(1), sha_of(5)])
+        self.assertIsNone(run.calls[0][2])
+        self.assertIsNotNone(run.calls[1][2])  # the second is compared with the first
+
+    def test_without_the_option_every_published_snapshot_is_adopted(self):
+        self.lay_out_votes()
+        run = self.job(self.conn)
+        result = adopt.apply(self.db, self.data, self.control, OLD, NEW, run, worker_lock=idle_lock)
+        self.assertEqual(result["adopted"], 3)
+
+    def test_the_first_snapshot_is_adopted_even_when_nothing_precedes_it(self):
+        self.lay_out(self.conn)
+        found = adopt.plan(self.conn, self.data, OLD, NEW, changed_only=True)
+        self.assertEqual(found["to_adopt"] + found["unchanged_left"], 3)
+        self.assertGreaterEqual(found["to_adopt"], 1)
+
+
 class PlanTests(Fixture):
     def test_the_plan_counts_what_it_would_adopt_and_why_the_rest_is_left(self):
         self.lay_out(self.conn)

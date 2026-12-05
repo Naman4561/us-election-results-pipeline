@@ -63,6 +63,32 @@ def candidates(conn, old):
     return conn.execute(CANDIDATES, {"old": old, "observed": list(OBSERVED), "kept": list(KEPT)})
 
 
+SIGNATURES = """
+SELECT publication_id,
+       md5(string_agg(contest_id || '|' || choice || '|' || coalesce(total_votes::text, 'null'),
+                      ';' ORDER BY contest_id, choice)) AS signature
+FROM serving.contest_results WHERE publication_id = ANY(%s) GROUP BY 1
+"""
+
+
+def unchanged(conn, old):
+    """Snapshot ids of ``old`` whose published vote totals equal those of the snapshot before them,
+    in the order they were collected: a snapshot that changed nothing. The first one is never in it,
+    nor is one with no results to compare."""
+    rows = [row for row in candidates(conn, old) if row["status"] is not None]
+    found = {
+        row["publication_id"]: row["signature"]
+        for row in conn.execute(SIGNATURES, ([row["publication_id"] for row in rows],))
+    }
+    skip, previous = set(), None
+    for row in rows:
+        signature = found.get(row["publication_id"])
+        if signature is not None and signature == previous:
+            skip.add(row["snapshot_id"])
+        previous = signature
+    return skip
+
+
 def adopted(conn, old, new):
     """{old snapshot id: publication id} of what is adopted already."""
     if not schema_ready(conn):
@@ -109,11 +135,12 @@ def conflicts_of(found, old, new):
     return conflicts
 
 
-def plan(conn, data_dir, old, new):
+def plan(conn, data_dir, old, new, changed_only=False):
     """What adopting ``old`` into ``new`` would do, and what stands in its way. Nothing is changed.
 
     A snapshot is adopted when the old source published it as something other than a ``test``:
     ``to_adopt``. The rest are counted by why they are left (``test_only``, ``unpublished``).
+    With ``changed_only`` a snapshot that changed no vote total (``unchanged``) is left too.
     """
     found = sources(conn, old, new)
     conflicts = conflicts_of(found, old, new)
@@ -127,9 +154,10 @@ def plan(conn, data_dir, old, new):
     }
     counts = {
         "snapshots": 0, "to_adopt": 0, "adopted": 0, "test_only": 0, "unpublished": 0,
-        "already_under_new_id": 0, "missing_files": 0, "bytes": 0,
+        "unchanged_left": 0, "already_under_new_id": 0, "missing_files": 0, "bytes": 0,
     }  # fmt: skip
     statuses, observed = {}, []
+    skip = unchanged(conn, old) if changed_only else set()
     for row in candidates(conn, old):
         counts["snapshots"] += 1
         if row["snapshot_id"] in done:
@@ -137,6 +165,9 @@ def plan(conn, data_dir, old, new):
             continue
         if row["status"] is None:
             counts["test_only" if row["has_test"] else "unpublished"] += 1
+            continue
+        if row["snapshot_id"] in skip:
+            counts["unchanged_left"] += 1
             continue
         counts["to_adopt"] += 1
         counts["bytes"] += row["raw_bytes"]
@@ -288,7 +319,7 @@ def record(conn, old, new, row, snapshot, report, state):
 
 def apply(
     settings, data_dir, control_dir, old, new, run_job, *, limit=None, require_idle=None,
-    worker_lock=None,
+    worker_lock=None, changed_only=False,
 ):  # fmt: skip
     """Adopt ``old``'s history into ``new``, oldest snapshot first.
 
@@ -296,11 +327,13 @@ def apply(
     publish it as history, and returns its run report. The worker must not be running
     (``worker_lock`` is its lock, taken here; ``require_idle`` is called first and raises while a
     backup runs). A snapshot that fails is reported and left for the next run; ``limit`` stops
-    after that many snapshots have been tried.
+    after that many snapshots have been tried. ``changed_only`` leaves the snapshots that changed no
+    vote total (``unchanged``); they stay in the old source's history.
     """
     started = datetime.now(timezone.utc)
     with connect(settings) as conn:
-        found = plan(conn, data_dir, old, new)
+        found = plan(conn, data_dir, old, new, changed_only)
+        skip = unchanged(conn, old) if changed_only else set()
         if found["conflicts"]:
             raise ValueError("; ".join(found["conflicts"]))
         state, election_date = found["state"], sources(conn, old, new)[old]["election_date"]
@@ -316,7 +349,7 @@ def apply(
                 if row["snapshot_id"] in done:
                     previous = str(done[row["snapshot_id"]])
                     continue
-                if row["status"] is None:
+                if row["status"] is None or row["snapshot_id"] in skip:
                     continue
                 if limit is not None and tried >= limit:
                     break

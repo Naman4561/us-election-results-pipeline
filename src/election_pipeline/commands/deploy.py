@@ -98,6 +98,11 @@ def main():
         help="Adopt it (the worker held); without this, nothing changes",
     )
     adopter.add_argument(
+        "--changed-only",
+        action="store_true",
+        help="Adopt only the snapshots whose vote totals differ from the snapshot before",
+    )
+    adopter.add_argument(
         "--limit", type=int, help="Stop after trying this many snapshots (run again to continue)"
     )
     certify = sub.add_parser("certify", help="Publish a source's certified results")
@@ -283,10 +288,13 @@ def main():
                     job,
                     limit=args.limit,
                     require_idle=control.require_no_backup,
+                    changed_only=args.changed_only,
                 )
             else:
                 with connect(settings) as conn:
-                    result = adopt.plan(conn, prod["DATA_DIR"], args.old, args.new)
+                    result = adopt.plan(
+                        conn, prod["DATA_DIR"], args.old, args.new, args.changed_only
+                    )
         elif action == "edit-catalog":
             operations = json.loads(args.plan.read_text(encoding="utf-8"))
             result = control.edit_catalog(path, operations, apply=args.apply)

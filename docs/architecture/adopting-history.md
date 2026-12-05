@@ -60,6 +60,11 @@ worker held and no backup running (as `rename-source` does). For each snapshot, 
    last changed" time is relative to the one before, as it is for live ones.
 4. The adoption is recorded, after checking that the job published the snapshot it was given.
 
+`--changed-only` adopts only the snapshots whose vote totals differ from the snapshot before them (the
+first is always adopted): a source collected every few minutes holds many snapshots with the same
+votes, which stay in the old source's history. Nebraska's 745 published snapshots were 53 distinct
+results. The comparison is of vote totals only, not precincts reporting.
+
 A snapshot that fails is reported and left; the others go on. **Run it again** to adopt what is
 left: a snapshot already adopted is skipped. `--limit N` stops after N snapshots, which splits a
 large adoption (Nebraska has 745) into windows.
