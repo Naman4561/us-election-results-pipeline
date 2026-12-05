@@ -1,16 +1,20 @@
 """Every format era a parser keeps is real: it has a stored archive, it is told apart from the other
 formats, and it is read only where the rule allows (docs/architecture/format-eras.md)."""
 
+import hashlib
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
 
+from election_pipeline import database
 from election_pipeline.checks import InvalidPayload, validate_payload
 from election_pipeline.parsers import eras, scope
 from election_pipeline.parsing import _parse, parse_source
 from election_pipeline.paths import repo_root
 from election_pipeline.settings import load_config
 from election_pipeline.states import STATES
+from election_pipeline.storage import ArchiveStore
 
 FIXTURES = Path(__file__).parent / "fixtures" / "eras"
 
@@ -85,6 +89,41 @@ class RegistryTests(unittest.TestCase):
             self.assertTrue(eras.is_rereading())
         self.assertFalse(eras.is_rereading())
         self.assertTrue(callable(parse_source))
+
+
+class LoadTests(unittest.TestCase):
+    """A snapshot an era read is a snapshot the loader accepts: its parse report keeps the identity
+    the loader checks (the era is in the parsed folder's name and the report's ``format_era``)."""
+
+    def test_the_report_of_an_era_read_snapshot_passes_the_loader_check(self):
+        settings, sources = load_config(repo_root() / "config")
+        for code, state, era in every_era():
+            source = next(
+                s for s in sources.values() if s.state == code and s.dataset == "election_results"
+            )
+            fixture = FIXTURES / code / f"{era.name}.zip"
+            sha = hashlib.sha256(fixture.read_bytes()).hexdigest()
+            with self.subTest(state=code, era=era.name), tempfile.TemporaryDirectory() as folder:
+                store = ArchiveStore(Path(folder), source)
+                shutil.copy(fixture, _place(store, source, sha))
+                with scope.earlier_snapshot():
+                    report = parse_source(source, settings, Path(folder), sha256=sha)
+                self.assertEqual(report["outcome"], "parsed")
+                self.assertEqual(report["format_era"], era.name)
+                self.assertEqual(
+                    set(report["identity"]),
+                    {"raw_sha256", "source_signature", "code_sha256", "reference_sha256"},
+                )
+                database.verify(source, settings, store, Path(report["output_dir"]))
+
+
+def _place(store, source, sha):
+    """Where the store keeps an archive of this source, created."""
+    path = (
+        store.root / "raw" / source.state / source.election_date / source.source_id / f"{sha}.zip"
+    )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path
 
 
 class ResolveTests(unittest.TestCase):

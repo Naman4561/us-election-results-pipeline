@@ -159,11 +159,12 @@ def _parse_source(
             "source_signature": source.signature(settings),
             "code_sha256": parse_code_hash(source.state),
             "reference_sha256": file_hash(reference) if reference is not None else None,
-            # An old era's reading of a snapshot is never taken for the current format's.
-            **({"format_era": era.name} if (era := era_of(archive, source)) else {}),
         }
-
-        run = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+        # An old era's reading of a snapshot is never taken for the current format's: the era is
+        # in the name of the parsed folder, not in the identity (the loader accepts these four).
+        era = era_of(archive, source)
+        keyed = {**identity, **({"format_era": era.name} if era else {})}
+        run = hashlib.sha256(json.dumps(keyed, sort_keys=True).encode()).hexdigest()
         parent = store.root / "parsed" / source.source_id
         parent.mkdir(parents=True, exist_ok=True)
         target = parent / f"{sha256[:16]}-{run[:16]}"
