@@ -20,14 +20,15 @@ from election_pipeline.deployment import (
 )
 
 
-def main():
+def build_parser():
+    """The command's parser; the command reference is generated from it."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--config", type=Path, default=Path("/etc/election-pipeline/deployment.env")
     )
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("run", help="One worker cycle over every enabled HTTP source")
-    sub.add_parser("status")
+    sub.add_parser("status", help="Show the release, the dashboard and each source's flags")
     staged = sub.add_parser("release", help="Make a staged release current")
     staged.add_argument("--release", type=Path, required=True)
     staged.add_argument("--image", required=True)
@@ -42,7 +43,9 @@ def main():
         action="store_true",
         help="Check every source, even one whose check passed before with the same inputs",
     )
-    sub.add_parser("rollback-release")
+    sub.add_parser(
+        "rollback-release", help="Return the worker to the previous release (migrations stay)"
+    )
     reproduce = sub.add_parser(
         "reproduce", help="Re-create live publications from their raw snapshots and compare"
     )
@@ -52,19 +55,19 @@ def main():
     reproduce.add_argument(
         "--check-all", action="store_true", help="Run every source, even one that reproduced"
     )
-    for name in (
-        "register",
-        "prepare",
-        "promote",
-        "disable",
-        "pause",
-        "resume",
-        "final",
-        "mark-unofficial",
-        "set-acquisition",
-        "convert-import",
+    for name, description in (
+        ("register", "Add a source new since cutover to the catalog, disabled and private"),
+        ("prepare", "Collect, parse, load and build a source's first release; publish nothing"),
+        ("promote", "Publish a prepared source's first release, still private"),
+        ("disable", "Stop collecting a private source"),
+        ("pause", "Stop collecting a source; its last publication stays public"),
+        ("resume", "Start collecting a paused source again"),
+        ("final", "Mark a paused source's results final until the state certifies them"),
+        ("mark-unofficial", "Move a source from test to unofficial status"),
+        ("set-acquisition", "Move a source to the acquisition mode its definition declares"),
+        ("convert-import", "Move a source imported as one zip by hand to its county bundle"),
     ):
-        sub.add_parser(name).add_argument("--source", required=True)
+        sub.add_parser(name, help=description).add_argument("--source", required=True)
     editor = sub.add_parser(
         "edit-catalog",
         help="Check, and with --apply make, a planned edit of the catalog's sources",
@@ -75,7 +78,7 @@ def main():
     )
     renamer = sub.add_parser(
         "rename-source",
-        help="Rename a source with its history: what it would touch, or (--apply) do it",
+        help="Rename a source with its history (a dry run unless --apply)",
     )
     renamer.add_argument("--from", dest="old", required=True, help="The source's id now")
     renamer.add_argument("--to", dest="new", required=True, help="The id it takes")
@@ -87,8 +90,8 @@ def main():
     )
     adopter = sub.add_parser(
         "adopt-history",
-        help="Adopt a retired source's snapshots as history of the source that replaced it: "
-        "what it would do, or (--apply) do it",
+        help="Adopt a retired source's snapshots as history of the one that replaced it "
+        "(a dry run unless --apply)",
     )
     adopter.add_argument("--from", dest="old", required=True, help="The retired source's id")
     adopter.add_argument("--into", dest="new", required=True, help="The current source's id")
@@ -187,13 +190,19 @@ def main():
     live.add_argument("--attested-by", help="Who checked and attests, as they sign")
     start = sub.add_parser("start-dashboard", help="A private candidate from the release")
     start.add_argument("--source", action="append", default=[], help="Also make public")
-    activate = sub.add_parser("activate")
+    activate = sub.add_parser("activate", help="Make a checked dashboard candidate the public one")
     activate.add_argument("--candidate", required=True)
     activate.add_argument("--restore-report", type=Path)
-    sub.add_parser("rollback-dashboard")
-    sub.add_parser("recover-handoff")
-    sub.add_parser("discard-dashboard").add_argument("--name", required=True)
-    args = parser.parse_args()
+    sub.add_parser("rollback-dashboard", help="Restore the previous dashboard and source flags")
+    sub.add_parser("recover-handoff", help="Finish or undo an interrupted dashboard switch")
+    sub.add_parser("discard-dashboard", help="Remove an unused dashboard candidate").add_argument(
+        "--name", required=True
+    )
+    return parser
+
+
+def main():
+    args = build_parser().parse_args()
     config = dict(dotenv_values(args.config, interpolate=False))
     prod = dict(dotenv_values(config["PRODUCTION_ENV"], interpolate=False))
     path = Path(config["CATALOG_FILE"])

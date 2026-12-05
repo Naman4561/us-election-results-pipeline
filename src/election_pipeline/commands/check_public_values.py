@@ -1,5 +1,4 @@
-"""Refuse infrastructure details in the public repository: public IP addresses, S3 buckets,
-AWS ARNs with an account ID, and access key IDs.
+"""Refuse public IP addresses, S3 buckets, AWS ARNs and access key IDs in the repository.
 
 The production server's address was once published in two rollout notes. CI runs this over
 every tracked file (``tests/test_public_values.py``), but CI only sees a commit after it is

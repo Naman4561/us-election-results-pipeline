@@ -1,4 +1,4 @@
-"""Use the pinned image's offline import, parser, database and publication workflow."""
+"""Import one manual source's file and prepare or publish it, inside the release image."""
 
 import argparse
 import json

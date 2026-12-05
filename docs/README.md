@@ -1,12 +1,14 @@
 # Documentation
 
-Where to find what. The [architecture overview](architecture/README.md) is the place to start for how
-the system fits together; the runbooks are for operating it.
+Where to find what. Start with the [architecture overview](architecture/README.md) for how the system
+fits together, the [glossary](glossary.md) for its terms and the [command reference](commands.md) for
+what each command does; the runbooks are for operating it.
 
 ## Understand the system
 
 | Page | Covers |
 | --- | --- |
+| [Glossary](glossary.md) | The terms the documentation and the code use |
 | [Architecture overview](architecture/README.md) | The four stages from official file to dashboard, and the design rules |
 | [Data collection](architecture/data-collection.md) | Source platforms, the bounded collector, county bundles, what is stored |
 | [Processing and modelling](architecture/processing-and-modelling.md) | Parse, load, dbt, validation and publication |
@@ -20,6 +22,7 @@ the system fits together; the runbooks are for operating it.
 
 | Page | Covers |
 | --- | --- |
+| [Command reference](commands.md) | Every command and `deploy` subcommand, grouped by task |
 | [Deployment](deployment.md) | How production is laid out, source flags, settings, the worker cycle |
 | [Releasing](releasing.md) | Shipping a revision, release checks, rollback, reproducing publications |
 | [Sources](sources.md) | Adding a state, pausing and resuming, changing how a source is acquired |

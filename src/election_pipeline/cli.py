@@ -13,7 +13,8 @@ from election_pipeline.pipeline import collect_source
 from election_pipeline.settings import load_config
 
 
-def main(argv: list[str] | None = None) -> int:
+def build_parser():
+    """The command's parser; the command reference is generated from it."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -102,8 +103,11 @@ def main(argv: list[str] | None = None) -> int:
         help="Also publish this replay",
     )
 
-    for name in ("import-county", "county-template"):
-        command = commands.add_parser(name)
+    for name, description in (
+        ("import-county", "Import a county's saved report into a county bundle"),
+        ("county-template", "Write a review template for a county's saved report"),
+    ):
+        command = commands.add_parser(name, help=description)
         command.add_argument("--config", type=Path, default=Path("config"))
         command.add_argument("--source", required=True)
         command.add_argument("--county", required=True)
@@ -138,7 +142,11 @@ def main(argv: list[str] | None = None) -> int:
     switch.add_argument("--disable", action="store_true")
     house.add_argument("--allow-missing", action="append", default=[], metavar="COUNTY")
 
-    args = parser.parse_args(argv)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
     try:
         settings, sources = load_config(args.config)
         if args.command == "list-sources":

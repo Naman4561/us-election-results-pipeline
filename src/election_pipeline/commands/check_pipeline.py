@@ -1,5 +1,4 @@
-"""Run the suite in a newly created disposable PostgreSQL database, or (with
---without-database) the tests that need none."""
+"""Run the tests in a new disposable PostgreSQL database, or without one (--without-database)."""
 
 import argparse
 import os

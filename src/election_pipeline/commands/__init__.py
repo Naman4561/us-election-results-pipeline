@@ -12,8 +12,12 @@ way from the front door, from ``python -m election_pipeline.commands.NAME`` and 
 - ``tools``: build and check the repository's own tables, imports, reviews and maps.
 """
 
+import ast
 import importlib
+import importlib.util
+import re
 import sys
+from pathlib import Path
 
 GROUPS = {
     "production": {
@@ -54,14 +58,33 @@ GROUPS = {
         "fetch-boundaries": "fetch_boundaries",
         "check-pipeline": "check_pipeline",
         "check-public-values": "check_public_values",
+        "command-reference": "command_reference",
     },
 }
 
 
+GROUP_NOTES = {
+    "production": "operate the deployed host",
+    "recover": "back up and restore",
+    "tools": "build and check the repository's tables, imports, reviews and maps",
+}
+
+
+def summary(module):
+    """A command module's first sentence, read from its docstring without importing it."""
+    origin = importlib.util.find_spec(f"{__package__}.{module}").origin
+    doc = ast.get_docstring(ast.parse(Path(origin).read_text(encoding="utf-8"))) or ""
+    sentence = re.split(r"(?<=\.)\s", " ".join(doc.split("\n\n")[0].split()), maxsplit=1)[0]
+    sentence = sentence.replace("``", "").rstrip(".,; ")
+    return sentence if len(sentence) <= 110 else sentence[:107].rsplit(" ", 1)[0] + "..."
+
+
 def listing():
-    lines = ["usage: election GROUP COMMAND [arguments]", "", "  collect   the local pipeline"]
+    lines = ["usage: election GROUP COMMAND [arguments]", ""]
+    lines.append("collect: run the local pipeline (election collect --help)")
     for group, commands in GROUPS.items():
-        lines.append(f"  {group:<9} {', '.join(commands)}")
+        lines += ["", f"{group}: {GROUP_NOTES[group]}"]
+        lines += [f"  {name:<22} {summary(module)}" for name, module in commands.items()]
     return "\n".join(lines)
 
 

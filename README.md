@@ -65,16 +65,20 @@ three, and the dashboard. A revision is released to production only once the Lin
 ## Command line
 
 Every command is behind one front door, `election GROUP COMMAND [arguments]`; `election list` shows
-them all. `collect` is the local pipeline, `production` operates the deployed host (`deploy`,
-`monitor`, `run-source`, `publish`, and others), `recover` backs up and restores, and `tools` builds
-and checks the repository's own tables, imports, reviews and maps. Each command is also available as
-`scripts/NAME.py`, which the systemd units and the release's containers call.
+them all with a line each. `collect` is the local pipeline, `production` operates the deployed host
+(`deploy`, `monitor`, `run-source`, `publish`, and others), `recover` backs up and restores, and
+`tools` builds and checks the repository's own tables, imports, reviews and maps. Each command is
+also available as `scripts/NAME.py`, which the systemd units and the release's containers call. The
+[command reference](docs/commands.md) groups them by task, and the [glossary](docs/glossary.md)
+defines the terms.
 
 ## Documentation
 
 | Start here | For |
 | --- | --- |
 | [docs/README.md](docs/README.md) | The index of every page |
+| [docs/glossary.md](docs/glossary.md) | The terms the documentation and the code use |
+| [docs/commands.md](docs/commands.md) | Every command, grouped by task |
 | [docs/architecture/](docs/architecture/README.md) | How data moves from official files to the dashboard |
 | [docs/states.md](docs/states.md) | Each state's source, races, county detail, vote methods and known limits |
 | [docs/state-status.md](docs/state-status.md) | Where each state's results stand |

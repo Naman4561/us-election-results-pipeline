@@ -80,6 +80,49 @@ class CommandTests(unittest.TestCase):
                 self.assertEqual(done.returncode, 0, done.stderr[-400:])
                 self.assertIn("usage:", done.stdout)
 
+    def test_every_command_describes_itself_in_one_sentence(self):
+        for group, members in commands.GROUPS.items():
+            for name, module in members.items():
+                with self.subTest(command=f"{group} {name}"):
+                    sentence = commands.summary(module)
+                    self.assertGreater(len(sentence), 15)
+                    self.assertNotIn("``", sentence)
+                    self.assertIn(sentence, front_door("list")[1])
+
+    def test_every_subcommand_of_the_multi_command_tools_has_a_description(self):
+        from election_pipeline import cli
+        from election_pipeline.commands import command_reference, deploy, manual_source
+
+        for label, parser in (
+            ("deploy", deploy.build_parser()),
+            ("manual", manual_source.build_parser()),
+            ("election collect", cli.build_parser()),
+        ):
+            for name, (description, _) in command_reference.subcommands(parser).items():
+                with self.subTest(command=f"{label} {name}"):
+                    self.assertGreater(len(description), 10)
+
+    def test_the_command_reference_is_current_and_places_every_deploy_subcommand(self):
+        from election_pipeline.commands import command_reference
+
+        page = (ROOT / command_reference.PAGE).read_bytes().decode("utf-8").replace("\r\n", "\n")
+        self.assertEqual(
+            page,
+            command_reference.render(),
+            "docs/commands.md is out of date: run election tools command-reference",
+        )
+
+    def test_a_deploy_subcommand_in_no_task_stops_the_reference(self):
+        from election_pipeline.commands import command_reference
+
+        trimmed = tuple(
+            (heading, pages, tuple(n for n in names if n != "certify"))
+            for heading, pages, names in command_reference.DEPLOY_TASKS
+        )
+        with patch.object(command_reference, "DEPLOY_TASKS", trimmed):
+            with self.assertRaisesRegex(ValueError, "in no task"):
+                command_reference.render()
+
     def test_the_repository_root_is_found_from_the_package_or_named(self):
         self.assertEqual(repo_root(), ROOT)
         self.assertTrue((repo_root() / "pyproject.toml").is_file())

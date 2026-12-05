@@ -10,13 +10,14 @@ from dotenv import dotenv_values
 from election_pipeline.deployment.manual import configure, mark_final, operate
 
 
-def main():
+def build_parser():
+    """The command's parser; the command reference is generated from it."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--config", type=Path, default=Path("/etc/election-pipeline/deployment.env")
     )
     sub = parser.add_subparsers(dest="action", required=True)
-    setup = sub.add_parser("configure")
+    setup = sub.add_parser("configure", help="Set a manual source's freshness limit and final flag")
     setup.add_argument("--source", required=True)
     setup.add_argument(
         "--max-age-hours", type=int, help="Override the election definition's freshness limit"
@@ -27,7 +28,11 @@ def main():
         default=None,
         help="The source no longer updates (default: the election definition's)",
     )
-    local = sub.add_parser("import")
+    local = sub.add_parser(
+        "import",
+        help="Import an official file saved by hand and prepare a private candidate "
+        "(with --publish, publish it)",
+    )
     local.add_argument("--source", required=True)
     local.add_argument("--file", type=Path, required=True)
     local.add_argument("--sha256", required=True)
@@ -45,11 +50,17 @@ def main():
     local.add_argument("--evidence-url", help="The state's certification notice or file")
     local.add_argument("--certified-on", help="The state's certification date (YYYY-MM-DD)")
     local.add_argument("--attested-by", help="Who checked and attests, as they sign")
-    promote = sub.add_parser("promote")
+    promote = sub.add_parser("promote", help="Publish a manual source's prepared candidate")
     promote.add_argument("--source", required=True)
-    final = sub.add_parser("final", help="The issuer posts nothing more before certifying")
+    final = sub.add_parser(
+        "final", help="Mark a manual source final: its issuer posts nothing more before certifying"
+    )
     final.add_argument("--source", required=True)
-    args = parser.parse_args()
+    return parser
+
+
+def main():
+    args = build_parser().parse_args()
     config = dict(dotenv_values(args.config, interpolate=False))
     prod = dict(dotenv_values(config["PRODUCTION_ENV"], interpolate=False))
     try:
