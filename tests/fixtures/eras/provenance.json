@@ -1,0 +1,15 @@
+{
+ "about": "Real archives the pipeline collected, kept as the stored example of each format era a parser reads (src/election_pipeline/parsers/eras.py, docs/architecture/format-eras.md). Each is copied unchanged from the production server's raw archive store; its SHA-256 is its name there.",
+ "files": {
+  "MN/before-governor.zip": {
+   "sha256": "d7356061a95840ec1e19c0a7b0d1e938089d351ff9e4a6c7e2a2e2c72233c5b9",
+   "collected_as": "source mn_2026_general (the id before mn_2026_general_all), a Minnesota results bundle of the Senate and House files with no governor files",
+   "copied": "2026-12-04, from the production server's raw archive store, unchanged"
+  },
+  "NE/before-house.zip": {
+   "sha256": "ba438c931c59f91910d5516a8ab057b2a5aa18a488248f1b410684a17f591252",
+   "collected_as": "source ne_2026_general (the id before ne_2026_general_all), a Nebraska results bundle whose results.csv holds the statewide races and no congressional race",
+   "copied": "2026-12-04, from the production server's raw archive store, unchanged"
+  }
+ }
+}
