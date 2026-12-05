@@ -303,7 +303,21 @@ class ShipPollTests(unittest.TestCase):
         self.assertIn('"renamed", "resumed", "already_renamed"', text[renaming:releasing])
 
 
-@unittest.skipUnless(shutil.which("bash"), "needs bash")
+def real_bash():
+    """A bash that runs scripts, or None. On Windows, ``bash`` can be the WSL launcher in System32,
+    which on a CI runner has no distribution and prints its own complaint (in UTF-16) instead of
+    running anything; Git's bash sits in ``bin`` beside its ``cmd`` and ``mingw64`` folders."""
+    if sys.platform != "win32":
+        return shutil.which("bash")
+    git = shutil.which("git")
+    for folder in Path(git).resolve().parents[:3] if git else ():
+        candidate = folder / "bin" / "bash.exe"
+        if candidate.is_file():
+            return str(candidate)
+    return None
+
+
+@unittest.skipUnless(real_bash(), "needs a real bash (on Windows, Git's)")
 class ShipOutcomeTests(unittest.TestCase):
     """The result line says "released" only when the last step passed, not for any exit 0."""
 
@@ -314,7 +328,7 @@ class ShipOutcomeTests(unittest.TestCase):
         # On stdin, with LF line endings on every platform: a path or a -c argument is mangled
         # by the Windows shells.
         done = subprocess.run(
-            ["bash", "-s"],
+            [real_bash(), "-s"],
             input=shell.encode(),
             capture_output=True,
             timeout=30,

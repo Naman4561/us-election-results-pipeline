@@ -56,8 +56,10 @@ class RegistryGoldenTests(unittest.TestCase):
         self.assertEqual(self.ledger.read_text(encoding="utf-8"), after)
 
     def test_a_windows_checkout_keeps_its_line_endings(self):
+        # Make each file CRLF whatever it is now: on a Windows runner the checkout already is, and
+        # turning its "\r\n" into "\r\r\n" would test a file no checkout writes.
         for path in (self.golden, self.ledger):
-            path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+            path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
         self.assertEqual(self.tool.stale(), [])
         self.tool.regenerate()
         for path in (self.golden, self.ledger):

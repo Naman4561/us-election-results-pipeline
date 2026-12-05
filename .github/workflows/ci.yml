@@ -44,7 +44,9 @@ jobs:
         shell: bash
         run: |
           [ -f unittest.log ] || exit 0
-          grep -E -A25 "^(FAIL|ERROR):" unittest.log | head -150 | tr -d '\r' \
+          { grep -E "^(FAIL|ERROR):" unittest.log | cut -c1-200 | sort -u | head -80
+            echo "-----"
+            grep -E -A25 "^(FAIL|ERROR):" unittest.log | head -100; } | tr -d '\r' \
             | python -c "import sys; t = sys.stdin.read().replace('%', '%25').replace('\n', '%0A'); print('::error title=Unit test failures::' + (t or 'none parsed; see the log'))"
 
   ubuntu:
@@ -80,7 +82,9 @@ jobs:
         shell: bash
         run: |
           [ -f unittest.log ] || exit 0
-          grep -E -A25 "^(FAIL|ERROR):" unittest.log | head -150 | tr -d '\r' \
+          { grep -E "^(FAIL|ERROR):" unittest.log | cut -c1-200 | sort -u | head -80
+            echo "-----"
+            grep -E -A25 "^(FAIL|ERROR):" unittest.log | head -100; } | tr -d '\r' \
             | python -c "import sys; t = sys.stdin.read().replace('%', '%25').replace('\n', '%0A'); print('::error title=Unit test failures::' + (t or 'none parsed; see the log'))"
 
   dashboard:
