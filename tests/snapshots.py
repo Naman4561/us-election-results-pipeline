@@ -191,14 +191,21 @@ def alaska():
 def illinois(root, source, settings):
     """Illinois's county bundle, collected from the fixture as the worker would: the State Board's
     pages of four counties (Adams, Alexander, Cook, Knox); the other 98 have nothing yet."""
+    from unittest.mock import patch
+
     from test_il_sbe_bundle import BoardTests
+
+    from election_pipeline.collectors import county_files
 
     case = BoardTests("test_the_units_are_the_102_counties_read_once_and_a_city_has_none")
     case.setUp()
     try:
         store = ArchiveStore(root, source)
         destination = store.temporary_download()
-        result = case.collect(case.site(), destination)
+        # The board's pages print no time, so a bundle's results time is when they were read:
+        # fixed here, so that what the fixture parses to is the same every run.
+        with patch.object(county_files, "utc_now", lambda: "2026-12-05T19:00:00.000+00:00"):
+            result = case.collect(case.site(), destination)
         store.commit_download(destination, result.sha256)
         return result.sha256
     finally:

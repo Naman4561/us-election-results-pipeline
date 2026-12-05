@@ -144,8 +144,8 @@
  },
  "il_2026_general": {
   "official": "not_stated",
-  "reported_at_text": "4 of 102 counties (6 of 108 election authorities, 1 canvassed); partial counts: McLean, Winnebago; newest results 2026-11-18T15:08:27-06:00",
-  "reported_at": "2026-11-18T15:08:27-06:00",
+  "reported_at_text": "4 of 102 counties (4 canvassed); partial counts: none; newest results 2026-12-05T19:00:00+00:00",
+  "reported_at": "2026-12-05T19:00:00+00:00",
   "reported_at_basis": "iso",
   "reconciliation": {
    "contest_total_reconciliation": "passed",

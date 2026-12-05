@@ -19,6 +19,8 @@ from election_pipeline.states import STATES, state_adapter
 from election_pipeline.storage import ArchiveStore
 
 FIXTURES = Path(__file__).parent / "fixtures" / "eras"
+# States whose era archive is a county bundle of some counties: it holds some of the state's races.
+PARTIAL = {"IL"}
 
 
 def every_era():
@@ -172,7 +174,11 @@ class EraPublishTests(unittest.TestCase):
                         )
                     }
                 self.assertIsNone(live)
-                self.assertEqual(held, set(state_adapter(code).races) - set(era.absent))
+                expected = set(state_adapter(code).races) - set(era.absent)
+                if code in PARTIAL:  # a county bundle holds the races of the counties it has
+                    self.assertTrue(held and held <= expected, held)
+                else:
+                    self.assertEqual(held, expected)
 
 
 class ResolveTests(unittest.TestCase):
