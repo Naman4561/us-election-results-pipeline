@@ -7,13 +7,15 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from election_pipeline import database
+from loading import migrated, requires_database
+
+from election_pipeline import database, publication
 from election_pipeline.checks import InvalidPayload, validate_payload
 from election_pipeline.parsers import eras, scope
 from election_pipeline.parsing import _parse, parse_source
 from election_pipeline.paths import repo_root
 from election_pipeline.settings import load_config
-from election_pipeline.states import STATES
+from election_pipeline.states import STATES, state_adapter
 from election_pipeline.storage import ArchiveStore
 
 FIXTURES = Path(__file__).parent / "fixtures" / "eras"
@@ -124,6 +126,53 @@ def _place(store, source, sha):
     )
     path.parent.mkdir(parents=True, exist_ok=True)
     return path
+
+
+@requires_database
+class EraPublishTests(unittest.TestCase):
+    """Parse, load and publish meet in one place: an era's snapshot goes through all three as the
+    adoption does, and ends as history that is never live and holds exactly what the era carried."""
+
+    def test_each_era_publishes_as_history_and_never_goes_live(self):
+        db = migrated()
+        settings, sources = load_config(repo_root() / "config")
+        for code, state, era in every_era():
+            source = next(
+                s for s in sources.values() if s.state == code and s.dataset == "election_results"
+            )
+            fixture = FIXTURES / code / f"{era.name}.zip"
+            sha = hashlib.sha256(fixture.read_bytes()).hexdigest()
+            with self.subTest(state=code, era=era.name), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                shutil.copy(fixture, _place(ArchiveStore(root, source), source, sha))
+                with scope.earlier_snapshot():
+                    report = parse_source(source, settings, root, sha256=sha)
+                    loaded = database.load_parsed(
+                        source, settings, root, Path(report["output_dir"]), db
+                    )
+                    self.assertEqual(loaded["outcome"], "succeeded", loaded)
+                    checked = publication.prepare(
+                        repo_root(), db, loaded["release_id"], "unofficial", historical=True
+                    )
+                    made = publication.publish_prepared(
+                        repo_root(), db, checked["candidate_id"], historical=True
+                    )
+                self.assertEqual(made["outcome"], "published", made)
+                with database.connect(db) as conn:
+                    live = conn.execute(
+                        "SELECT 1 FROM serving.current_publications WHERE publication_id = %s",
+                        (made["publication_id"],),
+                    ).fetchone()
+                    held = {
+                        row["contest_id"]
+                        for row in conn.execute(
+                            "SELECT DISTINCT contest_id FROM serving.contest_results"
+                            " WHERE publication_id = %s",
+                            (made["publication_id"],),
+                        )
+                    }
+                self.assertIsNone(live)
+                self.assertEqual(held, set(state_adapter(code).races) - set(era.absent))
 
 
 class ResolveTests(unittest.TestCase):
