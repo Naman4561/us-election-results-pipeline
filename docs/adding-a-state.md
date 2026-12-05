@@ -65,7 +65,7 @@ read it, and who is on the ballot.
    every state is there once), and its count's status in
    [state-status.md](state-status.md).
 8. **Deploy** it private first, then make it public:
-   [adding a state in production](deployment.md#adding-a-state-in-production). A state
+   [adding a state in production](sources.md#adding-a-state-in-production). A state
    whose files are saved by hand is configured for manual imports and imported as in
    [manual results](manual-results.md), which also covers how a multi-file import's zip
    is built.

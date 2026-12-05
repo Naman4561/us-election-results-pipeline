@@ -26,7 +26,7 @@ gantt
 | `election-reproduce.timer` | nightly, 07:40 UTC | `deploy.py reproduce`: every live publication re-created from its raw snapshot under the current release (a fresh parse, a dbt rebuild) and compared row for row; a difference alerts through the monitor and changes nothing. A source that reproduced is reused while its publication and check key are unchanged |
 
 All three run from `/opt/election-releases/current`, the symlink `deploy.py release`
-moves; see [deployment](../deployment.md).
+moves; see [releasing](../releasing.md).
 
 ## Releasing and adding a state
 

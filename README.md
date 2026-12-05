@@ -10,7 +10,7 @@ only from each state's own election office.
 | [docs/states.md](docs/states.md) | Each state's source, races, county detail, vote methods and known limits |
 | [docs/state-status.md](docs/state-status.md) | Where each state's results stand: how they are collected, official or unofficial, the newest data |
 | [docs/adding-a-state.md](docs/adding-a-state.md) | Adding a state: definition file, parser, roster, map |
-| [docs/deployment.md](docs/deployment.md) | Staging and switching releases, adding a state in production, rollback |
+| [docs/deployment.md](docs/deployment.md) | How production is laid out, with [releasing](docs/releasing.md), [sources](docs/sources.md) and [certified results](docs/certification.md) |
 | [docs/manual-results.md](docs/manual-results.md) | Importing official files saved by hand, including multi-file zips |
 | [docs/mississippi-collection.md](docs/mississippi-collection.md) | Mississippi's county-by-county collection and reviewed imports |
 | [docs/backups.md](docs/backups.md) | Backups to S3, retention and restore checks |

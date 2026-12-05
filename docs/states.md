@@ -68,263 +68,142 @@ results stand.
 
 ## What each source does not give
 
-Where a state publishes something only partly, or in a form that cannot be checked,
-the pipeline leaves it out rather than estimate it. A missing count is unknown, never
-zero.
+Where a state publishes something only partly, or in a form that cannot be checked, the pipeline
+leaves it out rather than estimate it. A missing count is unknown, never zero.
 
-- **Alaska:** totals for the candidates in the first-choice CSV (round 1), statewide and
-  by State House district (Alaska has no counties). The U.S. House race went to
-  ranked-choice rounds; its RCV Detailed Report (`RCV-USRep.pdf`, collected with the CSV)
-  is published round by round (`serving.rcv_rounds`). The dashboard's round tabs switch
-  the results and the map between each round (the final one first) and the first
-  choices; a place is colored by its round where the report breaks rounds out by place
-  (a `county` per row), and by its first choices otherwise (Alaska's report is
-  statewide only). Every round must hold the same ballots, each round must be the last plus the
-  eliminated candidate's transfers, and the winner must hold a majority of the last
-  round's continuing ballots. The report's first round counts the same ballots as the
-  CSV but reads them differently (it passes a write-in or a single skipped first ranking
-  to the next ranking: 916 more first-round votes on Nov 23, 2026), so the two are
-  checked to hold the same ballots, not the same votes. The Senate and Governor races
-  were won with first-round majorities and have no tabulation. Each precinct and each district's
-  absentee, early and questioned row belongs to one district; overseas federal absentee
-  ballots belong to none, so the districts add up to the statewide total less those.
-  Precincts are not mapped (about 45% of votes are reported by district only).
-- **California:** statewide and district totals only. County results would take about
-  190 more requests per collection, and the results website is behind a JavaScript
-  challenge the pipeline does not attempt. The other 52 contest documents are fetched
+**Collected by the worker**
+
+- **Alabama:** the statewide page and its "Export Data" workbook (`collectors/alabama.py`). Every
+  county adds up to the page's statewide votes, and those to its contest total; write-ins are one line.
+- **Alaska:** first-choice totals statewide and by State House district (no counties); overseas ballots
+  belong to no district. The House race's ranked-choice rounds (RCV Detailed Report, collected with
+  the CSV) are published round by round (`serving.rcv_rounds`) with round tabs on the dashboard. Every
+  round must hold the same ballots, each the last plus the eliminated candidate's transfers, and the
+  winner a majority of the last round. The report counts first choices slightly differently from the
+  CSV, so the two are checked to hold the same ballots, not the same votes. Precincts are not mapped.
+- **Arizona:** the Enhanced Voting export (JSON, with precinct detail) beside the election's status
+  (`election.json`, whose `isOfficialResults` says whether results are official; a status from another
+  publish is refused). Counties add up to the statewide counts; the statewide party is used where county
+  labels vary. Five vote groups are stored under Arizona's own names (`early_ballot`,
+  `early_ars_16_579`, `late_early`, `election_day`, `provisional`); "Early Voting" is early ballots, most
+  cast by mail, so it is not `early_voting`.
+- **California:** statewide and district totals only (county results would take about 190 more
+  requests, and the site is behind a JavaScript challenge); the other contest documents are fetched
   only when `governor.json` changes, or hourly.
-- **Colorado, Oregon, Washington:** all-mail states that publish no method breakdown.
-  Oregon's pages change on every request, so each collection repeats all 38 exports;
-  its "0 of N precincts" while mail is counted is not stored. A candidate nominated by
+- **Colorado, Oregon, Washington:** all-mail states with no method breakdown. A candidate nominated by
   several parties keeps the first party for map colours.
-- **Florida:** District 10 was uncontested: its incumbent, Maxwell Alejandro Frost (DEM), was
-  unopposed, so under Florida Statutes 101.151(7) he is not on the general election ballot or
-  in the results file, and the Division of Elections' candidate listing shows him as Elected. The
-  election definition declares it (`[races.uncontested]` in `states/FL.toml`); the dashboard lists
-  it as an unopposed seat, so the House reads 435 races, one uncontested, with no vote counts.
-  Statewide totals are
-  the sum of the official county rows; the file has no report time, so releases are
-  ordered by the file's own timestamps and an older file served again cannot replace
-  newer results.
-- **Georgia:** the election's data document and one ballot item per race, each with its
-  county breakdown; every county adds up to the statewide counts. Vote methods are not
-  stored: Georgia leaves them blank in some counties (Ben Hill, Miller, Lumpkin and
-  Glascock in its official results). Its Reports page's Total Votes Excel (County
-  Results sheet) matched these county totals exactly on Nov 21.
-- **Hawaii:** county results are published only as PDFs, and the precinct file does not
-  say which county a precinct is in, so county detail is not collected.
-- **Iowa:** a county with no votes for a candidate prints Total 0 with Election Day and
-  absentee blank; only then is a blank read as 0. Any other blank rejects the snapshot.
-- **Kansas:** the results page is saved by hand ([manual results](manual-results.md)).
-  Kansas stopped updating unofficial results after November 6, so the source is final.
-  Counties that had not reported are grey on the map, never zero.
-- **Kentucky:** the live feed (with Election Day and combined absentee) refuses
-  automated clients since election week, and its data files refuse a browser too. The
-  operator saves the Statewide results page with each race's County Results view open
-  (seven single-file pages, MHTML), imported as one zip (`parsers/ky_pages.py`). Each
-  race's counties must add up to the page's statewide totals and every page must be the
-  same update; parties are the feed's own party IDs. The pages give totals only.
-- **Maryland:** methods are published, but provisional is "NR" until the canvass, so they
-  are not stored yet. Each contest page has its own refresh time, all recorded.
-- **Mississippi:** collected county by county, and only the Senate. Its statewide figure
-  is the sum of the covered counties, not a statewide total; see
-  [Mississippi collection](mississippi-collection.md).
+- **Connecticut:** the results app's static files (`Version.json`, then that version's files); a version
+  change mid-collection fails the attempt. Fusion party lines are added up under the major party; towns
+  add up to statewide. The app prints no update time, so the version is recorded.
+- **Delaware:** New Castle County is Wilmington plus the rest of the county; both parts are checked.
+- **Florida:** District 10 was uncontested, so it is not in the results file; the definition declares it
+  (`[races.uncontested]`) and the dashboard shows it as unopposed. Statewide totals are the sum of the
+  official county rows. The file has no report time, so releases are ordered by the file's own
+  timestamps and an older file served again cannot replace newer results.
+- **Georgia:** the election's data document and one ballot item per race, each with county detail that
+  adds up. Methods are not stored (Georgia leaves them blank in some counties).
+- **Hawaii:** county results are published only as PDFs and the precinct file does not name counties, so
+  there is no county detail.
+- **Iowa:** a county with no votes for a candidate prints Total 0 with the other columns blank; only
+  then is a blank read as 0.
+- **Louisiana:** parish counts must add up to the statewide totals, so a collection that straddles an
+  update fails and is retried. House races without a majority go to the December 12 runoff, which the
+  portal keeps as an election of its own; the bundle holds both, the 5th and 6th districts show General
+  and Runoff tabs (`LA-US-HOU-05-R`, `-06-R`), and the runoff reads zero until it is held. The
+  November election's `ResultsOfficial` flag makes the publication official; the runoff's says whether
+  its races are certified, and until then the publication is official except them, recorded on every
+  collection (`source_feed`; see [certified results](certification.md#a-feed-that-holds-races-back-itself)).
+- **Maryland:** methods are published, but provisional is "NR" until the canvass, so they are not stored.
+- **Massachusetts:** PD43+ lists an election only once certified; each race's city/town CSV is fetched
+  by its election ID. Every town's votes, write-ins ("All Others") and blanks add up to its votes cast.
+  The CSVs carry no certification flag, so it is unofficial until an operator certifies it.
+- **Mississippi:** collected county by county, Senate only; its statewide figure is the sum of the
+  counties ([Mississippi collection](mississippi-collection.md)).
+- **Montana:** South Dakota's platform without its statewide CSV; the collector posts the export page's
+  "Statewide Export" button. Every download embeds its own time, so worksheets are compared without it
+  and the previous bundle is kept while they match (refreshed hourly). No write-ins or methods.
 - **Nebraska:** the official CSV has no county detail for these races.
-- **New Mexico:** small county counts are printed as `*` for voter privacy. They are never
-  reconstructed; a county sum may then fall short of the official total, never exceed it,
-  and the map says "hidden for voter privacy". The State Canvassing Board certified on
-  Nov 24, 2026 and the results pages turned "Official Results", but the County Level
-  exports kept their "2026 Unofficial General Election Results" title. Once the pages are
-  official either title is accepted, the counties must still equal the official
-  statewide CSVs, and the parse report records the titles printed (`workbook_titles`).
-- **North Carolina:** county totals are derived from precincts. A NUL party marker on
-  write-in rows is stored as no party; no party is inferred. North Carolina's absentee
-  demographics are a separate dataset in their own tables.
-- **Arizona:** the Enhanced Voting export (JSON, about 72 MB with precinct detail) is
-  collected beside the election's status (`election.json`, the service's data endpoint,
-  whose `isOfficialResults` says whether the results are official; the export has no such
-  flag, and a status from another publish is refused). Every county adds up to the statewide counts; county party labels vary,
-  so the statewide party is used. Its five vote groups are stored under Arizona's own
-  names (`early_ballot`, `early_ars_16_579`, `late_early`, `election_day`,
-  `provisional`; migration 028): its "Early Voting" group is its early ballots, most
-  cast by mail, so it is not stored as in-person `early_voting`. Each count's groups add
-  up to it, and the counties' groups to the statewide ones. Its `createdAt` is the
-  report time.
-- **Alabama:** the statewide results page and its "Export Data" workbook
-  (`collectors/alabama.py`, posting the page's results form, not its search forms).
-  Every county row adds up, candidate by candidate, to the page's statewide votes, and
-  those to its contest total. Write-ins are one line; each county's precincts come from
-  the workbook's Statistics sheet. Identical re-downloads (a new zip, same sheets) keep
-  the previous bundle.
-- **Connecticut:** the results app's static files: `Version.json`, then that version's
-  lookup, statewide, town and status files (`collectors/connecticut.py`; a version
-  change mid-collection fails the attempt). Candidates on several party lines (fusion)
-  are added up under their major party; write-ins are one line. Towns must add up to
-  statewide line by line. The map draws its 169 towns. The app prints no update time of
-  its own, so the version number is recorded.
-- **Massachusetts:** PD43+ (`electionstats.state.ma.us`) lists an election once its
-  results are certified; each race's city/town CSV is fetched by its PD43+ election ID
-  (configured in its definition file). Every town's votes, write-ins ("All Others") and
-  blanks must add up to its votes cast, and the towns to the TOTALS row; blanks are not
-  stored. PD43+ abbreviates directions ("N. Adams"), written out as the map writes them;
-  the map drops the Census "Town" suffix of towns with a city government ("Agawam").
-  The CSVs carry no certification flag, so Massachusetts is published unofficial until
-  an operator certifies it with an attestation.
-- **Montana:** the site is South Dakota's platform without its statewide CSV. The
-  collector posts the export page's "Statewide Export" button (`collectors/montana.py`);
-  each sheet's county rows must add up to its TOTALS row. Every download embeds its own
-  time, so the collector compares the worksheets without it and keeps the previous
-  bundle while they match (refreshed hourly). Its "TEST" banner, shown on Nov 6, is in
-  the page but hidden since. No write-ins or vote methods are reported.
-- **Nevada:** the results site and its data files refuse automated clients. The operator
-  saves the app's `manifest.json`, the overview it names and the Governor and House
-  contest files it names; each must have the manifest's SHA-256. Every county adds up,
-  choice by choice, to the overview's statewide totals. A county the state masks for
-  privacy (Lincoln in District 2) is in neither and is left out of that contest. "None
-  of These Candidates" is kept as a choice. The manifest's generation time is the
-  report time.
-- **New Jersey:** no statewide results before certification, so each county clerk's
-  own results are assembled into one zip (`scripts/nj_bundle.py`, a `sources.json` with
-  every member's address and SHA-256): 15 Clarity counties' summaries (fetched as the
-  pipeline fetches any page), Camden's, Hunterdon's, Sussex's and Warren's ES&S summary
-  reports, Salem's results page and Bergen's printed summary (Bergen, Hunterdon and
-  Warren saved by hand). `tables/nj-contests.json` maps each county's contest
-  titles to races and lists every ballot candidate with its spellings; minor-party
-  labels are ballot slogans and stand as IND. Every ballot candidate must be found in
-  every county of its race; any other line is a write-in. Each county is checked on its
-  own terms (Clarity totals, ES&S Total Votes Cast or vote methods, Bergen's
-  percentages, Salem's precincts); statewide totals are the county sums. Refresh:
-  rerun the bundle tool and import again.
-- **Illinois:** the State Board posts results only after its December canvass, so each
-  of the 108 election authorities' own results is collected as Wisconsin's counties are
-  (`parsers/il.py`): the 102 counties' clerks or election commission, and six city
-  election commissions (Bloomington, Chicago, Danville, East St. Louis, Galesburg,
-  Rockford) inside their counties. One zip holds each collected authority's files and a
-  `manifest.json`; a Clarity site's summary and settings are read as they are (each
-  contest's candidates add up to its total, and its precincts reporting are kept), and
-  anything else is transcribed into a signed review. A county is published once every
-  authority in it is collected, as their sum. A count still under way (McLean's clerk, 14
-  of 81 precincts in November 2026) is named in the publication's update text as a
-  partial count. Each authority's own contest titles, and the candidates' spellings, are
-  in the reviewed table `tables/il-contests.json`; a name not in it is refused
-  rather than counted as a write-in. A feasibility survey of all 108 (Nov 23) found
-  Clarity sites, vendor sites (pollresults.net, GBS, platinumelectionresults,
-  livevoterturnout), county PDFs and pages, and eight that refuse the pipeline. Illinois is a
-  county bundle (Phase 4.5): each authority is a unit of `tables/il-units.json`
-  (`scripts/build_il_units.py` builds it from the last import zip), polled where a reader takes
-  its site (54: Clarity, platinumelectionresults, pollresults, GBS, livevoterturnout, Enhanced
-  Voting, and Chicago's results form, posted back with the page's token), and saved by the
-  operator with a receipt and a signed review where not (`deploy import-county`). A canvass is
-  read once. The earlier import zips (`scripts/il_bundle.py`) stay readable, and
-  `deploy convert-import` makes the bundle's first version from the last one.
-- **Wisconsin:** the Elections Commission posts results only once it certifies (about
-  December 1) and its site refuses automated clients, so each county's own report is
-  collected as the counties post them (`parsers/wi.py`): fetched as the pipeline fetches
-  any page where the county answers, saved by the operator where it does not. One zip
-  holds every collected county's report unchanged and a `manifest.json` naming each
-  report's file and SHA-256, address, save time, report time, whether it is the
-  county's canvass or its election-night results, and how it is read. Readers take the
-  layouts that recur (Election Summary Report, ES&S Summary Results Report, the canvass
-  summary statement, Chippewa's summary, Oneida's results page), each checked against
-  the totals it prints; any other report (a scan, a one-off layout) is transcribed into
-  a review for its SHA-256, which the operator checks and signs. A county that posts its
-  races as separate reports (Vilas) lists them as parts, read only through a signed review
-  that names every part's SHA-256 in order. Each county must report
-  the Governor and exactly the House districts the roster places it in (the Census
-  county–district relationship file); `tables/wi-contests.json` lists every
-  ballot candidate (the Commission's candidate list) and the spellings counties print.
-  Statewide votes are the collected counties' sums: the dashboard shows "N of 72
-  counties collected" and no statewide lead until every county is in, and a House
-  district is complete once all its counties are (`State.collected_counties`).
-- **Maine:** the Secretary of State's results page refuses automated clients (403). The
-  operator saves its official tabulations (Senate, Governor and District 1 by
-  municipality, District 2 by precinct) and RCTab's District 2 ranked-choice summary and
-  imports them, unchanged, as one zip. Every place's votes and blanks must add up to its
-  ballots cast, every county's places to its total row, and the county totals with the
-  military and overseas (UOCAVA) row to the sheet's total; those totals are formulas
-  read from their stored values, so this checks the file is unedited. UOCAVA ballots are
-  in no county, so they count statewide only (`statewide_only_votes`). The House counts
-  are the first-choice ballots as marked. District 2's ranked-choice summary must name the
-  same ballots and candidates, and its rounds are published (`serving.rcv_rounds`, as
-  Alaska's are, statewide only): each round's candidates and inactive ballots add up to
-  the ballots, the next round is the last plus the eliminated candidate's transfers, and
-  the last elects the winner with a majority of its continuing ballots (Nov 3, 2026:
-  LePage had 50.63% in round 1; RCTab then eliminated the write-in line and the last round
-  gave him 170,890 to Dunlap's 165,432). Overvotes are overvotes, every other inactive
-  ballot is exhausted, and the ballots with no ranking are blanks. The dashboard's round
-  tabs show them, final round first. No report time is printed: it is declared at import.
-- **New Hampshire:** the results site refuses automated clients (Akamai). The operator
-  downloads its Senate and Governor county summaries and its two congressional district
-  sheets (by town and city ward) and imports them, unchanged, as one zip. Each sheet's
-  rows must add up to its TOTALS row, but those are Excel `SUM` formulas over the same
-  rows (read from their stored values), so this checks the file is unedited rather than
-  checking it against a second source. House towns are added up into their counties
-  (`tables/nh-towns.json`, from Census; a ward counts for its city). No report
-  time is printed: it is declared at import.
-- **Pennsylvania:** the county results export (`UnOfficial_<time>.txt`, comma-separated) is
-  saved by hand: the results site and its RSS feeds refuse automated clients, and the
-  feeds stopped updating on November 10. It has no statewide rows (statewide totals
-  are the county sums), no write-ins and no report time (declared at import). Each
-  row's Election Day, mail and provisional votes must add up to its count.
-- **Michigan:** the county results export (tab-separated text) is saved by hand (the
-  results site refuses automated clients). It has no statewide rows: statewide totals are
-  the county sums, with each office's write-ins as one line. It prints no report time,
-  so the operator declares the site's "Updated" time at import.
-- **Missouri:** the All Results page is saved as a PDF by hand (the results site refuses
-  automated clients). It gives statewide district totals only; each district's
-  candidates must add up to its printed Total Votes. Write-ins are one line.
-- **Tennessee:** the Followed Races dashboard is saved as a PDF by hand. It gives
-  statewide totals with percentages but no race totals: one total must fit every printed
-  percentage (within 0.01) and be at least the candidates' sum. It prints no report time;
-  the operator declares one.
-- **New York:** the State Board's election night page is saved as a PDF by hand and read
-  in layout mode. Candidates run on several party lines (fusion): each candidate's lines
-  must add up to its printed total, each area's candidates, blanks, voids and write-ins to
-  its Total Votes, and the counties to All Counties. Candidates are stored under their
-  first party line; blanks and voids are not stored.
-- **Ohio:** the official XML is saved by hand ([manual results](manual-results.md)).
-- **Oklahoma:** the county results export is saved by hand (the results site refuses
-  automated clients). It has no statewide rows: statewide totals are the county sums,
-  and its report time is the date the site gives the export's one file when building it.
-- **South Carolina:** six vote methods are checked against each county's count, but
-  only totals are stored. Snapshots from before Nov 9, 2026 hold the commission's
-  election-night workbooks instead, which stopped at midnight on election night.
-- **Texas:** statewide and district totals; no county detail in the feed. Candidate sums
-  must equal each contest's reported total.
+- **New Mexico:** small county counts are printed `*` for privacy and never reconstructed; a county
+  sum may fall short of the official total, never exceed it. After certification the county exports
+  kept their "Unofficial" title; either title is accepted once the pages are official, and the
+  counties must still equal the official statewide CSVs.
+- **North Carolina:** county totals are derived from precincts. A NUL party marker on write-in rows is
+  stored as no party. Absentee demographics are a separate dataset in their own tables.
+- **South Carolina:** six vote methods are checked against each county's count, but only totals are
+  stored.
+- **Texas:** statewide and district totals; no county detail in the feed. Candidate sums must equal each
+  contest's reported total.
+- **Rhode Island, Vermont:** Rhode Island reports by city and town plus a "Federal" locality that
+  belongs to no county; towns add up to statewide, with no county map. Vermont reports by town, stored
+  where other states store counties, and each office's "STATE WIDE" entry equals the sum of its towns.
+- **Arkansas, North Dakota (Tally):** every document repeats the publication's version, so a bundle
+  never pairs two publications. Indiana's settings, Louisiana's election list and Tally's documents
+  each carry the state's own official flag, which the parser records.
 
-Every Tally document (Arkansas, North Dakota) repeats the publication's version, so a
-bundle never pairs two publications. Louisiana's documents carry no shared stamp; its
-parish counts must add up to the statewide totals, so a collection that straddles an
-update fails and is retried. Its U.S. House races are open to every candidate, and one
-without a majority goes to a December runoff. The portal keeps the December 12 runoff as
-an election of its own with the same documents, which the bundle holds beside November's
-(`races-r.json`, `votes-r.json`, `parish-la-05-r.json`, `parish-la-06-r.json`): the 5th
-and 6th districts show a General tab (November 3) and a Runoff tab (`LA-US-HOU-05-R`, `LA-US-HOU-06-R`,
-read with the same strictness: parishes add up, candidates are the reviewed roster's).
-The November election's `ResultsOfficial` flag makes the publication official; the
-runoff's says whether its races are certified, and until it is the publication is official
-except them ("OFFICIAL RESULTS · LA-05-R, LA-06-R PENDING"), recorded from the feed itself
-on every collection (`source_feed`, see [deployment](deployment.md)). The runoff tab reads
-zero votes until December 12.
-Indiana's settings, Louisiana's election list and Tally's documents each carry the
-state's own official flag, which the parser records.
+**County bundles** (a zip of a manifest and one member per county; see
+[data collection](architecture/data-collection.md#county-bundles))
 
-Rhode Island reports by city and town plus a "Federal" locality for federal-only
-ballots, which belongs to no county; its towns must add up to the statewide totals,
-which are kept with no county map. Vermont reports by town, so its map draws towns
-(Census county subdivisions) and its towns are stored where other states store
-counties; each office's "STATE WIDE" entry must equal the sum of its towns. Delaware's
-New Castle County is Wilmington plus the rest of the county; both parts are checked.
+- **Illinois:** the State Board posts results only after its December canvass, so each of the 108
+  election authorities (102 counties and six city election commissions) is a unit of
+  `tables/il-units.json`: polled where a reader takes its site (Clarity, platinumelectionresults,
+  pollresults, GBS, livevoterturnout, Enhanced Voting, Chicago's results form) and saved by the operator
+  with a receipt and a signed review where not (`deploy import-county`). A county is published once
+  every authority in it is in, as their sum, and a count still under way is named as partial. Contest
+  titles and candidate spellings are in `tables/il-contests.json`; a name not in it is refused rather
+  than counted as a write-in. A canvass is read once.
+- **Wisconsin:** the Elections Commission posts results only once it certifies, so each county's own
+  report is collected, polled where the county answers and saved by hand where not. Readers take the
+  layouts that recur, each checked against the totals it prints; any other report is transcribed into a
+  signed review. Each county must report the Governor and exactly its House districts. Statewide votes
+  are the collected counties' sums: the dashboard shows "N of 72 counties collected" and no statewide
+  lead until every county is in.
+- **New Jersey:** no statewide results before certification, so each county clerk's results are
+  collected (Clarity summaries, ES&S summary reports, county pages; a few saved by hand).
+  `tables/nj-contests.json` maps each county's contest titles to races and lists every ballot
+  candidate; every ballot candidate must be found in every county of its race, and any other line is a
+  write-in. Statewide totals are the county sums.
+- **Mississippi:** see above.
+
+**Saved by hand** (the site refuses automated clients, or posts documents; see
+[manual results](manual-results.md))
+
+- **Kansas:** the results page; the source is final (updates stopped after Nov 6). Unreported counties
+  are grey on the map, never zero.
+- **Kentucky:** the live feed and data files refuse automated clients. The operator saves each race's
+  Statewide page with its County Results view open (seven MHTML pages, `parsers/ky_pages.py`); each
+  race's counties must add up to the statewide totals and every page must be the same update. Totals only.
+- **Maine:** the official tabulations (Senate, Governor and District 1 by municipality, District 2 by
+  precinct) and RCTab's District 2 ranked-choice summary, as one zip. Places add up to their ballots
+  cast and counties to the total row (formulas read from stored values, so this checks the file is
+  unedited). Overseas (UOCAVA) ballots are in no county (`statewide_only_votes`). District 2's rounds
+  are published (`serving.rcv_rounds`) and checked like Alaska's. No report time is printed: it is
+  declared at import.
+- **Michigan:** the county results export (tab-separated); no statewide rows (statewide totals are the
+  county sums), write-ins one line per office; the site's "Updated" time is declared at import.
+- **Missouri:** the All Results page as a PDF; statewide district totals only, each district's
+  candidates adding up to its Total Votes.
+- **Nevada:** the app's `manifest.json`, the overview it names and the Governor and House contest files;
+  each must have the manifest's SHA-256. Counties add up to the overview's totals; a county the state
+  masks for privacy is left out of that contest. "None of These Candidates" is kept as a choice.
+- **New Hampshire:** four results spreadsheets as one zip; each sheet's rows add up to its TOTALS row
+  (Excel formulas, so this checks the file is unedited). House towns are summed into counties
+  (`tables/nh-towns.json`). The report time is declared at import.
+- **New York:** the election-night page as a PDF read in layout mode. A candidate's fusion lines add up
+  to its printed total, each area's candidates, blanks, voids and write-ins to its Total Votes, and the
+  counties to All Counties. Candidates are stored under their first party line.
+- **Ohio:** the official XML.
+- **Oklahoma:** the county results export; statewide totals are the county sums.
+- **Pennsylvania:** the county results export (`UnOfficial_<time>.txt`); no statewide rows, no
+  write-ins; Election Day, mail and provisional votes add up to each count. The report time is declared.
+- **Tennessee:** the Followed Races dashboard as a PDF; statewide totals with percentages and no race
+  totals, so one total must fit every printed percentage (within 0.01) and be at least the candidates'
+  sum. The report time is declared.
+- **Wyoming:** the State Canvassing Board's certified results (no election-night source).
 
 ## Awaiting certified results
 
-The map labels a state "Awaiting certified results" while it holds elections this year
-but has no public source (`awaiting_certified` in `tables/election-facts.json`; a
-state leaves the label once a source of its is public). Such a state is added from its
-certified canvass, as a manual source whose first import is the certified file
-([manual results](manual-results.md#a-state-added-from-its-certified-results)), or from
-any results file it posts. As of November 23, 2026 every state is covered (Wisconsin and
-Illinois are collected county by county, Massachusetts from PD43+, and Maine from its
-official tabulations saved by hand, above). Illinois's State Board vote totals
-(`elections.il.gov`) offered the 2026 primary as the newest election on Nov 23; once they
-list the general, they can replace the collected counties.
+The map labels a state "Awaiting certified results" while it holds elections this year but has no
+public source (`awaiting_certified` in `tables/election-facts.json`); a state leaves the label once a
+source of its is public. Such a state is added from its certified canvass, as a manual source whose
+first import is the certified file ([manual results](manual-results.md#a-state-added-from-its-certified-results)),
+or from any results file it posts. Every state is covered now.

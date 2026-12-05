@@ -172,7 +172,7 @@ class ArizonaTests(unittest.TestCase):
 
     def test_a_snapshot_without_the_status_is_refused_like_any_bundle_missing_a_member(self):
         # An archive made before the status file was collected cannot be replayed: the release
-        # that adds the file ships with the source named as moved (docs/deployment.md).
+        # that adds the file ships with the source named as moved (docs/releasing.md).
         self.refused(self.collected(status=None), "missing an expected file member")
 
     def test_a_status_that_is_not_this_elections_or_not_this_publishs_is_refused(self):

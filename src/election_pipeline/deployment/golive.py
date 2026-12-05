@@ -1,7 +1,7 @@
 """One command to take a source live: register through activation, each gate in code.
 
 ``deploy go-live --source xx_2026_general`` runs the steps of "adding a state in
-production" (docs/deployment.md) in their fixed order and stops at the first one that
+production" (docs/sources.md) in their fixed order and stops at the first one that
 fails, so the order and its gates no longer live in notes:
 
 1. ``register`` the source in the catalog (disabled, private);
