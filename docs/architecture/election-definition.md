@@ -61,18 +61,18 @@ expected_members = ["version.json", "lookup.json"]
 min_interval_seconds = 600
 ```
 
-* **Contest ids** follow [the convention](contest-ids.md): `SEN-3` is `GA-US-SEN-3` beside the
+- **Contest ids** follow [the convention](contest-ids.md): `SEN-3` is `GA-US-SEN-3` beside the
   regular `GA-US-SEN-2`; `05-R` is `LA-US-HOU-05-R`. The registry says which races belong to one seat
   (`State.variants`), and the dashboard shows such a seat as tabs (regular, special, runoff).
-* **A state that only has a special Senate race** says `senate_special = true` and its class
+- **A state that only has a special Senate race** says `senate_special = true` and its class
   (`senate_class = 3`), so its id is the seat's own (`FL-US-SEN-3`).
-* **A seat nobody opposed** is no part of `State.races` and has no votes; the payload lists it and the
+- **A seat nobody opposed** is no part of `State.races` and has no votes; the payload lists it and the
   dashboard shows it as unopposed.
-* **A source with release-ordering rules beyond the generic one** (report time, else when the bytes
+- **A source with release-ordering rules beyond the generic one** (report time, else when the bytes
   were first collected) names them in `release_rules/<slug>.py`; Florida and Iowa do.
-* **TLS exceptions** are declared in `election.toml`: the exact hosts, what is added, the packaged
+- **TLS exceptions** are declared in `election.toml`: the exact hosts, what is added, the packaged
   certificate and its SHA-256, and why. `tests/test_tls.py` pins the reviewed set.
-* **Acquisition is read, not only recorded.** `manual configure` takes a manual source's freshness
+- **Acquisition is read, not only recorded.** `manual configure` takes a manual source's freshness
   limit and final flag from it, `deploy go-live` follows it, and the monitor reports
   `acquisition/<source>` if the production catalog disagrees. The catalog keeps runtime state
   (enabled, public, status, publication ids).

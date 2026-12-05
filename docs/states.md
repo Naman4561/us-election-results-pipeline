@@ -206,4 +206,4 @@ The map labels a state "Awaiting certified results" while it holds elections thi
 public source (`awaiting_certified` in `tables/election-facts.json`); a state leaves the label once a
 source of its is public. Such a state is added from its certified canvass, as a manual source whose
 first import is the certified file ([manual results](manual-results.md#a-state-added-from-its-certified-results)),
-or from any results file it posts. Every state is covered now.
+or from any results file it posts. In the 2026 election every state has a public source.

@@ -44,8 +44,8 @@ an adoption reads it with the missing contests named.
 
 ## Not covered
 
-* Texas's early `results.html` pages and Mississippi's first collection (a version-1 bundle under a
+- Texas's early `results.html` pages and Mississippi's first collection (a version-1 bundle under a
   contract no longer in the repository) have no reader; adoption reports them as failed.
-* New Jersey's import zip uses the older `stored_source` hook, which works the same way.
-* A write-in certified after a snapshot was taken is not an era: the roster check tolerates it,
+- New Jersey's import zip uses the older `stored_source` hook, which works the same way.
+- A write-in certified after a snapshot was taken is not an era: the roster check tolerates it,
   only while adopting, and only a registered write-in.

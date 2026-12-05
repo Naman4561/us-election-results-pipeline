@@ -1,6 +1,6 @@
 # Adding and managing sources in production
 
-Commands run as root from the release's venv (see [deployment](deployment.md)).
+How a state's source goes live, and how it is paused, resumed or changed afterwards. Commands run as root from the release's venv (see [deployment](deployment.md)).
 
 ## Adding a state in production
 
@@ -49,10 +49,10 @@ state certifies them. For a manual source, `manual final --source` does this.
 
 ## Changing how a source is acquired
 
-* `deploy set-acquisition --source` moves a catalog entry to the mode the election definition
+- `deploy set-acquisition --source` moves a catalog entry to the mode the election definition
   declares. To `http` the entry must be enabled and is left **paused**, so nothing is collected
   until `deploy resume`; to `manual` it must be paused or disabled. It edits nothing else.
-* `deploy edit-catalog --plan FILE [--apply]` is the general editor: a JSON list of `set`, `unset`,
+- `deploy edit-catalog --plan FILE [--apply]` is the general editor: a JSON list of `set`, `unset`,
   `add`, `remove` and `rename` operations on sources. Without `--apply` it prints each entry before
   and after (and `drift` where acquisition differs from the definition); with it, the plan is checked
   again under the catalog's lock and written only if the whole catalog still validates. It changes
@@ -61,7 +61,7 @@ state certifies them. For a manual source, `manual final --source` does this.
   [`deploy rename-source`](architecture/renaming-a-source.md) to rename it with its history, or
   [`deploy adopt-history`](architecture/adopting-history.md) to keep the history of a source that was
   replaced.
-* `deploy convert-import --source` moves a source whose counties were imported by hand as one zip
+- `deploy convert-import --source` moves a source whose counties were imported by hand as one zip
   (Wisconsin, Illinois) to its county bundle once it is paused and HTTP: the first bundle is built
   offline from the zip with every county, and nothing is published until the next run parses it.
   `deploy import-county --source XX --county KEY --file F --review-json R` (or `--part ROLE=PATH` per
@@ -71,5 +71,5 @@ The cutover recipe for a county-bundle state (New Jersey, Wisconsin, Illinois): 
 `set-acquisition` (left paused), `convert-import` where the source was a zip, then `resume`. If the
 first collection fails validation because some counties were saved by hand and are not in the bundle
 yet, import them with `import-county` and the next cycle publishes. A county publishes only when every
-authority in it is in. Illinois's ten counties still missing results are listed in
-[state status](state-status.md); they wait for `import-county` with a receipt and a signed review.
+authority in it is in. Counties that have no results yet are listed in [state status](state-status.md); they wait for
+`import-county` with a receipt and a signed review.

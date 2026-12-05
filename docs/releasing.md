@@ -1,6 +1,7 @@
 # Releasing
 
-Commands run as root from the release's venv (see [deployment](deployment.md)).
+How a revision is staged, checked and made current, and how published results are re-created and
+verified. Commands run as root from the release's venv (see [deployment](deployment.md)).
 
 ## Ship a revision
 

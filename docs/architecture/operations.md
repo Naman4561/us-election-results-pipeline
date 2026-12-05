@@ -1,5 +1,7 @@
 # Operations
 
+What runs on a schedule in production, how a release reaches it, and how it is monitored.
+
 ## Schedules
 
 ```mermaid

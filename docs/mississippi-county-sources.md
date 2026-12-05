@@ -2,7 +2,7 @@
 
 Original discovery checkpoint: 2026-11-05T02:20:32.633737+00:00. Election: November 3, 2026. Priority: U.S. Senate.
 
-*This page is a research record from that checkpoint, kept as it was. What is collected now is the county contract (`tables/ms-counties.json` in the election definition) and [Mississippi collection](mississippi-collection.md); every county's certified recap has since been imported.*
+*This page is a research record from that checkpoint, kept as it was. What is collected is the county contract (`tables/ms-counties.json` in the election definition) and [Mississippi collection](mississippi-collection.md); every county's certified recap has since been imported.*
 
 All 82 counties have a contact/directory entry and a bounded discovery pass. Thirteen current official county result sources were verified. The other 69 remain unresolved; a failed probe or absent search result does not prove that a county has published nothing. All 82 now have an intake slot; 13 have configured report URLs and 69 await official reports. This inventory does not attest to production activation.
 

@@ -1,6 +1,6 @@
 # Certified results
 
-Commands run as root from the release's venv (see [deployment](deployment.md)).
+How a state's certified results are published as official. Commands run as root from the release's venv (see [deployment](deployment.md)).
 
 ## Where the feed marks results official
 

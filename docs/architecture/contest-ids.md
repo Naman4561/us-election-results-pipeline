@@ -30,7 +30,7 @@ more id. The ids are built, read and checked in one place, `election_pipeline/co
 
 ## The numbers
 
-* **U.S. Senate: the seat's class (1, 2 or 3).** Article I, Section 3 divides the Senate into three
+- **U.S. Senate: the seat's class (1, 2 or 3).** Article I, Section 3 divides the Senate into three
   classes, so that a third of it is elected every two years: Class 1 in 2024, 2030 ...; Class 2 in
   2026, 2032 ...; Class 3 in 2028, 2034 .... A seat's class never changes, whoever holds it and
   however it was filled; an appointment and a special election fill the rest of the seat's own term.
@@ -40,11 +40,11 @@ more id. The ids are built, read and checked in one place, `election_pipeline/co
   seat across years, so a Class 1 race in 2024 and a Class 3 special in 2026 cannot be mistaken for
   one another. In 2026 a regular Senate election is Class 2, and a special election is for a seat
   in another class, which the election definition says.
-* **U.S. House: the district, two digits.** `00` is a state with one seat (at-large). The number is
+- **U.S. House: the district, two digits.** `00` is a state with one seat (at-large). The number is
   the district's number in that election, and a district is the same race whatever its
   boundaries were; showing a historical election on the map it was held under is a matter for
   the map, not the id.
-* **Governor: none.**
+- **Governor: none.**
 
 ## Extras
 
@@ -70,12 +70,12 @@ form in this order, and only for those offices:
 {STATE}-{LEVEL}-{OFFICE}[-{JURISDICTION}][-{NUMBER}][-{SEAT}][-{EXTRAS}]
 ```
 
-* `JURISDICTION`: a county, circuit or appeals district, for a sub-state office or court.
-* `SEAT`: a letter that tells apart separate races in one district: Idaho's House Seat A and Seat B,
+- `JURISDICTION`: a county, circuit or appeals district, for a sub-state office or court.
+- `SEAT`: a letter that tells apart separate races in one district: Idaho's House Seat A and Seat B,
   Washington's Position 1 and 2. A race in which voters pick several candidates in one contest
   (Arizona's two House members per district) is one contest with a number of seats, not several
   ids.
-* The contest's type (partisan, nonpartisan, retention) is a field.
+- The contest's type (partisan, nonpartisan, retention) is a field.
 
 Court and local races, state legislatures, other statewide offices, ballot measures and the
 presidency are not built yet; the form above is where they will go.
@@ -92,13 +92,13 @@ id the 2026 registry produced has exactly one new id.
 Nothing stored is rewritten. Rows, snapshots and signed documents keep the ids they were made with,
 and the code that reads them reads either form:
 
-* **Publications.** A source is republished from its raw snapshots (as after any release that
+- **Publications.** A source is republished from its raw snapshots (as after any release that
   changes its parser, `republish.py`) and the new publication carries the new ids. Until it is, the
   dashboard reads the old rows' ids as the races they named (`dashboard.server.as_current_ids`), so
   no state is ever unreadable. The database accepts both shapes (migration 034).
-* **Certifications.** A record's pending races (`MN-01`) are read as the races they named
+- **Certifications.** A record's pending races (`MN-01`) are read as the races they named
   (`publication.modern`), and a republished official publication carries them in the new form.
-* **Signed county reviews** (Wisconsin, Illinois and New Jersey counties, Mississippi's House
+- **Signed county reviews** (Wisconsin, Illinois and New Jersey counties, Mississippi's House
   totals) name their races as they were when signed; `reviews.read` and `ms_reports` read them as
   the races they named.
 

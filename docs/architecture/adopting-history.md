@@ -8,22 +8,22 @@ Code: `deployment/adopt.py`, `commands/run_adopt.py`; tests: `tests/test_adopt.p
 
 ## What it makes
 
-* A **historical publication** per adopted snapshot: frozen like any other, but never in
+- A **historical publication** per adopted snapshot: frozen like any other, but never in
   `serving.current_publications`, so no dashboard shows it. Its `published_at` is the adoption time;
   when the snapshot was first seen is in the fetch records copied with it.
-* A row in `ops.history_adoptions`: the old and new snapshot and publication, the status, the parser
+- A row in `ops.history_adoptions`: the old and new snapshot and publication, the status, the parser
   code, and `absent_contests`: the contests of the state's current definition the snapshot has no
   results for (the old Minnesota files had no governor race, the old Nebraska files no House races).
   That means "not tracked then", not "no votes".
 
 ## What is adopted
 
-* Each snapshot the old id published as `unofficial` or `official`, oldest first.
+- Each snapshot the old id published as `unofficial` or `official`, oldest first.
   `--changed-only` keeps only those whose vote totals differ from the one before (the first is
   always kept): most polled snapshots repeat their predecessor's votes.
-* Left out: snapshots only ever published as `test` (election-day zero-vote pages) or never
+- Left out: snapshots only ever published as `test` (election-day zero-vote pages) or never
   published, and snapshots the current code cannot read (they are reported as failed).
-* A snapshot already collected under the new id (same bytes) is reused, not copied.
+- A snapshot already collected under the new id (same bytes) is reused, not copied.
 
 ## Running it
 
