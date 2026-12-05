@@ -195,9 +195,10 @@ rather than misread; its reader then needs the new layout.
 ## Database and presentation
 
 Mississippi's vote rows go into the shared results tables like every state's. Its
-county collection status has tables of its own (`ms` schema): dbt's `tag:ms` models and
-test check the status register against the published bundle, and vote rows and county
-status freeze under the same publication ID. The dashboard role can read the published
+county collection status is the unit status every county bundle has (`landing.unit_status`,
+published as `serving.unit_status`; the `ms` schema's tables hold it for publications made before
+migration 033): dbt's `tag:unit_status` models and tests check the status register against the
+published bundle, and vote rows and county status freeze under the same publication ID. The dashboard role can read the published
 status only.
 
 Aggregates and percentages cover the three named candidates in accepted counties,

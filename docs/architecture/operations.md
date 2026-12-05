@@ -4,17 +4,18 @@
 
 ```mermaid
 gantt
-    title One hour of scheduled work (UTC)
+    title One hour of scheduled work (UTC, illustrative: lengths vary)
     dateFormat HH:mm
     axisFormat %H:%M
     section Worker · every 15 min, ≤ 600 s
-    cycle :00:00, 2m
-    cycle :00:05, 2m
-    cycle :00:10, 2m
+    cycle :00:00, 5m
+    cycle :15:00, 5m
+    cycle :30:00, 5m
+    cycle :45:00, 5m
     section Monitor · every minute
-    checks :00:00, 15m
+    checks :00:00, 60m
     section Backup · four times a day
-    full backup (~6 min) :00:08, 6m
+    full backup (several minutes) :00:08, 10m
 ```
 
 | Timer | Runs | Does |
@@ -80,15 +81,24 @@ flowchart LR
 Overdue manual snapshots (`manual/*`, manual MS counties) are operator tasks, so they go
 out as separate `REMINDER` messages and never mark the deployment unhealthy; a source
 configured as final (Kansas) is never overdue. Repeated alerts are deduplicated with a
-periodic reminder; a `--dry-run` prints the assessment without sending or saving.
+periodic reminder; a `--dry-run` prints the assessment without sending or saving. The monitor also
+flags a stopped timer, so a worker timer left stopped after maintenance is noticed.
+
+## Maintenance that needs the worker idle
+
+A few commands take the worker's lock for their whole run (`deploy adopt-history --apply`,
+`deploy rename-source --apply`) and refuse to start while a backup runs. While one runs, a worker
+cycle that starts finds the lock held and does not run. Run them with the worker timer stopped, or
+start them in the gap between cycles (a cycle is short and the timer fires every 15 minutes), and
+start the timer again afterwards. A release (`deploy release`) does not need the worker stopped.
 
 ## Development loop
 
 ```mermaid
 flowchart LR
-    code["Edit code"] --> unit["python -m unittest discover -s tests"]
+    code["Edit code"] --> unit["the tests of what changed<br/>(the full suite runs in CI)"]
     unit --> lint["ruff check · ruff format --check"]
     lint --> push["Push branch"]
-    push --> ci["GitHub Actions<br/>Ubuntu + Windows tests · dashboard JS ·<br/>PostgreSQL integration, 2 shards (check_pipeline.py)"]
-    ci --> stage["Stage on host<br/>tests run again inside the image"]
+    push --> ci["GitHub Actions (required to release: Linux tests, dashboard, PostgreSQL ×3)<br/>lint · unit tests ×4 shards · Windows tests (do not hold a release) ·<br/>dashboard JS · PostgreSQL integration, 3 shards (check_pipeline.py)"]
+    ci --> stage["Stage on host<br/>a smoke test runs inside the image"]
 ```

@@ -47,10 +47,11 @@ publication lock just long enough to:
 - list every other file under the data directory, with its size and modification time.
   A publication attempt's folder is written only by its own dbt build, so a folder
   whose attempt was validated or had failed before the previous backup started is taken
-  from that backup's manifest instead of walked. On Nov 15, 2026 that was 5,224 of 5,264
-  folders: `publications/` (279,000 files) listed in 8 s, where walking it took 83 to
-  101 s once its directory entries had dropped out of the server's cache. The manifest
-  records how many folders were reused (`reused_attempt_listings`).
+  from that backup's manifest instead of walked. In mid-November that was nearly all of
+  the folders (5,224 of 5,264): `publications/` (about 279,000 files then) is listed in
+  seconds this way, where walking it takes over a minute once its directory entries have
+  dropped out of the server's cache. The manifest records how many folders were reused
+  (`reused_attempt_listings`).
 
 After that it releases the locks. Packing the new files, the table fingerprints and
 the `pg_dump` (which reads that same snapshot) run while jobs run normally. Files written after the snapshot are left for the next backup. A job that
@@ -61,8 +62,9 @@ The table fingerprints are what a restore check compares the restored database a
 Most rows are in `landing.results` and `landing.result_methods`, whose rows a release
 loads in one transaction and never changes. These two are fingerprinted per release, in
 primary-key order: a backup reuses the previous backup's fingerprint of each release
-whose row count is unchanged and reads only the new ones (on Nov 13, 2026 the full read
-took about 15 minutes; six hours of new releases are about 7% of those rows). A restore
+whose row count is unchanged and reads only the new ones (reading all of them took on the
+order of ten to twenty minutes in mid-November; six hours of new releases were then about
+7% of those rows). A restore
 check recomputes every release from the restored copy, so a row changed in place after
 its release was fingerprinted fails the check. A backup from before per-release
 fingerprints is checked whole, as it was made.

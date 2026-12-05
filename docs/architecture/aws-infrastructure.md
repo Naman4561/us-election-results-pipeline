@@ -20,7 +20,7 @@ flowchart TB
             JOBS["election-job-*<br/>one per source run<br/>CPU/RAM capped, read-only fs"]
             DASH["election-dashboard-*<br/>active + previous"]
         end
-        TIMERS["systemd timers<br/>worker · monitor · backup"]
+        TIMERS["systemd timers<br/>worker · monitor · backup · reproduce"]
         DATA[("/srv/election-pipeline<br/>data · backups")]
     end
 
@@ -30,7 +30,7 @@ flowchart TB
     JOBS --> DATA
     TIMERS --> JOBS
 
-    TIMERS -- backup --> S3[("S3 bucket<br/>election-pipeline/rolling/")]
+    TIMERS -- backup --> S3[("S3 bucket<br/>election-pipeline/rolling/ (bundles)<br/>election-pipeline/objects/packs/")]
     TIMERS -- alerts --> SNS["SNS topic<br/>alerts and recoveries"]
     TIMERS -- heartbeat --> CW["CloudWatch metric<br/>ElectionPipeline/MonitorHeartbeat"]
 
@@ -59,7 +59,7 @@ flowchart LR
     end
     subgraph aws["AWS IAM user election-pipeline-backup"]
         A1["S3 upload, download, list"]
-        A2["s3:PutObjectTagging on rolling/*<br/>(to add for retention)"]
+        A2["s3:PutObjectTagging on rolling/*<br/>(for retention)"]
         A3["SNS publish · CloudWatch metric"]
         A4["no s3:DeleteObject (verified)"]
     end
@@ -85,8 +85,9 @@ sequenceDiagram
     T->>B: start
     B->>B: Lock every source (skip if a job is running)
     B->>PG: Repeatable-read snapshot + dump
-    B->>D: Copy data dirs, verify every raw file hash
-    B->>D: bundle.zip (~4 GB)
+    B->>D: Copy the rewritten files; pack the written-once files new since the last backup
+    B->>S3: New packs (objects/packs/), never expired
+    B->>D: bundle.zip (dump, catalog, rewritten files, manifest)
     B->>S3: bundle.zip, then complete.json
     B->>D: uploaded.json, delete the unpacked copy (keep bundle.zip)
     B->>D: prune to newest 1

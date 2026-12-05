@@ -33,12 +33,12 @@ snapshots through the code rebuilds the results (see "If the dump is lost" below
 3. **Check it restores.** `production_recovery.py check-restore --backup-id ID` (as root, from the
    current release) restores it into a temporary database, compares every table's row count and hash
    with the backup, verifies every raw archive and the database roles, and removes the temporary
-   database. It must say `"outcome": "passed"`. It took about 25 minutes and needs about 9 GB of
-   free disk while it runs.
+   database. It must say `"outcome": "passed"`. It is slow (expect the better part
+   of an hour on the production host) and needs roughly 10 GB of free disk while it runs.
 4. **Make a full copy that does not depend on this server or account.**
    `production_recovery.py fetch --backup-id ID --destination DIR` downloads the bundle and every
    pack it names and rebuilds the data directory under `DIR`. It needs space for the whole data
-   directory and the dump (about 22 GB of data on Dec 5, 2026), so run it where there is room, not on
+   directory and the dump (roughly 20 GB of data in early December 2026), so run it where there is room, not on
    a nearly full host; it needs the backup AWS profile (`backup.env`). Check the copy: the manifest
    lists a hash for every file, and `fetch` verifies each raw archive as it unpacks it.
 5. **Keep the copy** somewhere durable (two places if you can). Do not put the production environment
@@ -51,9 +51,10 @@ snapshots through the code rebuilds the results (see "If the dump is lost" below
 
 ## If the dump is lost
 
-The database can be rebuilt from the raw snapshots, the fetch metadata and the catalog, at about 30
-seconds per publication on a 2-CPU host: the current state of every source in about half an hour, the
-history that changed votes in several hours, every published snapshot in a day or more. There is no
+The database can be rebuilt from the raw snapshots, the fetch metadata and the catalog, at roughly half
+a minute per publication on a 2-CPU host (an estimate: it depends on the host and on what else is
+running): the current state of every source in under an hour, the history that changed votes in
+several hours, every published snapshot in a day or more. There is no
 single command for it yet; the pieces are the per-snapshot replay `deploy adopt-history` uses and the
 nightly reproduction. What it cannot recover: the status history of older publications and the
 operator log (certifications' attestations, renames, adoptions), publication IDs (new ones are made),

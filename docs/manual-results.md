@@ -4,11 +4,13 @@ Manual acquisition replaces HTTP collection for one source. It keeps the same
 state parser, raw archive contract, database tables, dbt checks, publication gate,
 backup/restore gate and dashboard.
 
-Sixteen states are imported this way: Illinois, Kansas, Kentucky, Maine,
-Michigan, Missouri, New Hampshire, New Jersey, Nevada, New York, Ohio, Oklahoma,
-Pennsylvania, Tennessee, Wisconsin and Wyoming. Each is a source whose site refuses
-automated clients, closed its feed, or posts results only county by county or as
-documents. Which sources are manual is recorded in the production catalog
+Thirteen states are imported this way: Kansas, Kentucky, Maine, Michigan, Missouri,
+New Hampshire, Nevada, New York, Ohio, Oklahoma, Pennsylvania, Tennessee and Wyoming. Each is a
+source whose site refuses automated clients, closed its feed, or posts results only as documents.
+Illinois, New Jersey and Wisconsin were imported this way too, as zips assembled county by county,
+and are now collected as county bundles ([data collection](architecture/data-collection.md#county-bundles)),
+where a county's report that its site refuses is still saved by hand (`deploy import-county`); their
+earlier zips stay archived and replayable. Which sources are manual is recorded in the production catalog
 (`acquisition = "manual"`); the election definition (`config/elections/<id>/states/<CODE>.toml`) declares it too, with the manual source's freshness limit and final flag, so the repository says how each source is acquired.
 
 The importer takes one file per import, the source's `primary_filename`: a state's own
@@ -73,8 +75,8 @@ before the public switch, add `--stop-before-activation` and run it again to act
 Where a state's results come in several files, they are imported, unchanged, as one
 `results.zip` whose parser reads every member. Two kinds:
 
-- **Assembled as results come in, with a manifest:** Illinois (by election authority),
-  New Jersey and Wisconsin (by county). The manifest (`manifest.json`, `sources.json`
+- **Assembled as results come in, with a manifest** (how Illinois, New Jersey and Wisconsin were
+  imported before they became county bundles; their earlier zips remain). The manifest (`manifest.json`, `sources.json`
   for New Jersey) names each member's address or "saved by the operator", its SHA-256,
   when it was saved and the report's own time; the parser refuses a member whose hash
   differs. Nevada's zip holds the results app's own `manifest.json` and the files it

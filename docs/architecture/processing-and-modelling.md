@@ -36,6 +36,11 @@ that finds an unexpected race, candidate or county, a county total that does not
 the state, or vote methods that do not add up, stops the run with `validation_failed`;
 nothing is loaded.
 
+A snapshot a state's file format has since left behind is read by that state's older reader, where
+the parser keeps one ([format eras](format-eras.md)): only when a stored snapshot is read again (a
+replay, a reproduction, an adoption), never for a live collection. The parse report says which era
+read it (`format_era`).
+
 ## Database layout
 
 Every state shares one set of tables (migration `024_shared_results.sql`); each row
@@ -51,6 +56,8 @@ flowchart TB
         rel["processing_releases"]
         load["load_attempts"]
         pa["publication_attempts"]
+        ren["source_renames"]
+        adopt["history_adoptions"]
     end
     subgraph landing["landing · parsed rows"]
         res["results<br/>state · county · precinct rows"]
@@ -127,7 +134,8 @@ flowchart LR
     demo["models/demographics<br/>NC absentee demographics"]
 ```
 
-Mississippi builds `tag:results tag:ms`, a state whose parser publishes ranked-choice
+A county-bundle state (Illinois, Mississippi, New Jersey, Wisconsin: `county_feed_status`) builds
+`tag:results tag:unit_status`, a state whose parser publishes ranked-choice
 rounds (Alaska, `State.ranked_choice`) adds `tag:ranked_choice`, and the demographics
 dataset builds `tag:demographics`. Tests run with cautious indirect selection, so a test runs only
 when every model it reads was built.
@@ -150,8 +158,14 @@ stateDiagram-v2
 A per-state advisory lock stops two publications for one state from overlapping;
 different states publish in parallel.
 
+A **historical publication** (made by `deploy adopt-history`, [adopting a retired source's
+history](adopting-history.md)) goes through the same checks and writes the same tables, but skips the
+older-release refusal below and is never switched in as `current_publications`, so no dashboard
+shows it. `ops.history_adoptions` links it to the old source's snapshot and publication and lists the
+contests its snapshot lacked (`absent_contests`).
+
 A release is older than the live one by the report time its source printed, where that time
-carries its zone (an ISO time, or a stated zone such as CST: 29 of the 2026 sources). Where a
+carries its zone (an ISO time, or a stated zone such as CST: most of the 2026 sources). Where a
 source prints no time, only a clock without its zone, or only a version, it is older when its
 snapshot was first collected before the live one's: that also catches an old file a state
 serves again, whose bytes were seen before, and the replay of an old snapshot, which gets a

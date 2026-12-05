@@ -7,7 +7,7 @@ source that has ever published, because everything below would be left under the
 
 `deploy rename-source --from OLD --to NEW` shows what a rename would touch and whether the new id is
 free (it changes nothing). With `--apply` it renames the source. The code is `deployment/rename.py`
-and its tests are `tests/test_rename.py`. **It has not been run on production**: it is rehearsed on a
+and its tests are `tests/test_rename.py`. **It has not been run on production**: rehearse it on a
 restored copy of production first (see "Before the first real rename").
 
 ## The process, when a source has to be renamed
@@ -81,11 +81,12 @@ are not repeated, and a database that has committed is not changed twice.
 
 ## Before the first real rename
 
-* Ship migration 035 in an ordinary release first (this is done by the release that contains this
-  file); `rename-source --apply` refuses to run until it is applied.
-* **Rehearse on a restored copy of production**, after a backup and its restore check: Mississippi's
-  `ms_2026_general_all` has 13 times North Carolina's snapshots and is the heavy case. Time it and
-  read what it changes.
+* Migration 035 is applied in production (it shipped with release `98b179d`); `rename-source --apply`
+  refuses to run until it is.
+* **It has not been run on production, and has not been rehearsed on a copy.** Rehearse it first on a
+  restored copy of production ([rehearsal](rehearsal.md)), after a backup and its restore check:
+  Mississippi's `ms_2026_general_all` has by far the most snapshots of any source, so it is the heavy
+  case. Time it and read what it changes.
 
 ## What it does not do
 

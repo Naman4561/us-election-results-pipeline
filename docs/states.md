@@ -1,6 +1,6 @@
 # States
 
-Thirty-four states, every 2026 U.S. Senate, Governor and House race each one holds,
+All 50 states, every 2026 U.S. Senate, Governor and House race each one holds,
 taken only from the state's own election office. The registry
 (built from `config/elections/`, the election definition) and each state's file there are the source of truth;
 this page explains them.
@@ -20,7 +20,7 @@ this page explains them.
 | Hawaii | Office of Elections `summary.txt` | Governor, House 1–2 (3) | No | Mail, in person |
 | Iowa | Clarity | Senate, Governor, House 1–4 (6) | All 99 counties | Election Day, absentee |
 | Idaho | Enhanced Voting | Senate, Governor, House 1–2 (4) | All 44 counties | Total only |
-| Illinois | Each election authority's own results (Clarity sites, or transcribed by hand) | Senate, Governor, House 1–17 (19) | Collected counties | Total only |
+| Illinois | Each election authority's own results (Clarity sites, or reports saved by hand), as a county bundle | Senate, Governor, House 1–17 (19) | Collected counties | Total only |
 | Indiana | Election Division results JSON | House 1–9 (9) | All counties of each district | Total only |
 | Kansas | Saved by hand from the results page | Senate, Governor, House 1–4 (6) | Reported counties | Total only |
 | Kentucky | State Board results pages, saved by hand | Senate, House 1–6 (7) | All 120 counties | Total only |
@@ -29,14 +29,14 @@ this page explains them.
 | Massachusetts | PD43+ (Secretary of the Commonwealth), one CSV per race | Senate, Governor, House 1–9 (11) | All 351 cities and towns (town map) | Total only |
 | Michigan | Saved by hand from the Secretary of State's county results export | Senate, Governor, House 1–13 (15) | All 83 counties | Total only |
 | Minnesota | Secretary of State media files | Senate, Governor, House 1–8 (10) | All 87 counties | Total only |
-| Mississippi | County election offices | Senate (1) | Covered counties | Total only |
+| Mississippi | County election offices | Senate (1) | All 82 counties | Total only |
 | Missouri | Saved by hand from the Secretary of State's All Results page (PDF) | House 1–8 (8) | No | Total only |
 | Montana | Secretary of State's Statewide Export (collected) | Senate, House 1–2 (3) | All 56 counties | Total only |
 | Nebraska | Secretary of State results CSV | Senate, Governor, House 1–3 (5) | No | Total only |
 | Nevada | Saved by hand: the results app's manifest, overview and contest files, imported as one zip | Governor, House 1–4 (5) | All 17 counties | Total only |
 | Maine | Saved by hand: the Secretary of State's official tabulations and District 2 ranked-choice summary, imported as one zip | Senate, Governor, House 1–2 (4) | All 16 counties; overseas ballots statewide only | Total only |
 | New Hampshire | Saved by hand: the Secretary of State's four results spreadsheets, imported as one zip | Senate, Governor, House 1–2 (4) | All 10 counties (House from its towns) | Total only |
-| New Jersey | Its 21 county clerks' results, assembled into one zip by `scripts/nj_bundle.py` | Senate, House 1–12 (13) | All 21 counties | Total only |
+| New Jersey | Its 21 county clerks' results, collected as a county bundle | Senate, House 1–12 (13) | All 21 counties | Total only |
 | New Mexico | ENR export | Senate, Governor, House 1–3 (5) | All 33 counties, small counts masked | Total only |
 | New York | Saved by hand from the State Board's election night page (PDF) | Governor, House 1–26 (27) | All 62 counties | Total only |
 | North Carolina | State Board precinct ZIP | Senate, House 1–14 (15) | All 100 counties | Election Day, early, mail, provisional |
@@ -58,13 +58,13 @@ this page explains them.
 | Wisconsin | Each county's own results report: 12 polled, 5 saved, 55 scans with a signed review (county bundle) | Governor, House 1–8 (9) | Collected counties | Total only |
 | Wyoming | Secretary of State certified results (State Canvassing Board) | Senate, Governor, House at-large (3) | All 23 counties | Total only |
 
-A state without a Senate or Governor race in 2026 has none listed. Seventeen states'
-files are imported by hand ([manual results](manual-results.md) lists them), as are
-Mississippi's reviewed counties, and Wyoming is added from its certified results alone
-(no election-night source); every other source is collected
-every 15 minutes, or hourly or every three hours once its count stops
-(`min_interval_seconds` in each state's definition file). [State status](state-status.md) records where each state's
-count stands.
+A state without a Senate or Governor race in 2026 has none listed. Thirteen states'
+files are imported by hand ([manual results](manual-results.md) lists them), as are a county's
+reviewed reports in a county bundle (Illinois, Mississippi, Wisconsin), and Wyoming is added from
+its certified results alone (no election-night source); every other source is collected by the
+worker, at most as often as its `min_interval_seconds` in the state's definition file allows (every
+cycle for most, less often for a few). [State status](state-status.md) records where each state's
+results stand.
 
 ## What each source does not give
 

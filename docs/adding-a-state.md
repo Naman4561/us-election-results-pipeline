@@ -38,6 +38,8 @@ read it, and who is on the ballot.
    `enhanced_voting.site_summary`; and a state whose reports print candidates the way
    Illinois, New Jersey and Wisconsin's do gives its contest table a `names` entry
    (`drop`, `write_in`, `unknown`) and splits contests with `parsers.local.ballot.Race`.
+   If the state later changes its file format, keep the old reader readable as an era
+   ([format eras](architecture/format-eras.md)) rather than replacing it.
 4. **Record the roster** in `config/elections/<id>/rosters/<CODE>.json`:
    the candidates and counties of every race. The parser checks it with
    `parsers.scope.verify_rows` (or `verify_scope` per race; the platform readers already

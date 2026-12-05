@@ -44,7 +44,9 @@ ERAS = (
 date. Each era has one stored archive in `tests/fixtures/eras/STATE/NAME.zip`, a real file the state
 served, and `tests/test_eras.py` checks for every era that: only it detects that archive; the
 current definition does not read it; live collection refuses it; and an adoption reads it with the
-contests it lacks named. A new era with no archive fails that test.
+contests it lacks named. A new era with no archive fails that test. The archive also needs a record
+of where it came from and its SHA-256 in `tests/fixtures/eras/provenance.json`
+(`tests/test_fixtures.py` fails for any fixture file without one).
 
 ## When a state changes its format during an election
 
@@ -56,14 +58,19 @@ contests it lacks named. A new era with no archive fails that test.
 3. Keep the old format readable: add an `Era` to the parser module's `ERAS` for it, with a
    `detect` that is true for the old archives only, the old definition as `source`, and the old
    reader as `parse` if the new reader cannot read it. Copy one real old archive to
-   `tests/fixtures/eras/STATE/NAME.zip`. The tests above then cover it.
+   `tests/fixtures/eras/STATE/NAME.zip` and record it in `provenance.json`. The tests above then
+   cover it.
 4. Ship. The next reproduction and republish read each stored snapshot with its own era's reader.
 
 ## What is not covered
 
-* **Texas** results pages saved as `results.html` (29 snapshots of the first hours) and
-  **Mississippi's** early collection of a handful of county files have no reader. They are left in
-  their old source's history, reported as failed by `deploy adopt-history`.
+* **Texas** results pages saved as `results.html` (the first hours of collection, before the
+  results feed was used) have no reader. **Mississippi's** earliest collection is a bundle of an
+  earlier version (its manifest says version 1, under a county contract that is no longer in the
+  repository, with only some of the counties' files), which the current bundle reader refuses. They
+  are left in their old source's history, reported as failed by `deploy adopt-history`.
+* **Nebraska's** old files are an era (`before-house`): the feed held the statewide races before it
+  held the House districts. **Minnesota's** are one too (`before-governor`).
 * **New Jersey's** import zip is handled by its parser's older `stored_source` hook, not `ERAS`;
   it works the same way for stored snapshots and could be moved onto `ERAS` the next time that
   parser is touched.

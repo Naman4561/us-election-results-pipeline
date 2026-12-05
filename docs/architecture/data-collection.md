@@ -7,9 +7,9 @@ the bytes by hash, and records what happened.
 ## Source platforms
 
 Most states publish through one of a few vendor platforms, so collectors are shared.
-Each state appears once below, by how its results arrive (`State.collection_backend`
-in `states.py`; manual imports are set in the production catalog, see
-[manual results](../manual-results.md)). `tests/test_docs.py` fails when a registered
+Each state appears once below, by how its results arrive (`collection_backend` in the state's
+definition file; a source that is saved by hand is declared `mode = "manual"` under `[acquisition]`,
+see [manual results](../manual-results.md)). `tests/test_docs.py` fails when a registered
 state is missing or listed twice.
 
 ```mermaid
@@ -31,10 +31,10 @@ flowchart TB
     GA & ID & RI & UT & VA & WA --> EV
     NM & OR & SD --> EN
     CA & MD --> GF
-    MS --> CF
+    IL & MS & NJ & WI --> CF
     AL & CT & IN & MT & VT --> SO
-    AK & AR & DE & FL & HI & LA & MA & MN & NC & ND & NE & TX --> BU
-    AZ & IL & KS & KY & ME & MI & MO & NH & NJ & NV & NY & OH & OK & PA & TN & WI & WY --> MAN
+    AK & AR & AZ & DE & FL & HI & LA & MA & MN & NC & ND & NE & TX --> BU
+    KS & KY & ME & MI & MO & NH & NV & NY & OH & OK & PA & TN & WY --> MAN
 
     CL & EV & EN & GF & CF & SO & BU --> CLIENT["Bounded HTTP client<br/>timeouts · size and row limits ·<br/>redirect checks · user agent"]
     MAN --> CHECK["Same archive and parse path<br/>reviewed receipt · freshness limit"]
@@ -42,7 +42,7 @@ flowchart TB
 
 Parsers share platform readers too: `parsers/clarity.py`, `enhanced_voting.py`,
 `enr_platform.py` and `tally.py` (Arkansas and North Dakota). Illinois and New Jersey
-read county Clarity sites inside their manual imports.
+read county Clarity sites inside their county bundles.
 
 Some states need one-off handling: Texas reads the Civix API (`parsers/tx.py`),
 Alaska pins its issuer certificates (`resources/alaska-issuers.pem`), and Florida's file
@@ -73,7 +73,7 @@ sequenceDiagram
             W->>AR: Write raw/{STATE}/{date}/{source}/{sha256}.zip
             W->>AR: Write metadata/{source}/{date}/{run}.json
         else Error or refusal (401/403/451)
-            W->>ST: Count failure, back off 5, 15, 45 min, then hourly (refusals up to 6 h)
+            W->>ST: Count failure, back off (triple the wait, up to an hour; refusals up to 6 h)
         end
         W->>ST: Record last check and result
     end
@@ -81,8 +81,8 @@ sequenceDiagram
 
 ## County bundles
 
-A state whose results come from many independent county reports (Mississippi, New Jersey and
-Wisconsin; Illinois is still assembled by hand) is collected as one **county bundle**: a zip of a manifest and one member per county, rebuilt on every poll by
+A state whose results come from many independent county reports (Illinois, Mississippi, New
+Jersey and Wisconsin) is collected as one **county bundle**: a zip of a manifest and one member per county, rebuilt on every poll by
 `collectors/county_files.py` and read back by `county_bundle.py`. The state's parser module
 supplies what only it knows: its county contract (`validate_source`: each unit's key, member,
 URL and format), `read_county`, `stamp`, `POLICY_SHA256` and the options an operator may set.
@@ -97,10 +97,12 @@ URL and format), `read_county`, `stamp`, `POLICY_SHA256` and the options an oper
   (`members/<sha256>.bin`) and records, per unit, its status (`current`, `stale`,
   `unavailable`, `not_collected`), its attempt and success times, its issue and, for a unit of
   several files, each file's URL, hash and headers under `files`. Version 2 holds the files
-  inline; both stay readable, so every archived bundle replays.
-- The county contract is data (`tables/<state>-counties.json`); its own hash is the policy
-  fingerprint a bundle records, and bundles written under an earlier contract stay readable
-  only if its hash is listed as `compatible_policy_sha256`.
+  inline; both stay readable. An earlier manifest version (Mississippi's first collection used
+  version 1) is refused by the current reader, so those archives do not replay under it.
+- The county contract is data (`tables/ms-counties.json`, `il-units.json`, `nj-units.json` and
+  `wi-units.json` under the election's folder); its own hash is the policy fingerprint a bundle
+  records, and bundles written under an earlier contract stay readable only if its hash is listed
+  as `compatible_policy_sha256`.
 - Each unit's health (status, last attempt and success, report time, issue, precincts) is loaded with
   every release into `landing.unit_status` and shown by each publication in `serving.unit_status`
   (rows keyed by state and unit, refreshed in place on the live publication when only the health

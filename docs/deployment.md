@@ -25,16 +25,18 @@ deploy status
 
 `scripts/ship_release.sh refs/heads/BRANCH REVISION` does both steps below for one
 approved revision, run detached (its header shows how). It waits for that revision's CI,
-polling GitHub every 15 seconds (`SHIP_POLL_SECONDS`) once its jobs have run as long as the
+polling GitHub (every `SHIP_POLL_SECONDS`) once its jobs have run as long as the
 fastest of the last five runs of the same CI suite, and not before; the history is
 `SHIP_HISTORY`, `/var/lib/election-ship/ci-history.jsonl`, a cache a new suite rebuilds.
-It slows to 30 seconds and then two minutes as the hourly allowance of 60 unauthenticated
-requests runs down), and gives up without changing anything if a job fails,
-CI stays queued for 30 minutes without starting (`SHIP_QUEUED_SECONDS`) or does not finish
-within six hours (`SHIP_CI_SECONDS`), or the branch has moved past the revision. It then
+It polls less often as the hourly allowance of 60 unauthenticated
+requests runs down, and gives up without changing anything if a job fails,
+CI stays queued for too long without starting (`SHIP_QUEUED_SECONDS`) or does not finish
+in time (`SHIP_CI_SECONDS`), or the branch has moved past the revision. It then
 stages, waits out a running backup and releases. The worker keeps running: release checks
-reuse unchanged sources, so a ship takes about a minute, and a run in progress finishes on
-the image it started on.
+reuse unchanged sources, so a release that touches one state is quick, and a run in progress
+finishes on the image it started on. A release that changes shared code (parsing, publication,
+migrations, dependencies) re-checks every source, and takes much longer; the worker still runs, and
+shares the host's CPUs with those checks.
 
 1. **Stage** the pushed branch. Nothing running changes. Staging starts only once the
    GitHub Actions jobs production depends on (`ci.yml`: the suite on Linux, the dashboard
@@ -225,8 +227,9 @@ OLD --to NEW` (a dry run; `--apply` renames it) with its history, shipped as `sh
 OLD=NEW`, described with its runbook in [renaming a source](architecture/renaming-a-source.md).
 The history of a source that a newer one *replaced* (`mn_2026_general` by `mn_2026_general_all`) is
 kept with `deploy adopt-history --from OLD --into NEW` (a dry run; `--apply` adopts it, with the
-worker held): each snapshot is read again with the current parser and published under the current id
-as history that no dashboard shows. See [adopting a retired source's
+worker's lock held, so with the timer stopped or in the gap between cycles; `--changed-only` skips
+the snapshots that repeat the votes before them): each snapshot is read again with the current parser
+and published under the current id as history that no dashboard shows. See [adopting a retired source's
 history](architecture/adopting-history.md).
 
 A source whose counties were imported by hand as one zip (Wisconsin, Illinois) is moved to its county
@@ -276,8 +279,7 @@ monitor shows a reminder:
 | South Dakota, New Mexico, Nebraska, Oregon, Maryland, Alaska | The results page's own "Unofficial" label reading "Official" |
 | Texas | The feed offering its official canvass report (`OfficialCanvassReport`), as it does for canvassed statewide elections |
 
-The page labels' official wording has not been seen on these sites this election. A
-page whose label reads neither "Unofficial" nor "Official" (for example "Certified"),
+A page whose label reads neither "Unofficial" nor "Official" (for example "Certified"),
 or pages that disagree, are refused: the monitor reports the failed parse, the last
 publication stays up, and the new wording is added after it is checked. South Dakota's
 and New Mexico's county workbooks must carry the same label as the page.
@@ -364,11 +366,12 @@ publication carries them as a `source_feed` record (`pending_contests`, `pending
 attested). It is worked out from the feed on every collection, so the runoff drops out of the
 list on the first collection after the state certifies it, with no command. A collection that
 would leave the live record unchanged still publishes nothing; one that changes or clears it
-publishes again. Louisiana's catalog entry is official and paused (certified November 2026);
-cutting it over to the runoff bundle is: `deploy resume --source la_2026_general` (its entry stays
-official: the feed marks the November election official, so the worker publishes official), then
-a release naming it moved (`--moved-source la_2026_general`, which accepts only an enabled source),
-and the next collection publishes the runoff races, pending, beside the certified November ones.
+publishes again. Louisiana's catalog entry was official and paused after the November
+certification; it is resumed for the runoff bundle: `deploy resume --source la_2026_general` (its
+entry stays official: the feed marks the November election official, so the worker publishes
+official), then a release naming it moved (`--moved-source la_2026_general`, which accepts only an
+enabled source), and the next collection publishes the runoff races, pending, beside the
+certified November ones. It is polled now.
 
 Manual sources and Mississippi's reviewed counties have their own procedures:
 [manual results](manual-results.md) and [Mississippi collection](mississippi-collection.md).
@@ -386,7 +389,7 @@ paths and resource budgets, never passwords:
 | `JOB_PARALLEL` | `1` | Jobs at once (1–4), each with those limits |
 | `JOB_IPV6_NETWORK` | unset | A Docker network with IPv6 (`docker network create --ipv6 NAME`) that a job also joins when its source sets `prefer_ipv6`; the jobs' own network stays IPv4-only |
 | `JOB_TIMEOUT` | `240` | Seconds before one job is stopped |
-| `CYCLE_SECONDS` | `600` | One worker cycle's budget. The timer fires every 15 minutes (the host's CPU is burstable, with a 20% baseline) and skips ticks while a cycle runs; normal cycles take 1–2 minutes, the one after a release that changes a state's publication, longer. A job starts only if its whole `JOB_TIMEOUT` fits before the deadline (otherwise it is deferred to the next cycle, which is not a failure), so keep this above `JOB_TIMEOUT` |
+| `CYCLE_SECONDS` | `600` | One worker cycle's budget. The timer fires every 15 minutes (the host's CPU is burstable) and skips ticks while a cycle runs; a normal cycle is short, and the one after a release that changes publications is longer. A job starts only if its whole `JOB_TIMEOUT` fits before the deadline (otherwise it is deferred to the next cycle, which is not a failure), so keep this above `JOB_TIMEOUT` |
 
 A source that is not due for collection, and whose last run published the snapshot it
 holds under the current image and status, is skipped without starting a container (its

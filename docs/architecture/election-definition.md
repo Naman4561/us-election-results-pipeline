@@ -1,13 +1,17 @@
 # The election definition
 
-Status: **steps 3.1 and 3.2 of the plan (R-008), built on the Phase 3 branch, not yet
-released.** The definition and its loader (`election_pipeline.elections`) are tested against
-a golden record of today's registry. The registry (`STATES`), `load_config` and every source
-now read it; `config/sources.toml` is gone. TLS exceptions and each source's acquisition are
-declared in it. The rosters and the reviewed per-state tables sit beside it
-(`rosters/`, `tables/`), where each state's parse code hash and release key include
-them. This page says what is per-election, where it lives, what the definition holds, and
-how each step proves it changed nothing.
+Status: **released and in use** (steps 3.1 and 3.2 of the plan, R-008). The definition and its
+loader (`election_pipeline.elections`) are tested against a golden record of the registry as it was.
+The registry (`STATES`), `load_config` and every source read it; `config/sources.toml` is gone. TLS
+exceptions and each source's acquisition are declared in it. The rosters, the county tables
+(`counties/`) and the reviewed per-state tables sit beside it (`rosters/`, `tables/`), where each
+state's parse code hash and release key include them. The vote-method vocabulary
+(`config/methods.toml`), the contest ID convention ([contest IDs](contest-ids.md)) and the
+release-order rules (`release_rules/`) have since been done too. One thing is only partly done:
+about 30 parsers still refuse any election date but `2026-11-03` (steps 3.3 and 3.4: parsers take the
+election as a parameter), so a new election still needs those edited. This page says what is
+per-election, where it lives, what the definition holds, and how each step proves it changed
+nothing.
 
 ## Why
 
@@ -20,7 +24,10 @@ catalog. For another cycle, someone would edit code across the package, and the 
 could not say how any source was acquired. Moving the per-election facts into data fixes
 both.
 
-## What is per-election today (the inventory)
+## What was per-election when this began (the inventory)
+
+This is the inventory as it stood when the definition was introduced (November 2026), kept to show
+what moved. The counts are of that time; for today's, read the definition and the catalog.
 
 | Where | What | Count |
 |---|---|---|
@@ -30,11 +37,11 @@ both.
 | `config/elections/2026-general/rosters/` (were `resources/rosters_2026/`) | reviewed candidates and counties | 48 states; AK and MS keep their own scope files |
 | `resources/*_2026_*.json` | IL, NJ, WI contests; NH towns; MS counties and House; AK scope | 6 files |
 | `tables/election-facts.json` (was `resources/elections_2026.json`) | which states elect a Senator or Governor, certification sources | 1 file, read by the dashboard |
-| 42 parsers | `source.election_date != "2026-11-03"` refusals | 42 |
+| 42 parsers | `source.election_date != "2026-11-03"` refusals | 42 (about 30 still, see Status) |
 | shared readers | Clarity's 2026-11-03..12-31 window, "2026 General", "11/3/2026"; ENR's `/2026` regex; Enhanced Voting and Tally date checks | 5 modules |
 | collectors | SC's upload-path regex and Indiana's version code | 2 |
 | `publication.py` | `FLORIDA_SOURCE`, `IOWA_SOURCE`: release-ordering rules keyed on 2026 source IDs (now `release_rules/fl.py`, `ia.py`, found by the state's source) | 2 |
-| `dashboard/server.py` | `RUNOFFS` (LA-US-HOU-05, LA-US-HOU-06 on 2026-12-12) | 1 |
+| `dashboard/server.py` | `RUNOFFS` (LA-US-HOU-05, LA-US-HOU-06 on 2026-12-12; now read from the definition) | 1 |
 | `recovery.py` | an advisory lock key that is the election date, 20261103 | 1 |
 | `tls.py` | per-host exceptions: Alaska's issuer chain, Hinds County's CBC suites, Florida's root | 3 |
 | `deployment/control.py` | which resource files each state owns, for release check keys | 1 |
@@ -190,10 +197,10 @@ to reproduce it, including how each source arrives. County units stay a
 
 1. **A golden snapshot, taken before the definition existed.** `tests/fixtures/registry/
    registry_2026.json` holds every `State` and `Source` field of today's code, the collector's
-   limits and how each source is acquired (17 manual, with their final flags and limits, from
-   production's catalog on Nov 25). `tests/test_elections.py` requires the definition to
-   reproduce it exactly, part by part so a difference names its state or source, and, until
-   3.2, to equal the objects `states.py` and `sources.toml` produce. A deliberate later
+   limits and how each source is acquired (17 manual at the time, with their final flags and
+   limits, from production's catalog on Nov 25). `tests/test_elections.py` requires the definition to
+   reproduce it exactly, part by part so a difference names its state or source (until step 3.2 it
+   also had to equal the objects `states.py` and `sources.toml` produced). A deliberate later
    change (Arizona moved to http on Dec 3) is accepted with
    `scripts/regenerate_registry_golden.py`, which rewrites the snapshot and the SHA-256 the
    fixture ledger keeps for it together.
@@ -224,8 +231,8 @@ to reproduce it, including how each source arrives. County units stay a
 5. **Parsers receive the election as a parameter** (step 3.3), not from a module global, so a
    parser test can run against any election's definition.
 
-## Not decided here
+## Later steps
 
-The county FIPS tables (3.5) and the vote-method vocabulary (3.6) need migrations and are
-designed with their own steps. The release-order rule (3.7) changes live behavior and is
-reviewed state by state before it is written.
+The county tables (3.5, `counties/`), the vote-method vocabulary (3.6, `config/methods.toml`) and
+the release-order rules (3.7, `release_rules/`) were done with their own steps and reviews. Parsers
+taking the election as a parameter (3.3 and 3.4) is the part still open.
