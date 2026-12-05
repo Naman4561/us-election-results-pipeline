@@ -45,6 +45,13 @@ repository, with a few counties and one unchanging result.
 
 ## Retiring the old id
 
-Adoption removes nothing from the old id. Retiring it (its `current_publications` row, catalog entry,
-later its disk data) is a separate step, once the adopted counts and `absent_contests` are checked.
-There is no command for it yet, and none that undoes an adoption.
+`deploy retire-source --from OLD --into NEW` is a dry run: it shows the old id's live publication,
+how much is adopted, how many snapshots could still be adopted, and `conflicts`. It refuses an id
+that is still in the election definition or the catalog, a successor that is not a live source, an id
+with nothing adopted, and one with no live publication. `--apply` removes the old id's row from
+`serving.current_publications` in one transaction and records it in `ops.source_retirements`;
+`--restore` puts it back as it was. It also refuses while snapshots that could be adopted remain,
+unless `--leave-unadopted` says they are meant to stay (Texas's unreadable pages); add
+`--changed-only` if the adoption used it. Nothing else is removed: snapshots, publications, fetch
+records, adopted history and files on disk stay, and the nightly reproduction stops listing the id
+as not configured. Removing its data from the disk is a separate step, not yet automated.

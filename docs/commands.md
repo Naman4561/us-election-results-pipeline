@@ -82,12 +82,13 @@ See [Certified results](certification.md).
 
 ### Move history
 
-See [Renaming a source](architecture/renaming-a-source.md), [adopting history](architecture/adopting-history.md).
+See [Renaming a source](architecture/renaming-a-source.md), [adopting history and retiring the old id](architecture/adopting-history.md).
 
 | Command | What it does | Requires |
 | --- | --- | --- |
 | `deploy rename-source` | Rename a source with its history (a dry run unless --apply) | `--from` `--to` |
 | `deploy adopt-history` | Adopt a retired source's snapshots as history of the one that replaced it (a dry run unless --apply) | `--from` `--into` |
+| `deploy retire-source` | Take a replaced source's id out of the live publications, keeping its history (a dry run unless --apply) | `--from` |
 
 ## manual-source: sources saved by hand
 

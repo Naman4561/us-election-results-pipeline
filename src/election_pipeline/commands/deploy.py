@@ -17,6 +17,7 @@ from election_pipeline.deployment import (
     dashboard,
     golive,
     rename,
+    retire,
 )
 
 
@@ -107,6 +108,28 @@ def build_parser():
     )
     adopter.add_argument(
         "--limit", type=int, help="Stop after trying this many snapshots (run again to continue)"
+    )
+    retirer = sub.add_parser(
+        "retire-source",
+        help="Take a replaced source's id out of the live publications, keeping its history "
+        "(a dry run unless --apply)",
+    )
+    retirer.add_argument("--from", dest="old", required=True, help="The replaced source's id")
+    retirer.add_argument("--into", dest="new", help="The source that replaced it")
+    mode = retirer.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--apply", action="store_true", help="Retire it; without this, nothing changes"
+    )
+    mode.add_argument("--restore", action="store_true", help="Undo its retirement")
+    retirer.add_argument(
+        "--changed-only",
+        action="store_true",
+        help="Judge what is left to adopt as `adopt-history --changed-only` does",
+    )
+    retirer.add_argument(
+        "--leave-unadopted",
+        action="store_true",
+        help="Retire even though snapshots that could be adopted are left in the old id",
     )
     certify = sub.add_parser("certify", help="Publish a source's certified results")
     certify.add_argument("--source", required=True)
@@ -304,6 +327,36 @@ def main():
                     result = adopt.plan(
                         conn, prod["DATA_DIR"], args.old, args.new, args.changed_only
                     )
+        elif action == "retire-source":
+            settings = control.db_settings(prod, writer=True)
+            if args.restore:
+                result = retire.restore(settings, args.old)
+            else:
+                if not args.new:
+                    raise ValueError("Name the source that replaced it with --into")
+                configured, known = set(catalog.configured()), set(catalog.read(path)["sources"])
+                if args.apply:
+                    result = retire.apply(
+                        settings,
+                        args.old,
+                        args.new,
+                        configured,
+                        known,
+                        prod["DATA_DIR"],
+                        changed_only=args.changed_only,
+                        leave_unadopted=args.leave_unadopted,
+                    )
+                else:
+                    with connect(settings) as conn:
+                        result = retire.plan(
+                            conn,
+                            args.old,
+                            args.new,
+                            configured,
+                            known,
+                            prod["DATA_DIR"],
+                            args.changed_only,
+                        )
         elif action == "edit-catalog":
             operations = json.loads(args.plan.read_text(encoding="utf-8"))
             result = control.edit_catalog(path, operations, apply=args.apply)

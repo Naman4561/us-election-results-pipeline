@@ -62,8 +62,8 @@ DEPLOY_TASKS = (
     (
         "Move history",
         "[Renaming a source](architecture/renaming-a-source.md), "
-        "[adopting history](architecture/adopting-history.md)",
-        ("rename-source", "adopt-history"),
+        "[adopting history and retiring the old id](architecture/adopting-history.md)",
+        ("rename-source", "adopt-history", "retire-source"),
     ),
 )
 
