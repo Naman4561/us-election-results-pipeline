@@ -1,5 +1,5 @@
 {
- "provenance": "Built by scripts/build_il_units.py from the import zip of Illinois's election authorities stored in production (manifest: each authority's format, report kind and files); an authority the import does not hold is a reviewed unit that waits for a saved report.",
+ "provenance": "Built by scripts/build_il_sbe_units.py from the Illinois State Board of Elections' county results page (tests/fixtures/illinois_sbe/ADAMS.html.gz): each county's value in the page's form and the 2026 General Election's. A county's unit is its page after the form is posted for it; the county the page first shows is read from the plain request.",
  "state": "IL",
  "election_date": "2026-11-03",
  "compatible_policy_sha256": [],
@@ -8,44 +8,44 @@
    "key": "adams",
    "name": "Adams",
    "county": "Adams",
-   "acquisition": "review",
-   "format": "review",
+   "acquisition": "poll",
+   "format": "sbe",
    "report": "canvassed",
-   "member": "adams.pdf"
+   "poll": "once",
+   "member": "adams.html",
+   "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+   "max_bytes": 3000000
   },
   {
    "key": "alexander",
    "name": "Alexander",
    "county": "Alexander",
-   "acquisition": "review",
-   "format": "review",
-   "report": "unofficial",
-   "member": "alexander.pdf"
-  },
-  {
-   "key": "bloomington",
-   "name": "Bloomington",
-   "county": "McLean",
    "acquisition": "poll",
-   "format": "clarity",
-   "report": "unofficial",
-   "site": "Bloomington",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "2",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
    "files": [
     {
-     "role": "pointer",
-     "member": "bloomington.version",
-     "url": "https://results.enr.clarityelections.com/IL/Bloomington/127392/current_ver.txt",
-     "pointer": true
-    },
-    {
-     "role": "settings",
-     "member": "bloomington.settings.json",
-     "path": "json/en/electionsettings.json"
-    },
-    {
-     "role": "summary",
-     "member": "bloomington.summary.json",
-     "path": "json/en/summary.json"
+     "role": "page",
+     "member": "alexander.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
     }
    ]
   },
@@ -54,168 +54,262 @@
    "name": "Bond",
    "county": "Bond",
    "acquisition": "poll",
-   "format": "pollresults",
-   "report": "unofficial",
-   "member": "bond.html",
-   "url": "https://il-bond.pollresults.net/"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "3",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "bond.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "boone",
    "name": "Boone",
    "county": "Boone",
    "acquisition": "poll",
-   "format": "pollresults",
-   "report": "unofficial",
-   "member": "boone.html",
-   "url": "https://il-boone.pollresults.net/"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "4",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "boone.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "brown",
    "name": "Brown",
    "county": "Brown",
-   "acquisition": "review",
-   "format": "review",
+   "acquisition": "poll",
+   "format": "sbe",
    "report": "canvassed",
-   "member": "brown.pdf"
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "5",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "brown.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "bureau",
    "name": "Bureau",
    "county": "Bureau",
    "acquisition": "poll",
-   "format": "pollresults",
-   "report": "unofficial",
-   "member": "bureau.html",
-   "url": "https://il-bureau.pollresults.net/"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "6",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "bureau.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "calhoun",
    "name": "Calhoun",
    "county": "Calhoun",
-   "acquisition": "review",
-   "format": "review",
+   "acquisition": "poll",
+   "format": "sbe",
    "report": "canvassed",
-   "member": "calhoun.bin"
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "7",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "calhoun.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "carroll",
    "name": "Carroll",
    "county": "Carroll",
    "acquisition": "poll",
-   "format": "pollresults",
-   "report": "unofficial",
-   "member": "carroll.html",
-   "url": "https://il-carroll.pollresults.net/"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "8",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "carroll.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "cass",
    "name": "Cass",
    "county": "Cass",
    "acquisition": "poll",
-   "format": "gbs",
+   "format": "sbe",
    "report": "canvassed",
-   "member": "cass.json",
-   "url": "https://cass.results.gbsvote.com/results/cass/2026-general/current/results.json",
-   "poll": "once"
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "9",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "cass.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "champaign",
    "name": "Champaign",
    "county": "Champaign",
-   "acquisition": "review",
-   "format": "review",
-   "report": "canvassed",
-   "member": "champaign.txt"
-  },
-  {
-   "key": "chicago",
-   "name": "Chicago",
-   "county": "Cook",
    "acquisition": "poll",
-   "format": "chicago",
-   "report": "unofficial",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
    "form": {
-    "page": "https://chicagoelections.gov/elections/results/42",
-    "token": "form_build_id",
-    "field": "contest",
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "10",
     "fields": {
-     "election_id": "42",
-     "ward": "",
-     "precinct": "",
-     "form_id": "election_results_form",
-     "submit": "Submit",
-     "homepage": "",
-     "_triggering_element_name": "submit",
-     "_triggering_element_value": "Submit",
-     "_drupal_ajax": "1"
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
     }
    },
    "files": [
     {
-     "role": "IL-01",
-     "member": "chicago.il-01.json",
-     "url": "https://chicagoelections.gov/elections/results/42?ajax_form=1",
-     "contest": 17
-    },
-    {
-     "role": "IL-02",
-     "member": "chicago.il-02.json",
-     "url": "https://chicagoelections.gov/elections/results/42?ajax_form=1",
-     "contest": 18
-    },
-    {
-     "role": "IL-03",
-     "member": "chicago.il-03.json",
-     "url": "https://chicagoelections.gov/elections/results/42?ajax_form=1",
-     "contest": 19
-    },
-    {
-     "role": "IL-04",
-     "member": "chicago.il-04.json",
-     "url": "https://chicagoelections.gov/elections/results/42?ajax_form=1",
-     "contest": 20
-    },
-    {
-     "role": "IL-05",
-     "member": "chicago.il-05.json",
-     "url": "https://chicagoelections.gov/elections/results/42?ajax_form=1",
-     "contest": 21
-    },
-    {
-     "role": "IL-06",
-     "member": "chicago.il-06.json",
-     "url": "https://chicagoelections.gov/elections/results/42?ajax_form=1",
-     "contest": 22
-    },
-    {
-     "role": "IL-07",
-     "member": "chicago.il-07.json",
-     "url": "https://chicagoelections.gov/elections/results/42?ajax_form=1",
-     "contest": 23
-    },
-    {
-     "role": "IL-08",
-     "member": "chicago.il-08.json",
-     "url": "https://chicagoelections.gov/elections/results/42?ajax_form=1",
-     "contest": 24
-    },
-    {
-     "role": "IL-09",
-     "member": "chicago.il-09.json",
-     "url": "https://chicagoelections.gov/elections/results/42?ajax_form=1",
-     "contest": 25
-    },
-    {
-     "role": "IL-GOV",
-     "member": "chicago.il-gov.json",
-     "url": "https://chicagoelections.gov/elections/results/42?ajax_form=1",
-     "contest": 12
-    },
-    {
-     "role": "IL-SEN",
-     "member": "chicago.il-sen.json",
-     "url": "https://chicagoelections.gov/elections/results/42?ajax_form=1",
-     "contest": 11
+     "role": "page",
+     "member": "champaign.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
     }
    ]
   },
@@ -224,52 +318,130 @@
    "name": "Christian",
    "county": "Christian",
    "acquisition": "poll",
-   "format": "pollresults",
-   "report": "unofficial",
-   "member": "christian.html",
-   "url": "https://il-christian.pollresults.net/"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "11",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "christian.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "clark",
    "name": "Clark",
    "county": "Clark",
    "acquisition": "poll",
-   "format": "pollresults",
-   "report": "unofficial",
-   "member": "clark.html",
-   "url": "https://il-clark.pollresults.net/"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "12",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "clark.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "clay",
    "name": "Clay",
    "county": "Clay",
-   "acquisition": "review",
-   "format": "review",
+   "acquisition": "poll",
+   "format": "sbe",
    "report": "canvassed",
-   "member": "clay.bin"
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "13",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "clay.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "clinton",
    "name": "Clinton",
    "county": "Clinton",
    "acquisition": "poll",
-   "format": "platinum",
-   "report": "unofficial",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "14",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
    "files": [
     {
-     "role": "races1",
-     "member": "clinton.races1.html",
-     "url": "https://platinumelectionresults.com/races/10/1"
-    },
-    {
-     "role": "races2",
-     "member": "clinton.races2.html",
-     "url": "https://platinumelectionresults.com/races/10/2"
-    },
-    {
-     "role": "races3",
-     "member": "clinton.races3.html",
-     "url": "https://platinumelectionresults.com/races/10/3"
+     "role": "page",
+     "member": "clinton.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
     }
    ]
   },
@@ -278,80 +450,196 @@
    "name": "Coles",
    "county": "Coles",
    "acquisition": "poll",
-   "format": "pollresults",
-   "report": "unofficial",
-   "member": "coles.html",
-   "url": "https://il-coles.pollresults.net/"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "15",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "coles.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "cook",
    "name": "Cook",
    "county": "Cook",
-   "acquisition": "review",
-   "format": "review",
-   "report": "unofficial",
-   "member": "cook.pdf"
+   "acquisition": "poll",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "16",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "cook.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "crawford",
    "name": "Crawford",
    "county": "Crawford",
-   "acquisition": "review",
-   "format": "review",
+   "acquisition": "poll",
+   "format": "sbe",
    "report": "canvassed",
-   "member": "crawford.bin"
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "17",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "crawford.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "cumberland",
    "name": "Cumberland",
    "county": "Cumberland",
    "acquisition": "poll",
-   "format": "gbs",
-   "report": "unofficial",
-   "member": "cumberland.json",
-   "url": "https://cumberland.results.gbsvote.com/results/cumberland/2026-general/current/results.json"
-  },
-  {
-   "key": "danville",
-   "name": "Danville",
-   "county": "Vermilion",
-   "acquisition": "review",
-   "format": "review",
-   "report": "unofficial",
-   "member": "danville.htm"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "18",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "cumberland.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "de_witt",
    "name": "De Witt",
    "county": "De Witt",
    "acquisition": "poll",
-   "format": "pollresults",
-   "report": "unofficial",
-   "member": "de_witt.html",
-   "url": "https://il-dewitt.pollresults.net/"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "20",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "de_witt.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "dekalb",
    "name": "DeKalb",
    "county": "DeKalb",
    "acquisition": "poll",
-   "format": "platinum",
-   "report": "unofficial",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "19",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
    "files": [
     {
-     "role": "races1",
-     "member": "dekalb.races1.html",
-     "url": "https://platinumelectionresults.com/races/66/1"
-    },
-    {
-     "role": "races2",
-     "member": "dekalb.races2.html",
-     "url": "https://platinumelectionresults.com/races/66/2"
-    },
-    {
-     "role": "races3",
-     "member": "dekalb.races3.html",
-     "url": "https://platinumelectionresults.com/races/66/3"
+     "role": "page",
+     "member": "dekalb.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
     }
    ]
   },
@@ -360,57 +648,64 @@
    "name": "Douglas",
    "county": "Douglas",
    "acquisition": "poll",
-   "format": "pollresults",
-   "report": "unofficial",
-   "member": "douglas.html",
-   "url": "https://il-douglas.pollresults.net/"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "21",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "douglas.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "dupage",
    "name": "DuPage",
    "county": "DuPage",
    "acquisition": "poll",
-   "format": "clarity",
-   "report": "unofficial",
-   "site": "DuPage",
-   "files": [
-    {
-     "role": "pointer",
-     "member": "dupage.version",
-     "url": "https://www.dupageresults.gov/IL/DuPage/127290/current_ver.txt",
-     "pointer": true
-    },
-    {
-     "role": "settings",
-     "member": "dupage.settings.json",
-     "path": "json/en/electionsettings.json"
-    },
-    {
-     "role": "summary",
-     "member": "dupage.summary.json",
-     "path": "json/en/summary.json"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "22",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
     }
-   ]
-  },
-  {
-   "key": "east_st_louis",
-   "name": "East St. Louis",
-   "county": "St. Clair",
-   "acquisition": "review",
-   "format": "review",
-   "report": "unofficial",
+   },
    "files": [
     {
-     "role": "part1",
-     "member": "east_st_louis.part1.html"
-    },
-    {
-     "role": "part2",
-     "member": "east_st_louis.part2.html"
-    },
-    {
-     "role": "part3",
-     "member": "east_st_louis.part3.html"
+     "role": "page",
+     "member": "dupage.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
     }
    ]
   },
@@ -419,71 +714,196 @@
    "name": "Edgar",
    "county": "Edgar",
    "acquisition": "poll",
-   "format": "pollresults",
-   "report": "unofficial",
-   "member": "edgar.html",
-   "url": "https://il-edgar.pollresults.net/"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "23",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "edgar.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "edwards",
    "name": "Edwards",
    "county": "Edwards",
-   "acquisition": "review",
-   "format": "review",
-   "report": "unofficial",
-   "member": "edwards.pdf"
+   "acquisition": "poll",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "24",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "edwards.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "effingham",
    "name": "Effingham",
    "county": "Effingham",
    "acquisition": "poll",
-   "format": "livevoterturnout",
-   "report": "unofficial",
-   "member": "effingham.html",
-   "url": "https://www.livevoterturnout.com/ENR/effinghamilenr/2/en/Index_2.html"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "25",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "effingham.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "fayette",
    "name": "Fayette",
    "county": "Fayette",
    "acquisition": "poll",
-   "format": "livevoterturnout",
-   "report": "unofficial",
-   "member": "fayette.html",
-   "url": "https://www.livevoterturnout.com/ENR/fayetteilenr/4/en/Index_4.html"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "26",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "fayette.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "ford",
    "name": "Ford",
    "county": "Ford",
-   "acquisition": "review",
-   "format": "review",
-   "report": "unofficial",
-   "member": "ford.pdf"
+   "acquisition": "poll",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "27",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "ford.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "franklin",
    "name": "Franklin",
    "county": "Franklin",
    "acquisition": "poll",
-   "format": "platinum",
-   "report": "unofficial",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "28",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
    "files": [
     {
-     "role": "races1",
-     "member": "franklin.races1.html",
-     "url": "https://platinumelectionresults.com/races/21/1"
-    },
-    {
-     "role": "races2",
-     "member": "franklin.races2.html",
-     "url": "https://platinumelectionresults.com/races/21/2"
-    },
-    {
-     "role": "races3",
-     "member": "franklin.races3.html",
-     "url": "https://platinumelectionresults.com/races/21/3"
+     "role": "page",
+     "member": "franklin.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
     }
    ]
   },
@@ -491,107 +911,296 @@
    "key": "fulton",
    "name": "Fulton",
    "county": "Fulton",
-   "acquisition": "review",
-   "format": "review",
+   "acquisition": "poll",
+   "format": "sbe",
    "report": "canvassed",
-   "member": "fulton.bin"
-  },
-  {
-   "key": "galesburg",
-   "name": "Galesburg",
-   "county": "Knox",
-   "acquisition": "review",
-   "format": "review",
-   "report": "unofficial",
-   "member": "galesburg.pdf"
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "29",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "fulton.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "gallatin",
    "name": "Gallatin",
    "county": "Gallatin",
-   "acquisition": "review",
-   "format": "review",
+   "acquisition": "poll",
+   "format": "sbe",
    "report": "canvassed",
-   "member": "gallatin.pdf"
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "30",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "gallatin.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "greene",
    "name": "Greene",
    "county": "Greene",
    "acquisition": "poll",
-   "format": "gbs",
-   "report": "unofficial",
-   "member": "greene.json",
-   "url": "https://greene.results.gbsvote.com/results/greene/2026-general/current/results.json"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "31",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "greene.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "grundy",
    "name": "Grundy",
    "county": "Grundy",
-   "acquisition": "review",
-   "format": "review",
+   "acquisition": "poll",
+   "format": "sbe",
    "report": "canvassed",
-   "member": "grundy.bin"
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "32",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "grundy.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "hamilton",
    "name": "Hamilton",
    "county": "Hamilton",
-   "acquisition": "review",
-   "format": "review",
+   "acquisition": "poll",
+   "format": "sbe",
    "report": "canvassed",
-   "member": "hamilton.bin"
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "33",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "hamilton.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "hancock",
    "name": "Hancock",
    "county": "Hancock",
-   "acquisition": "review",
-   "format": "review",
+   "acquisition": "poll",
+   "format": "sbe",
    "report": "canvassed",
-   "member": "hancock.pdf"
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "34",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "hancock.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "hardin",
    "name": "Hardin",
    "county": "Hardin",
    "acquisition": "poll",
-   "format": "pollresults",
-   "report": "unofficial",
-   "member": "hardin.html",
-   "url": "https://il-hardin.pollresults.net/"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "35",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "hardin.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "henderson",
    "name": "Henderson",
    "county": "Henderson",
-   "acquisition": "review",
-   "format": "review",
-   "report": "unofficial",
-   "member": "henderson.pdf"
+   "acquisition": "poll",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "36",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "henderson.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "henry",
    "name": "Henry",
    "county": "Henry",
    "acquisition": "poll",
-   "format": "platinum",
-   "report": "unofficial",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "37",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
    "files": [
     {
-     "role": "races1",
-     "member": "henry.races1.html",
-     "url": "https://platinumelectionresults.com/races/76/1"
-    },
-    {
-     "role": "races2",
-     "member": "henry.races2.html",
-     "url": "https://platinumelectionresults.com/races/76/2"
-    },
-    {
-     "role": "races3",
-     "member": "henry.races3.html",
-     "url": "https://platinumelectionresults.com/races/76/3"
+     "role": "page",
+     "member": "henry.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
     }
    ]
   },
@@ -599,135 +1208,428 @@
    "key": "iroquois",
    "name": "Iroquois",
    "county": "Iroquois",
-   "acquisition": "review",
-   "format": "review",
-   "report": "unofficial",
-   "member": "iroquois.bin"
+   "acquisition": "poll",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "38",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "iroquois.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "jackson",
    "name": "Jackson",
    "county": "Jackson",
-   "acquisition": "review",
-   "format": "review",
+   "acquisition": "poll",
+   "format": "sbe",
    "report": "canvassed",
-   "member": "jackson.bin"
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "39",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "jackson.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "jasper",
    "name": "Jasper",
    "county": "Jasper",
-   "acquisition": "review",
-   "format": "review",
+   "acquisition": "poll",
+   "format": "sbe",
    "report": "canvassed",
-   "member": "jasper.bin"
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "40",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "jasper.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "jefferson",
    "name": "Jefferson",
    "county": "Jefferson",
-   "acquisition": "review",
-   "format": "review",
+   "acquisition": "poll",
+   "format": "sbe",
    "report": "canvassed",
-   "member": "jefferson.pdf"
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "41",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "jefferson.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "jersey",
    "name": "Jersey",
    "county": "Jersey",
-   "acquisition": "review",
-   "format": "review",
+   "acquisition": "poll",
+   "format": "sbe",
    "report": "canvassed",
-   "member": "jersey.bin"
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "42",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "jersey.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "jo_daviess",
    "name": "Jo Daviess",
    "county": "Jo Daviess",
-   "acquisition": "review",
-   "format": "review",
+   "acquisition": "poll",
+   "format": "sbe",
    "report": "canvassed",
-   "member": "jo_daviess.bin"
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "43",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "jo_daviess.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "johnson",
    "name": "Johnson",
    "county": "Johnson",
-   "acquisition": "review",
-   "format": "review",
+   "acquisition": "poll",
+   "format": "sbe",
    "report": "canvassed",
-   "member": "johnson.json"
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "44",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "johnson.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "kane",
    "name": "Kane",
    "county": "Kane",
-   "acquisition": "review",
-   "format": "review",
+   "acquisition": "poll",
+   "format": "sbe",
    "report": "canvassed",
-   "member": "kane.html"
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "45",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "kane.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "kankakee",
    "name": "Kankakee",
    "county": "Kankakee",
    "acquisition": "poll",
-   "format": "pollresults",
-   "report": "unofficial",
-   "member": "kankakee.html",
-   "url": "https://il-kankakee.pollresults.net/"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "46",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "kankakee.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "kendall",
    "name": "Kendall",
    "county": "Kendall",
-   "acquisition": "review",
-   "format": "review",
-   "report": "unofficial",
-   "member": "kendall.csv"
+   "acquisition": "poll",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "47",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "kendall.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "knox",
    "name": "Knox",
    "county": "Knox",
-   "acquisition": "review",
-   "format": "review",
-   "report": "unofficial",
-   "member": "knox.pdf"
+   "acquisition": "poll",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "48",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "knox.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "lasalle",
    "name": "LaSalle",
    "county": "LaSalle",
-   "acquisition": "review",
-   "format": "review",
-   "report": "unofficial",
-   "member": "lasalle.bin"
+   "acquisition": "poll",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "50",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "lasalle.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "lake",
    "name": "Lake",
    "county": "Lake",
    "acquisition": "poll",
-   "format": "clarity",
-   "report": "unofficial",
-   "site": "Lake",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "49",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
    "files": [
     {
-     "role": "pointer",
-     "member": "lake.version",
-     "url": "https://results.enr.clarityelections.com/IL/Lake/127289/current_ver.txt",
-     "pointer": true
-    },
-    {
-     "role": "settings",
-     "member": "lake.settings.json",
-     "path": "json/en/electionsettings.json"
-    },
-    {
-     "role": "summary",
-     "member": "lake.summary.json",
-     "path": "json/en/summary.json"
+     "role": "page",
+     "member": "lake.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
     }
    ]
   },
@@ -735,75 +1637,197 @@
    "key": "lawrence",
    "name": "Lawrence",
    "county": "Lawrence",
-   "acquisition": "review",
-   "format": "review",
-   "report": "unofficial",
-   "member": "lawrence.bin"
+   "acquisition": "poll",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "51",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "lawrence.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "lee",
    "name": "Lee",
    "county": "Lee",
    "acquisition": "poll",
-   "format": "pollresults",
-   "report": "unofficial",
-   "member": "lee.html",
-   "url": "https://il-lee.pollresults.net/"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "52",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "lee.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "livingston",
    "name": "Livingston",
    "county": "Livingston",
    "acquisition": "poll",
-   "format": "pollresults",
-   "report": "unofficial",
-   "member": "livingston.html",
-   "url": "https://il-livingston.pollresults.net/"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "53",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "livingston.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "logan",
    "name": "Logan",
    "county": "Logan",
    "acquisition": "poll",
-   "format": "pollresults",
-   "report": "unofficial",
-   "member": "logan.html",
-   "url": "https://il-logan.pollresults.net/"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "54",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "logan.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "macon",
    "name": "Macon",
    "county": "Macon",
    "acquisition": "poll",
-   "format": "pollresults",
-   "report": "unofficial",
-   "member": "macon.html",
-   "url": "https://il-macon.pollresults.net/"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "55",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "macon.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "macoupin",
    "name": "Macoupin",
    "county": "Macoupin",
    "acquisition": "poll",
-   "format": "clarity",
-   "report": "unofficial",
-   "site": "Macoupin",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "56",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
    "files": [
     {
-     "role": "pointer",
-     "member": "macoupin.version",
-     "url": "https://results.enr.clarityelections.com/IL/Macoupin/127399/current_ver.txt",
-     "pointer": true
-    },
-    {
-     "role": "settings",
-     "member": "macoupin.settings.json",
-     "path": "json/en/electionsettings.json"
-    },
-    {
-     "role": "summary",
-     "member": "macoupin.summary.json",
-     "path": "json/en/summary.json"
+     "role": "page",
+     "member": "macoupin.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
     }
    ]
   },
@@ -812,25 +1836,31 @@
    "name": "Madison",
    "county": "Madison",
    "acquisition": "poll",
-   "format": "clarity",
-   "report": "unofficial",
-   "site": "Madison",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "57",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
    "files": [
     {
-     "role": "pointer",
-     "member": "madison.version",
-     "url": "https://results.enr.clarityelections.com/IL/Madison/127555/current_ver.txt",
-     "pointer": true
-    },
-    {
-     "role": "settings",
-     "member": "madison.settings.json",
-     "path": "json/en/electionsettings.json"
-    },
-    {
-     "role": "summary",
-     "member": "madison.summary.json",
-     "path": "json/en/summary.json"
+     "role": "page",
+     "member": "madison.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
     }
    ]
   },
@@ -839,23 +1869,31 @@
    "name": "Marion",
    "county": "Marion",
    "acquisition": "poll",
-   "format": "platinum",
-   "report": "unofficial",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "58",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
    "files": [
     {
-     "role": "races1",
-     "member": "marion.races1.html",
-     "url": "https://platinumelectionresults.com/races/18/1"
-    },
-    {
-     "role": "races2",
-     "member": "marion.races2.html",
-     "url": "https://platinumelectionresults.com/races/18/2"
-    },
-    {
-     "role": "races3",
-     "member": "marion.races3.html",
-     "url": "https://platinumelectionresults.com/races/18/3"
+     "role": "page",
+     "member": "marion.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
     }
    ]
   },
@@ -863,72 +1901,197 @@
    "key": "marshall",
    "name": "Marshall",
    "county": "Marshall",
-   "acquisition": "review",
-   "format": "review",
+   "acquisition": "poll",
+   "format": "sbe",
    "report": "canvassed",
-   "member": "marshall.pdf"
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "59",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "marshall.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "mason",
    "name": "Mason",
    "county": "Mason",
    "acquisition": "poll",
-   "format": "pollresults",
-   "report": "unofficial",
-   "member": "mason.html",
-   "url": "https://il-mason.pollresults.net/"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "60",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "mason.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "massac",
    "name": "Massac",
    "county": "Massac",
-   "acquisition": "review",
-   "format": "review",
-   "report": "unofficial",
-   "member": "massac.pdf"
+   "acquisition": "poll",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "61",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "massac.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "mcdonough",
    "name": "McDonough",
    "county": "McDonough",
-   "acquisition": "review",
-   "format": "review",
+   "acquisition": "poll",
+   "format": "sbe",
    "report": "canvassed",
-   "member": "mcdonough.pdf"
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "62",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "mcdonough.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "mchenry",
    "name": "McHenry",
    "county": "McHenry",
-   "acquisition": "review",
-   "format": "review",
-   "report": "unofficial",
-   "member": "mchenry.csv"
+   "acquisition": "poll",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "63",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "mchenry.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "mclean",
    "name": "McLean",
    "county": "McLean",
    "acquisition": "poll",
-   "format": "clarity",
-   "report": "unofficial",
-   "site": "McLean",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "64",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
    "files": [
     {
-     "role": "pointer",
-     "member": "mclean.version",
-     "url": "https://results.enr.clarityelections.com/IL/McLean/127349/current_ver.txt",
-     "pointer": true
-    },
-    {
-     "role": "settings",
-     "member": "mclean.settings.json",
-     "path": "json/en/electionsettings.json"
-    },
-    {
-     "role": "summary",
-     "member": "mclean.summary.json",
-     "path": "json/en/summary.json"
+     "role": "page",
+     "member": "mclean.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
     }
    ]
   },
@@ -936,119 +2099,362 @@
    "key": "menard",
    "name": "Menard",
    "county": "Menard",
-   "acquisition": "review",
-   "format": "review",
+   "acquisition": "poll",
+   "format": "sbe",
    "report": "canvassed",
-   "member": "menard.bin"
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "65",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "menard.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "mercer",
    "name": "Mercer",
    "county": "Mercer",
    "acquisition": "poll",
-   "format": "pollresults",
-   "report": "unofficial",
-   "member": "mercer.html",
-   "url": "https://il-mercer.pollresults.net/"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "66",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "mercer.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "monroe",
    "name": "Monroe",
    "county": "Monroe",
-   "acquisition": "review",
-   "format": "review",
-   "report": "unofficial",
-   "member": "monroe.bin"
+   "acquisition": "poll",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "67",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "monroe.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "montgomery",
    "name": "Montgomery",
    "county": "Montgomery",
-   "acquisition": "review",
-   "format": "review",
+   "acquisition": "poll",
+   "format": "sbe",
    "report": "canvassed",
-   "member": "montgomery.bin"
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "68",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "montgomery.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "morgan",
    "name": "Morgan",
    "county": "Morgan",
    "acquisition": "poll",
-   "format": "gbs",
-   "report": "unofficial",
-   "member": "morgan.json",
-   "url": "https://morgan.results.gbsvote.com/results/morgan/2026-general/current/results.json"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "69",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "morgan.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "moultrie",
    "name": "Moultrie",
    "county": "Moultrie",
    "acquisition": "poll",
-   "format": "pollresults",
-   "report": "unofficial",
-   "member": "moultrie.html",
-   "url": "https://il-moultrie.pollresults.net/"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "70",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "moultrie.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "ogle",
    "name": "Ogle",
    "county": "Ogle",
    "acquisition": "poll",
-   "format": "pollresults",
-   "report": "unofficial",
-   "member": "ogle.html",
-   "url": "https://il-ogle.pollresults.net/"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "71",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "ogle.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "peoria",
    "name": "Peoria",
    "county": "Peoria",
-   "acquisition": "review",
-   "format": "review",
+   "acquisition": "poll",
+   "format": "sbe",
    "report": "canvassed",
-   "member": "peoria.pdf"
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "72",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "peoria.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "perry",
    "name": "Perry",
    "county": "Perry",
    "acquisition": "poll",
-   "format": "gbs",
-   "report": "unofficial",
-   "member": "perry.json",
-   "url": "https://perry.results.gbsvote.com/results/perry/2026-general/current/results.json"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "73",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "perry.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "piatt",
    "name": "Piatt",
    "county": "Piatt",
-   "acquisition": "review",
-   "format": "review",
-   "report": "unofficial",
-   "member": "piatt.pdf"
+   "acquisition": "poll",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "74",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "piatt.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "pike",
    "name": "Pike",
    "county": "Pike",
    "acquisition": "poll",
-   "format": "platinum",
-   "report": "unofficial",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "75",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
    "files": [
     {
-     "role": "races1",
-     "member": "pike.races1.html",
-     "url": "https://platinumelectionresults.com/races/103/1"
-    },
-    {
-     "role": "races2",
-     "member": "pike.races2.html",
-     "url": "https://platinumelectionresults.com/races/103/2"
-    },
-    {
-     "role": "races3",
-     "member": "pike.races3.html",
-     "url": "https://platinumelectionresults.com/races/103/3"
+     "role": "page",
+     "member": "pike.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
     }
    ]
   },
@@ -1056,52 +2462,131 @@
    "key": "pope",
    "name": "Pope",
    "county": "Pope",
-   "acquisition": "review",
-   "format": "review",
-   "report": "unofficial",
-   "member": "pope.pdf"
+   "acquisition": "poll",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "76",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "pope.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "pulaski",
    "name": "Pulaski",
    "county": "Pulaski",
-   "acquisition": "review",
-   "format": "review",
-   "report": "unofficial",
-   "member": "pulaski.pdf"
+   "acquisition": "poll",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "77",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "pulaski.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "putnam",
    "name": "Putnam",
    "county": "Putnam",
    "acquisition": "poll",
-   "format": "pollresults",
-   "report": "unofficial",
-   "member": "putnam.html",
-   "url": "https://il-putnam.pollresults.net/"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "78",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "putnam.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "randolph",
    "name": "Randolph",
    "county": "Randolph",
    "acquisition": "poll",
-   "format": "platinum",
-   "report": "unofficial",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "79",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
    "files": [
     {
-     "role": "races1",
-     "member": "randolph.races1.html",
-     "url": "https://platinumelectionresults.com/races/13/1"
-    },
-    {
-     "role": "races2",
-     "member": "randolph.races2.html",
-     "url": "https://platinumelectionresults.com/races/13/2"
-    },
-    {
-     "role": "races3",
-     "member": "randolph.races3.html",
-     "url": "https://platinumelectionresults.com/races/13/3"
+     "role": "page",
+     "member": "randolph.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
     }
    ]
   },
@@ -1109,44 +2594,65 @@
    "key": "richland",
    "name": "Richland",
    "county": "Richland",
-   "acquisition": "review",
-   "format": "review",
-   "report": "unofficial",
-   "member": "richland.pdf"
+   "acquisition": "poll",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "80",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "richland.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "rock_island",
    "name": "Rock Island",
    "county": "Rock Island",
-   "acquisition": "review",
-   "format": "review",
-   "report": "canvassed",
-   "member": "rock_island.bin"
-  },
-  {
-   "key": "rockford",
-   "name": "Rockford",
-   "county": "Winnebago",
    "acquisition": "poll",
-   "format": "clarity",
-   "report": "unofficial",
-   "site": "Rockford",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "81",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
    "files": [
     {
-     "role": "pointer",
-     "member": "rockford.version",
-     "url": "https://results.enr.clarityelections.com/WRC/Rockford/127559/current_ver.txt",
-     "pointer": true
-    },
-    {
-     "role": "settings",
-     "member": "rockford.settings.json",
-     "path": "json/en/electionsettings.json"
-    },
-    {
-     "role": "summary",
-     "member": "rockford.summary.json",
-     "path": "json/en/summary.json"
+     "role": "page",
+     "member": "rock_island.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
     }
    ]
   },
@@ -1154,35 +2660,65 @@
    "key": "saline",
    "name": "Saline",
    "county": "Saline",
-   "acquisition": "review",
-   "format": "review",
-   "report": "unofficial",
-   "member": "saline.pdf"
+   "acquisition": "poll",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "82",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "saline.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "sangamon",
    "name": "Sangamon",
    "county": "Sangamon",
    "acquisition": "poll",
-   "format": "clarity",
-   "report": "unofficial",
-   "site": "Sangamon",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "83",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
    "files": [
     {
-     "role": "pointer",
-     "member": "sangamon.version",
-     "url": "https://results.enr.clarityelections.com/IL/Sangamon/127490/current_ver.txt",
-     "pointer": true
-    },
-    {
-     "role": "settings",
-     "member": "sangamon.settings.json",
-     "path": "json/en/electionsettings.json"
-    },
-    {
-     "role": "summary",
-     "member": "sangamon.summary.json",
-     "path": "json/en/summary.json"
+     "role": "page",
+     "member": "sangamon.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
     }
    ]
   },
@@ -1190,49 +2726,131 @@
    "key": "schuyler",
    "name": "Schuyler",
    "county": "Schuyler",
-   "acquisition": "review",
-   "format": "review",
+   "acquisition": "poll",
+   "format": "sbe",
    "report": "canvassed",
-   "member": "schuyler.pdf"
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "84",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "schuyler.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "scott",
    "name": "Scott",
    "county": "Scott",
    "acquisition": "poll",
-   "format": "gbs",
-   "report": "unofficial",
-   "member": "scott.json",
-   "url": "https://scott.results.gbsvote.com/results/scott/2026-general/current/results.json"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "85",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "scott.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "shelby",
    "name": "Shelby",
    "county": "Shelby",
-   "acquisition": "review",
-   "format": "review",
+   "acquisition": "poll",
+   "format": "sbe",
    "report": "canvassed",
-   "member": "shelby.bin"
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "86",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "shelby.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "st_clair",
    "name": "St. Clair",
    "county": "St. Clair",
-   "acquisition": "review",
-   "format": "review",
+   "acquisition": "poll",
+   "format": "sbe",
    "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "88",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
    "files": [
     {
-     "role": "part1",
-     "member": "st_clair.part1.html"
-    },
-    {
-     "role": "part2",
-     "member": "st_clair.part2.html"
-    },
-    {
-     "role": "part3",
-     "member": "st_clair.part3.html"
+     "role": "page",
+     "member": "st_clair.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
     }
    ]
   },
@@ -1240,101 +2858,296 @@
    "key": "stark",
    "name": "Stark",
    "county": "Stark",
-   "acquisition": "review",
-   "format": "review",
-   "report": "unofficial",
-   "member": "stark.bin"
+   "acquisition": "poll",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "87",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "stark.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "stephenson",
    "name": "Stephenson",
    "county": "Stephenson",
    "acquisition": "poll",
-   "format": "pollresults",
-   "report": "unofficial",
-   "member": "stephenson.html",
-   "url": "https://il-stephenson.pollresults.net/"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "89",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "stephenson.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "tazewell",
    "name": "Tazewell",
    "county": "Tazewell",
    "acquisition": "poll",
-   "format": "pollresults",
-   "report": "unofficial",
-   "member": "tazewell.html",
-   "url": "https://il-tazewell.pollresults.net/"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "90",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "tazewell.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "union",
    "name": "Union",
    "county": "Union",
-   "acquisition": "review",
-   "format": "review",
-   "report": "unofficial",
-   "member": "union.pdf"
+   "acquisition": "poll",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "91",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "union.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "vermilion",
    "name": "Vermilion",
    "county": "Vermilion",
    "acquisition": "poll",
-   "format": "pollresults",
-   "report": "unofficial",
-   "member": "vermilion.html",
-   "url": "https://il-vermilion.pollresults.net/"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "92",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "vermilion.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "wabash",
    "name": "Wabash",
    "county": "Wabash",
-   "acquisition": "review",
-   "format": "review",
-   "report": "unofficial",
-   "member": "wabash.pdf"
+   "acquisition": "poll",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "93",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "wabash.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "warren",
    "name": "Warren",
    "county": "Warren",
    "acquisition": "poll",
-   "format": "gbs",
-   "report": "unofficial",
-   "member": "warren.json",
-   "url": "https://warren.results.gbsvote.com/results/warren/2026-general/current/results.json"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "94",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "warren.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "washington",
    "name": "Washington",
    "county": "Washington",
    "acquisition": "poll",
-   "format": "gbs",
-   "report": "unofficial",
-   "member": "washington.json",
-   "url": "https://washington.results.gbsvote.com/results/washington/2026-general/current/results.json"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "95",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "washington.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "wayne",
    "name": "Wayne",
    "county": "Wayne",
    "acquisition": "poll",
-   "format": "platinum",
-   "report": "unofficial",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "96",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
    "files": [
     {
-     "role": "races1",
-     "member": "wayne.races1.html",
-     "url": "https://platinumelectionresults.com/races/14/1"
-    },
-    {
-     "role": "races2",
-     "member": "wayne.races2.html",
-     "url": "https://platinumelectionresults.com/races/14/2"
-    },
-    {
-     "role": "races3",
-     "member": "wayne.races3.html",
-     "url": "https://platinumelectionresults.com/races/14/3"
+     "role": "page",
+     "member": "wayne.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
     }
    ]
   },
@@ -1342,77 +3155,199 @@
    "key": "white",
    "name": "White",
    "county": "White",
-   "acquisition": "review",
-   "format": "review",
+   "acquisition": "poll",
+   "format": "sbe",
    "report": "canvassed",
-   "member": "white.pdf"
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "97",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "white.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "whiteside",
    "name": "Whiteside",
    "county": "Whiteside",
    "acquisition": "poll",
-   "format": "pollresults",
-   "report": "unofficial",
-   "member": "whiteside.html",
-   "url": "https://il-whiteside.pollresults.net/"
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "98",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "whiteside.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "will",
    "name": "Will",
    "county": "Will",
-   "acquisition": "review",
-   "format": "review",
-   "report": "unofficial",
-   "member": "will.csv"
+   "acquisition": "poll",
+   "format": "sbe",
+   "report": "canvassed",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "99",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "will.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "williamson",
    "name": "Williamson",
    "county": "Williamson",
    "acquisition": "poll",
-   "format": "enhanced_voting",
+   "format": "sbe",
    "report": "canvassed",
-   "member": "williamson.json",
-   "url": "https://app.enhancedvoting.com/results/public/api/elections/williamson-county-il/2026GeneralElection/data",
-   "poll": "once"
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "100",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "williamson.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   },
   {
    "key": "winnebago",
    "name": "Winnebago",
    "county": "Winnebago",
    "acquisition": "poll",
-   "format": "clarity",
+   "format": "sbe",
    "report": "canvassed",
-   "site": "Winnebago",
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "101",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
    "files": [
     {
-     "role": "pointer",
-     "member": "winnebago.version",
-     "url": "https://results.enr.clarityelections.com/WRC/Winnebago/127560/current_ver.txt",
-     "pointer": true
-    },
-    {
-     "role": "settings",
-     "member": "winnebago.settings.json",
-     "path": "json/en/electionsettings.json"
-    },
-    {
-     "role": "summary",
-     "member": "winnebago.summary.json",
-     "path": "json/en/summary.json"
+     "role": "page",
+     "member": "winnebago.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
     }
-   ],
-   "poll": "once"
+   ]
   },
   {
    "key": "woodford",
    "name": "Woodford",
    "county": "Woodford",
-   "acquisition": "review",
-   "format": "review",
+   "acquisition": "poll",
+   "format": "sbe",
    "report": "canvassed",
-   "member": "woodford.html"
+   "poll": "once",
+   "form": {
+    "page": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+    "token": [
+     "__VIEWSTATE",
+     "__VIEWSTATEGENERATOR",
+     "__EVENTVALIDATION"
+    ],
+    "field": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+    "value": "102",
+    "fields": {
+     "__EVENTTARGET": "ctl00$ContentPlaceHolder1$ddlJurisdictions",
+     "__EVENTARGUMENT": "",
+     "ctl00$ContentPlaceHolder1$ddlElections": "71",
+     "MenuTabContainer_ClientState": "{\"ActiveTabIndex\":0,\"TabEnabledState\":[true,true,true,true,true,true,true],\"TabWasLoadedOnceState\":[false,false,false,false,false,false,false]}"
+    }
+   },
+   "files": [
+    {
+     "role": "page",
+     "member": "woodford.html",
+     "url": "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d",
+     "max_bytes": 3000000
+    }
+   ]
   }
  ]
 }

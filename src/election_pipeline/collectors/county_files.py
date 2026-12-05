@@ -207,7 +207,11 @@ def fetch_bundle(
                     shown = request(form["page"], page, {}, cookies=jar)
                     if shown.status != 200:
                         raise ValueError(f"County HTTP {shown.status}")
-                    token = form_token(page.read_bytes(), form["token"])
+                    token = {}
+                    for name in (
+                        [form["token"]] if isinstance(form["token"], str) else form["token"]
+                    ):
+                        token.update(form_token(page.read_bytes(), name))
                 for file in sorted(files, key=lambda f: not f.get("pointer")):
                     role = file["role"]
                     if file.get("path"):
@@ -230,7 +234,14 @@ def fetch_bundle(
                     answer = (
                         {
                             "form": urlencode(
-                                {**form["fields"], form["field"]: file[form["field"]], **token}
+                                {
+                                    **form["fields"],
+                                    # The answer asked for: the file's own, or the unit's.
+                                    form["field"]: form["value"]
+                                    if "value" in form
+                                    else file[form["field"]],
+                                    **token,
+                                }
                             ).encode("ascii"),
                             "cookies": jar,
                         }

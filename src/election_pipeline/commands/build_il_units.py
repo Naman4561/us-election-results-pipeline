@@ -1,4 +1,7 @@
-"""Write Illinois's authority units (``tables/il-units.json``) from a stored import zip.
+"""Write Illinois's authority units (``tables/il-units-county.json``) from a stored import zip.
+
+This is the contract of the authorities' own sites, kept for the next election night; the State
+Board's canvass has its own (``build-il-sbe-units``, ``tables/il-units.json``).
 
 Illinois's election authorities were collected by hand into import zips (``results.zip`` with a
 ``manifest.json``; ``scripts/il_bundle.py``, ``parsers/il.py``). The county bundle needs each
@@ -37,7 +40,7 @@ from election_pipeline.parsers.rosters import ROSTERS
 from election_pipeline.paths import repo_root
 
 ROOT = repo_root()
-OUTPUT = ROOT / "config/elections/2026-general/tables/il-units.json"
+OUTPUT = ROOT / "config/elections/2026-general/tables/il-units-county.json"
 CHICAGO_PAGE = "https://chicagoelections.gov/elections/results/42"
 CHICAGO_FORM = {
     "page": CHICAGO_PAGE,

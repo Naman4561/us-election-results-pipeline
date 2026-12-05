@@ -14,9 +14,12 @@ from election_pipeline.settings import load_config
 
 ROOT = Path(__file__).resolve().parents[1]
 STATES = {
-    "wi": ("wi_2026_general", wi, 72),
-    "nj": ("nj_2026_general", nj, 21),
-    "il": ("il_2026_general", il, 108),
+    "wi": ("wi_2026_general", wi, 72, None),
+    "nj": ("nj_2026_general", nj, 21, None),
+    # Illinois's contract in effect (the State Board's 102 counties), and the one kept for election
+    # night (the authorities' own sites: 102 counties and six city commissions).
+    "il": ("il_2026_general", il, 102, None),
+    "il-county": ("il_2026_general", il, 108, il.COUNTY_TABLE),
 }
 
 
@@ -25,9 +28,14 @@ class ContractTests(unittest.TestCase):
         _, self.sources = load_config(ROOT / "config")
 
     def each(self):
-        for code, (source_id, parser, count) in STATES.items():
+        for code, (source_id, parser, count, table) in STATES.items():
             with self.subTest(state=code):
-                yield self.sources[source_id], parser, count
+                source = self.sources[source_id]
+                if table is None:
+                    yield source, parser, count
+                else:
+                    with parser.using(table):
+                        yield parser.county_source(source), parser, count
 
     def test_the_source_is_the_contracts_and_its_addresses_are_the_units(self):
         for source, parser, _ in self.each():

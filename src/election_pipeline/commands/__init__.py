@@ -47,6 +47,7 @@ GROUPS = {
     "tools": {
         "build-county-tables": "build_county_tables",
         "build-il-units": "build_il_units",
+        "build-il-sbe-units": "build_il_sbe_units",
         "build-wi-units": "build_wi_units",
         "il-bundle": "il_bundle",
         "nj-bundle": "nj_bundle",

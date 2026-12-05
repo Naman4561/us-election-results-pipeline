@@ -79,8 +79,12 @@ class BundleTests(unittest.TestCase):
         self.manifest = json.loads(self.members["manifest.json"])["authorities"]
         with zipfile.ZipFile(FIXTURE / "chicago.zip") as archive:
             self.chicago = {n.removesuffix(".json"): archive.read(n) for n in archive.namelist()}
+        # These are the authorities' own sites: the county contract, kept for election night.
+        contract = il.using(il.COUNTY_TABLE)
+        contract.__enter__()
+        self.addCleanup(contract.__exit__, None, None, None)
         self.units = {u["key"]: u for u in il.units()["counties"]}
-        self.source = sources["il_2026_general"]
+        self.source = il.county_source(sources["il_2026_general"])
         self.legacy_source = il.legacy_source(self.source)
 
     def site(self):

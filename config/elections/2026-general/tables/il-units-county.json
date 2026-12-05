@@ -1,0 +1,1418 @@
+{
+ "provenance": "Built by scripts/build_il_units.py from the import zip of Illinois's election authorities stored in production (manifest: each authority's format, report kind and files); an authority the import does not hold is a reviewed unit that waits for a saved report.",
+ "state": "IL",
+ "election_date": "2026-11-03",
+ "compatible_policy_sha256": [],
+ "counties": [
+  {
+   "key": "adams",
+   "name": "Adams",
+   "county": "Adams",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "adams.pdf"
+  },
+  {
+   "key": "alexander",
+   "name": "Alexander",
+   "county": "Alexander",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "alexander.pdf"
+  },
+  {
+   "key": "bloomington",
+   "name": "Bloomington",
+   "county": "McLean",
+   "acquisition": "poll",
+   "format": "clarity",
+   "report": "unofficial",
+   "site": "Bloomington",
+   "files": [
+    {
+     "role": "pointer",
+     "member": "bloomington.version",
+     "url": "https://results.enr.clarityelections.com/IL/Bloomington/127392/current_ver.txt",
+     "pointer": true
+    },
+    {
+     "role": "settings",
+     "member": "bloomington.settings.json",
+     "path": "json/en/electionsettings.json"
+    },
+    {
+     "role": "summary",
+     "member": "bloomington.summary.json",
+     "path": "json/en/summary.json"
+    }
+   ]
+  },
+  {
+   "key": "bond",
+   "name": "Bond",
+   "county": "Bond",
+   "acquisition": "poll",
+   "format": "pollresults",
+   "report": "unofficial",
+   "member": "bond.html",
+   "url": "https://il-bond.pollresults.net/"
+  },
+  {
+   "key": "boone",
+   "name": "Boone",
+   "county": "Boone",
+   "acquisition": "poll",
+   "format": "pollresults",
+   "report": "unofficial",
+   "member": "boone.html",
+   "url": "https://il-boone.pollresults.net/"
+  },
+  {
+   "key": "brown",
+   "name": "Brown",
+   "county": "Brown",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "brown.pdf"
+  },
+  {
+   "key": "bureau",
+   "name": "Bureau",
+   "county": "Bureau",
+   "acquisition": "poll",
+   "format": "pollresults",
+   "report": "unofficial",
+   "member": "bureau.html",
+   "url": "https://il-bureau.pollresults.net/"
+  },
+  {
+   "key": "calhoun",
+   "name": "Calhoun",
+   "county": "Calhoun",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "calhoun.bin"
+  },
+  {
+   "key": "carroll",
+   "name": "Carroll",
+   "county": "Carroll",
+   "acquisition": "poll",
+   "format": "pollresults",
+   "report": "unofficial",
+   "member": "carroll.html",
+   "url": "https://il-carroll.pollresults.net/"
+  },
+  {
+   "key": "cass",
+   "name": "Cass",
+   "county": "Cass",
+   "acquisition": "poll",
+   "format": "gbs",
+   "report": "canvassed",
+   "member": "cass.json",
+   "url": "https://cass.results.gbsvote.com/results/cass/2026-general/current/results.json",
+   "poll": "once"
+  },
+  {
+   "key": "champaign",
+   "name": "Champaign",
+   "county": "Champaign",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "champaign.txt"
+  },
+  {
+   "key": "chicago",
+   "name": "Chicago",
+   "county": "Cook",
+   "acquisition": "poll",
+   "format": "chicago",
+   "report": "unofficial",
+   "form": {
+    "page": "https://chicagoelections.gov/elections/results/42",
+    "token": "form_build_id",
+    "field": "contest",
+    "fields": {
+     "election_id": "42",
+     "ward": "",
+     "precinct": "",
+     "form_id": "election_results_form",
+     "submit": "Submit",
+     "homepage": "",
+     "_triggering_element_name": "submit",
+     "_triggering_element_value": "Submit",
+     "_drupal_ajax": "1"
+    }
+   },
+   "files": [
+    {
+     "role": "IL-01",
+     "member": "chicago.il-01.json",
+     "url": "https://chicagoelections.gov/elections/results/42?ajax_form=1",
+     "contest": 17
+    },
+    {
+     "role": "IL-02",
+     "member": "chicago.il-02.json",
+     "url": "https://chicagoelections.gov/elections/results/42?ajax_form=1",
+     "contest": 18
+    },
+    {
+     "role": "IL-03",
+     "member": "chicago.il-03.json",
+     "url": "https://chicagoelections.gov/elections/results/42?ajax_form=1",
+     "contest": 19
+    },
+    {
+     "role": "IL-04",
+     "member": "chicago.il-04.json",
+     "url": "https://chicagoelections.gov/elections/results/42?ajax_form=1",
+     "contest": 20
+    },
+    {
+     "role": "IL-05",
+     "member": "chicago.il-05.json",
+     "url": "https://chicagoelections.gov/elections/results/42?ajax_form=1",
+     "contest": 21
+    },
+    {
+     "role": "IL-06",
+     "member": "chicago.il-06.json",
+     "url": "https://chicagoelections.gov/elections/results/42?ajax_form=1",
+     "contest": 22
+    },
+    {
+     "role": "IL-07",
+     "member": "chicago.il-07.json",
+     "url": "https://chicagoelections.gov/elections/results/42?ajax_form=1",
+     "contest": 23
+    },
+    {
+     "role": "IL-08",
+     "member": "chicago.il-08.json",
+     "url": "https://chicagoelections.gov/elections/results/42?ajax_form=1",
+     "contest": 24
+    },
+    {
+     "role": "IL-09",
+     "member": "chicago.il-09.json",
+     "url": "https://chicagoelections.gov/elections/results/42?ajax_form=1",
+     "contest": 25
+    },
+    {
+     "role": "IL-GOV",
+     "member": "chicago.il-gov.json",
+     "url": "https://chicagoelections.gov/elections/results/42?ajax_form=1",
+     "contest": 12
+    },
+    {
+     "role": "IL-SEN",
+     "member": "chicago.il-sen.json",
+     "url": "https://chicagoelections.gov/elections/results/42?ajax_form=1",
+     "contest": 11
+    }
+   ]
+  },
+  {
+   "key": "christian",
+   "name": "Christian",
+   "county": "Christian",
+   "acquisition": "poll",
+   "format": "pollresults",
+   "report": "unofficial",
+   "member": "christian.html",
+   "url": "https://il-christian.pollresults.net/"
+  },
+  {
+   "key": "clark",
+   "name": "Clark",
+   "county": "Clark",
+   "acquisition": "poll",
+   "format": "pollresults",
+   "report": "unofficial",
+   "member": "clark.html",
+   "url": "https://il-clark.pollresults.net/"
+  },
+  {
+   "key": "clay",
+   "name": "Clay",
+   "county": "Clay",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "clay.bin"
+  },
+  {
+   "key": "clinton",
+   "name": "Clinton",
+   "county": "Clinton",
+   "acquisition": "poll",
+   "format": "platinum",
+   "report": "unofficial",
+   "files": [
+    {
+     "role": "races1",
+     "member": "clinton.races1.html",
+     "url": "https://platinumelectionresults.com/races/10/1"
+    },
+    {
+     "role": "races2",
+     "member": "clinton.races2.html",
+     "url": "https://platinumelectionresults.com/races/10/2"
+    },
+    {
+     "role": "races3",
+     "member": "clinton.races3.html",
+     "url": "https://platinumelectionresults.com/races/10/3"
+    }
+   ]
+  },
+  {
+   "key": "coles",
+   "name": "Coles",
+   "county": "Coles",
+   "acquisition": "poll",
+   "format": "pollresults",
+   "report": "unofficial",
+   "member": "coles.html",
+   "url": "https://il-coles.pollresults.net/"
+  },
+  {
+   "key": "cook",
+   "name": "Cook",
+   "county": "Cook",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "cook.pdf"
+  },
+  {
+   "key": "crawford",
+   "name": "Crawford",
+   "county": "Crawford",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "crawford.bin"
+  },
+  {
+   "key": "cumberland",
+   "name": "Cumberland",
+   "county": "Cumberland",
+   "acquisition": "poll",
+   "format": "gbs",
+   "report": "unofficial",
+   "member": "cumberland.json",
+   "url": "https://cumberland.results.gbsvote.com/results/cumberland/2026-general/current/results.json"
+  },
+  {
+   "key": "danville",
+   "name": "Danville",
+   "county": "Vermilion",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "danville.htm"
+  },
+  {
+   "key": "de_witt",
+   "name": "De Witt",
+   "county": "De Witt",
+   "acquisition": "poll",
+   "format": "pollresults",
+   "report": "unofficial",
+   "member": "de_witt.html",
+   "url": "https://il-dewitt.pollresults.net/"
+  },
+  {
+   "key": "dekalb",
+   "name": "DeKalb",
+   "county": "DeKalb",
+   "acquisition": "poll",
+   "format": "platinum",
+   "report": "unofficial",
+   "files": [
+    {
+     "role": "races1",
+     "member": "dekalb.races1.html",
+     "url": "https://platinumelectionresults.com/races/66/1"
+    },
+    {
+     "role": "races2",
+     "member": "dekalb.races2.html",
+     "url": "https://platinumelectionresults.com/races/66/2"
+    },
+    {
+     "role": "races3",
+     "member": "dekalb.races3.html",
+     "url": "https://platinumelectionresults.com/races/66/3"
+    }
+   ]
+  },
+  {
+   "key": "douglas",
+   "name": "Douglas",
+   "county": "Douglas",
+   "acquisition": "poll",
+   "format": "pollresults",
+   "report": "unofficial",
+   "member": "douglas.html",
+   "url": "https://il-douglas.pollresults.net/"
+  },
+  {
+   "key": "dupage",
+   "name": "DuPage",
+   "county": "DuPage",
+   "acquisition": "poll",
+   "format": "clarity",
+   "report": "unofficial",
+   "site": "DuPage",
+   "files": [
+    {
+     "role": "pointer",
+     "member": "dupage.version",
+     "url": "https://www.dupageresults.gov/IL/DuPage/127290/current_ver.txt",
+     "pointer": true
+    },
+    {
+     "role": "settings",
+     "member": "dupage.settings.json",
+     "path": "json/en/electionsettings.json"
+    },
+    {
+     "role": "summary",
+     "member": "dupage.summary.json",
+     "path": "json/en/summary.json"
+    }
+   ]
+  },
+  {
+   "key": "east_st_louis",
+   "name": "East St. Louis",
+   "county": "St. Clair",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "files": [
+    {
+     "role": "part1",
+     "member": "east_st_louis.part1.html"
+    },
+    {
+     "role": "part2",
+     "member": "east_st_louis.part2.html"
+    },
+    {
+     "role": "part3",
+     "member": "east_st_louis.part3.html"
+    }
+   ]
+  },
+  {
+   "key": "edgar",
+   "name": "Edgar",
+   "county": "Edgar",
+   "acquisition": "poll",
+   "format": "pollresults",
+   "report": "unofficial",
+   "member": "edgar.html",
+   "url": "https://il-edgar.pollresults.net/"
+  },
+  {
+   "key": "edwards",
+   "name": "Edwards",
+   "county": "Edwards",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "edwards.pdf"
+  },
+  {
+   "key": "effingham",
+   "name": "Effingham",
+   "county": "Effingham",
+   "acquisition": "poll",
+   "format": "livevoterturnout",
+   "report": "unofficial",
+   "member": "effingham.html",
+   "url": "https://www.livevoterturnout.com/ENR/effinghamilenr/2/en/Index_2.html"
+  },
+  {
+   "key": "fayette",
+   "name": "Fayette",
+   "county": "Fayette",
+   "acquisition": "poll",
+   "format": "livevoterturnout",
+   "report": "unofficial",
+   "member": "fayette.html",
+   "url": "https://www.livevoterturnout.com/ENR/fayetteilenr/4/en/Index_4.html"
+  },
+  {
+   "key": "ford",
+   "name": "Ford",
+   "county": "Ford",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "ford.pdf"
+  },
+  {
+   "key": "franklin",
+   "name": "Franklin",
+   "county": "Franklin",
+   "acquisition": "poll",
+   "format": "platinum",
+   "report": "unofficial",
+   "files": [
+    {
+     "role": "races1",
+     "member": "franklin.races1.html",
+     "url": "https://platinumelectionresults.com/races/21/1"
+    },
+    {
+     "role": "races2",
+     "member": "franklin.races2.html",
+     "url": "https://platinumelectionresults.com/races/21/2"
+    },
+    {
+     "role": "races3",
+     "member": "franklin.races3.html",
+     "url": "https://platinumelectionresults.com/races/21/3"
+    }
+   ]
+  },
+  {
+   "key": "fulton",
+   "name": "Fulton",
+   "county": "Fulton",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "fulton.bin"
+  },
+  {
+   "key": "galesburg",
+   "name": "Galesburg",
+   "county": "Knox",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "galesburg.pdf"
+  },
+  {
+   "key": "gallatin",
+   "name": "Gallatin",
+   "county": "Gallatin",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "gallatin.pdf"
+  },
+  {
+   "key": "greene",
+   "name": "Greene",
+   "county": "Greene",
+   "acquisition": "poll",
+   "format": "gbs",
+   "report": "unofficial",
+   "member": "greene.json",
+   "url": "https://greene.results.gbsvote.com/results/greene/2026-general/current/results.json"
+  },
+  {
+   "key": "grundy",
+   "name": "Grundy",
+   "county": "Grundy",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "grundy.bin"
+  },
+  {
+   "key": "hamilton",
+   "name": "Hamilton",
+   "county": "Hamilton",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "hamilton.bin"
+  },
+  {
+   "key": "hancock",
+   "name": "Hancock",
+   "county": "Hancock",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "hancock.pdf"
+  },
+  {
+   "key": "hardin",
+   "name": "Hardin",
+   "county": "Hardin",
+   "acquisition": "poll",
+   "format": "pollresults",
+   "report": "unofficial",
+   "member": "hardin.html",
+   "url": "https://il-hardin.pollresults.net/"
+  },
+  {
+   "key": "henderson",
+   "name": "Henderson",
+   "county": "Henderson",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "henderson.pdf"
+  },
+  {
+   "key": "henry",
+   "name": "Henry",
+   "county": "Henry",
+   "acquisition": "poll",
+   "format": "platinum",
+   "report": "unofficial",
+   "files": [
+    {
+     "role": "races1",
+     "member": "henry.races1.html",
+     "url": "https://platinumelectionresults.com/races/76/1"
+    },
+    {
+     "role": "races2",
+     "member": "henry.races2.html",
+     "url": "https://platinumelectionresults.com/races/76/2"
+    },
+    {
+     "role": "races3",
+     "member": "henry.races3.html",
+     "url": "https://platinumelectionresults.com/races/76/3"
+    }
+   ]
+  },
+  {
+   "key": "iroquois",
+   "name": "Iroquois",
+   "county": "Iroquois",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "iroquois.bin"
+  },
+  {
+   "key": "jackson",
+   "name": "Jackson",
+   "county": "Jackson",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "jackson.bin"
+  },
+  {
+   "key": "jasper",
+   "name": "Jasper",
+   "county": "Jasper",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "jasper.bin"
+  },
+  {
+   "key": "jefferson",
+   "name": "Jefferson",
+   "county": "Jefferson",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "jefferson.pdf"
+  },
+  {
+   "key": "jersey",
+   "name": "Jersey",
+   "county": "Jersey",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "jersey.bin"
+  },
+  {
+   "key": "jo_daviess",
+   "name": "Jo Daviess",
+   "county": "Jo Daviess",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "jo_daviess.bin"
+  },
+  {
+   "key": "johnson",
+   "name": "Johnson",
+   "county": "Johnson",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "johnson.json"
+  },
+  {
+   "key": "kane",
+   "name": "Kane",
+   "county": "Kane",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "kane.html"
+  },
+  {
+   "key": "kankakee",
+   "name": "Kankakee",
+   "county": "Kankakee",
+   "acquisition": "poll",
+   "format": "pollresults",
+   "report": "unofficial",
+   "member": "kankakee.html",
+   "url": "https://il-kankakee.pollresults.net/"
+  },
+  {
+   "key": "kendall",
+   "name": "Kendall",
+   "county": "Kendall",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "kendall.csv"
+  },
+  {
+   "key": "knox",
+   "name": "Knox",
+   "county": "Knox",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "knox.pdf"
+  },
+  {
+   "key": "lasalle",
+   "name": "LaSalle",
+   "county": "LaSalle",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "lasalle.bin"
+  },
+  {
+   "key": "lake",
+   "name": "Lake",
+   "county": "Lake",
+   "acquisition": "poll",
+   "format": "clarity",
+   "report": "unofficial",
+   "site": "Lake",
+   "files": [
+    {
+     "role": "pointer",
+     "member": "lake.version",
+     "url": "https://results.enr.clarityelections.com/IL/Lake/127289/current_ver.txt",
+     "pointer": true
+    },
+    {
+     "role": "settings",
+     "member": "lake.settings.json",
+     "path": "json/en/electionsettings.json"
+    },
+    {
+     "role": "summary",
+     "member": "lake.summary.json",
+     "path": "json/en/summary.json"
+    }
+   ]
+  },
+  {
+   "key": "lawrence",
+   "name": "Lawrence",
+   "county": "Lawrence",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "lawrence.bin"
+  },
+  {
+   "key": "lee",
+   "name": "Lee",
+   "county": "Lee",
+   "acquisition": "poll",
+   "format": "pollresults",
+   "report": "unofficial",
+   "member": "lee.html",
+   "url": "https://il-lee.pollresults.net/"
+  },
+  {
+   "key": "livingston",
+   "name": "Livingston",
+   "county": "Livingston",
+   "acquisition": "poll",
+   "format": "pollresults",
+   "report": "unofficial",
+   "member": "livingston.html",
+   "url": "https://il-livingston.pollresults.net/"
+  },
+  {
+   "key": "logan",
+   "name": "Logan",
+   "county": "Logan",
+   "acquisition": "poll",
+   "format": "pollresults",
+   "report": "unofficial",
+   "member": "logan.html",
+   "url": "https://il-logan.pollresults.net/"
+  },
+  {
+   "key": "macon",
+   "name": "Macon",
+   "county": "Macon",
+   "acquisition": "poll",
+   "format": "pollresults",
+   "report": "unofficial",
+   "member": "macon.html",
+   "url": "https://il-macon.pollresults.net/"
+  },
+  {
+   "key": "macoupin",
+   "name": "Macoupin",
+   "county": "Macoupin",
+   "acquisition": "poll",
+   "format": "clarity",
+   "report": "unofficial",
+   "site": "Macoupin",
+   "files": [
+    {
+     "role": "pointer",
+     "member": "macoupin.version",
+     "url": "https://results.enr.clarityelections.com/IL/Macoupin/127399/current_ver.txt",
+     "pointer": true
+    },
+    {
+     "role": "settings",
+     "member": "macoupin.settings.json",
+     "path": "json/en/electionsettings.json"
+    },
+    {
+     "role": "summary",
+     "member": "macoupin.summary.json",
+     "path": "json/en/summary.json"
+    }
+   ]
+  },
+  {
+   "key": "madison",
+   "name": "Madison",
+   "county": "Madison",
+   "acquisition": "poll",
+   "format": "clarity",
+   "report": "unofficial",
+   "site": "Madison",
+   "files": [
+    {
+     "role": "pointer",
+     "member": "madison.version",
+     "url": "https://results.enr.clarityelections.com/IL/Madison/127555/current_ver.txt",
+     "pointer": true
+    },
+    {
+     "role": "settings",
+     "member": "madison.settings.json",
+     "path": "json/en/electionsettings.json"
+    },
+    {
+     "role": "summary",
+     "member": "madison.summary.json",
+     "path": "json/en/summary.json"
+    }
+   ]
+  },
+  {
+   "key": "marion",
+   "name": "Marion",
+   "county": "Marion",
+   "acquisition": "poll",
+   "format": "platinum",
+   "report": "unofficial",
+   "files": [
+    {
+     "role": "races1",
+     "member": "marion.races1.html",
+     "url": "https://platinumelectionresults.com/races/18/1"
+    },
+    {
+     "role": "races2",
+     "member": "marion.races2.html",
+     "url": "https://platinumelectionresults.com/races/18/2"
+    },
+    {
+     "role": "races3",
+     "member": "marion.races3.html",
+     "url": "https://platinumelectionresults.com/races/18/3"
+    }
+   ]
+  },
+  {
+   "key": "marshall",
+   "name": "Marshall",
+   "county": "Marshall",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "marshall.pdf"
+  },
+  {
+   "key": "mason",
+   "name": "Mason",
+   "county": "Mason",
+   "acquisition": "poll",
+   "format": "pollresults",
+   "report": "unofficial",
+   "member": "mason.html",
+   "url": "https://il-mason.pollresults.net/"
+  },
+  {
+   "key": "massac",
+   "name": "Massac",
+   "county": "Massac",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "massac.pdf"
+  },
+  {
+   "key": "mcdonough",
+   "name": "McDonough",
+   "county": "McDonough",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "mcdonough.pdf"
+  },
+  {
+   "key": "mchenry",
+   "name": "McHenry",
+   "county": "McHenry",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "mchenry.csv"
+  },
+  {
+   "key": "mclean",
+   "name": "McLean",
+   "county": "McLean",
+   "acquisition": "poll",
+   "format": "clarity",
+   "report": "unofficial",
+   "site": "McLean",
+   "files": [
+    {
+     "role": "pointer",
+     "member": "mclean.version",
+     "url": "https://results.enr.clarityelections.com/IL/McLean/127349/current_ver.txt",
+     "pointer": true
+    },
+    {
+     "role": "settings",
+     "member": "mclean.settings.json",
+     "path": "json/en/electionsettings.json"
+    },
+    {
+     "role": "summary",
+     "member": "mclean.summary.json",
+     "path": "json/en/summary.json"
+    }
+   ]
+  },
+  {
+   "key": "menard",
+   "name": "Menard",
+   "county": "Menard",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "menard.bin"
+  },
+  {
+   "key": "mercer",
+   "name": "Mercer",
+   "county": "Mercer",
+   "acquisition": "poll",
+   "format": "pollresults",
+   "report": "unofficial",
+   "member": "mercer.html",
+   "url": "https://il-mercer.pollresults.net/"
+  },
+  {
+   "key": "monroe",
+   "name": "Monroe",
+   "county": "Monroe",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "monroe.bin"
+  },
+  {
+   "key": "montgomery",
+   "name": "Montgomery",
+   "county": "Montgomery",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "montgomery.bin"
+  },
+  {
+   "key": "morgan",
+   "name": "Morgan",
+   "county": "Morgan",
+   "acquisition": "poll",
+   "format": "gbs",
+   "report": "unofficial",
+   "member": "morgan.json",
+   "url": "https://morgan.results.gbsvote.com/results/morgan/2026-general/current/results.json"
+  },
+  {
+   "key": "moultrie",
+   "name": "Moultrie",
+   "county": "Moultrie",
+   "acquisition": "poll",
+   "format": "pollresults",
+   "report": "unofficial",
+   "member": "moultrie.html",
+   "url": "https://il-moultrie.pollresults.net/"
+  },
+  {
+   "key": "ogle",
+   "name": "Ogle",
+   "county": "Ogle",
+   "acquisition": "poll",
+   "format": "pollresults",
+   "report": "unofficial",
+   "member": "ogle.html",
+   "url": "https://il-ogle.pollresults.net/"
+  },
+  {
+   "key": "peoria",
+   "name": "Peoria",
+   "county": "Peoria",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "peoria.pdf"
+  },
+  {
+   "key": "perry",
+   "name": "Perry",
+   "county": "Perry",
+   "acquisition": "poll",
+   "format": "gbs",
+   "report": "unofficial",
+   "member": "perry.json",
+   "url": "https://perry.results.gbsvote.com/results/perry/2026-general/current/results.json"
+  },
+  {
+   "key": "piatt",
+   "name": "Piatt",
+   "county": "Piatt",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "piatt.pdf"
+  },
+  {
+   "key": "pike",
+   "name": "Pike",
+   "county": "Pike",
+   "acquisition": "poll",
+   "format": "platinum",
+   "report": "unofficial",
+   "files": [
+    {
+     "role": "races1",
+     "member": "pike.races1.html",
+     "url": "https://platinumelectionresults.com/races/103/1"
+    },
+    {
+     "role": "races2",
+     "member": "pike.races2.html",
+     "url": "https://platinumelectionresults.com/races/103/2"
+    },
+    {
+     "role": "races3",
+     "member": "pike.races3.html",
+     "url": "https://platinumelectionresults.com/races/103/3"
+    }
+   ]
+  },
+  {
+   "key": "pope",
+   "name": "Pope",
+   "county": "Pope",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "pope.pdf"
+  },
+  {
+   "key": "pulaski",
+   "name": "Pulaski",
+   "county": "Pulaski",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "pulaski.pdf"
+  },
+  {
+   "key": "putnam",
+   "name": "Putnam",
+   "county": "Putnam",
+   "acquisition": "poll",
+   "format": "pollresults",
+   "report": "unofficial",
+   "member": "putnam.html",
+   "url": "https://il-putnam.pollresults.net/"
+  },
+  {
+   "key": "randolph",
+   "name": "Randolph",
+   "county": "Randolph",
+   "acquisition": "poll",
+   "format": "platinum",
+   "report": "unofficial",
+   "files": [
+    {
+     "role": "races1",
+     "member": "randolph.races1.html",
+     "url": "https://platinumelectionresults.com/races/13/1"
+    },
+    {
+     "role": "races2",
+     "member": "randolph.races2.html",
+     "url": "https://platinumelectionresults.com/races/13/2"
+    },
+    {
+     "role": "races3",
+     "member": "randolph.races3.html",
+     "url": "https://platinumelectionresults.com/races/13/3"
+    }
+   ]
+  },
+  {
+   "key": "richland",
+   "name": "Richland",
+   "county": "Richland",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "richland.pdf"
+  },
+  {
+   "key": "rock_island",
+   "name": "Rock Island",
+   "county": "Rock Island",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "rock_island.bin"
+  },
+  {
+   "key": "rockford",
+   "name": "Rockford",
+   "county": "Winnebago",
+   "acquisition": "poll",
+   "format": "clarity",
+   "report": "unofficial",
+   "site": "Rockford",
+   "files": [
+    {
+     "role": "pointer",
+     "member": "rockford.version",
+     "url": "https://results.enr.clarityelections.com/WRC/Rockford/127559/current_ver.txt",
+     "pointer": true
+    },
+    {
+     "role": "settings",
+     "member": "rockford.settings.json",
+     "path": "json/en/electionsettings.json"
+    },
+    {
+     "role": "summary",
+     "member": "rockford.summary.json",
+     "path": "json/en/summary.json"
+    }
+   ]
+  },
+  {
+   "key": "saline",
+   "name": "Saline",
+   "county": "Saline",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "saline.pdf"
+  },
+  {
+   "key": "sangamon",
+   "name": "Sangamon",
+   "county": "Sangamon",
+   "acquisition": "poll",
+   "format": "clarity",
+   "report": "unofficial",
+   "site": "Sangamon",
+   "files": [
+    {
+     "role": "pointer",
+     "member": "sangamon.version",
+     "url": "https://results.enr.clarityelections.com/IL/Sangamon/127490/current_ver.txt",
+     "pointer": true
+    },
+    {
+     "role": "settings",
+     "member": "sangamon.settings.json",
+     "path": "json/en/electionsettings.json"
+    },
+    {
+     "role": "summary",
+     "member": "sangamon.summary.json",
+     "path": "json/en/summary.json"
+    }
+   ]
+  },
+  {
+   "key": "schuyler",
+   "name": "Schuyler",
+   "county": "Schuyler",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "schuyler.pdf"
+  },
+  {
+   "key": "scott",
+   "name": "Scott",
+   "county": "Scott",
+   "acquisition": "poll",
+   "format": "gbs",
+   "report": "unofficial",
+   "member": "scott.json",
+   "url": "https://scott.results.gbsvote.com/results/scott/2026-general/current/results.json"
+  },
+  {
+   "key": "shelby",
+   "name": "Shelby",
+   "county": "Shelby",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "shelby.bin"
+  },
+  {
+   "key": "st_clair",
+   "name": "St. Clair",
+   "county": "St. Clair",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "files": [
+    {
+     "role": "part1",
+     "member": "st_clair.part1.html"
+    },
+    {
+     "role": "part2",
+     "member": "st_clair.part2.html"
+    },
+    {
+     "role": "part3",
+     "member": "st_clair.part3.html"
+    }
+   ]
+  },
+  {
+   "key": "stark",
+   "name": "Stark",
+   "county": "Stark",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "stark.bin"
+  },
+  {
+   "key": "stephenson",
+   "name": "Stephenson",
+   "county": "Stephenson",
+   "acquisition": "poll",
+   "format": "pollresults",
+   "report": "unofficial",
+   "member": "stephenson.html",
+   "url": "https://il-stephenson.pollresults.net/"
+  },
+  {
+   "key": "tazewell",
+   "name": "Tazewell",
+   "county": "Tazewell",
+   "acquisition": "poll",
+   "format": "pollresults",
+   "report": "unofficial",
+   "member": "tazewell.html",
+   "url": "https://il-tazewell.pollresults.net/"
+  },
+  {
+   "key": "union",
+   "name": "Union",
+   "county": "Union",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "union.pdf"
+  },
+  {
+   "key": "vermilion",
+   "name": "Vermilion",
+   "county": "Vermilion",
+   "acquisition": "poll",
+   "format": "pollresults",
+   "report": "unofficial",
+   "member": "vermilion.html",
+   "url": "https://il-vermilion.pollresults.net/"
+  },
+  {
+   "key": "wabash",
+   "name": "Wabash",
+   "county": "Wabash",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "wabash.pdf"
+  },
+  {
+   "key": "warren",
+   "name": "Warren",
+   "county": "Warren",
+   "acquisition": "poll",
+   "format": "gbs",
+   "report": "unofficial",
+   "member": "warren.json",
+   "url": "https://warren.results.gbsvote.com/results/warren/2026-general/current/results.json"
+  },
+  {
+   "key": "washington",
+   "name": "Washington",
+   "county": "Washington",
+   "acquisition": "poll",
+   "format": "gbs",
+   "report": "unofficial",
+   "member": "washington.json",
+   "url": "https://washington.results.gbsvote.com/results/washington/2026-general/current/results.json"
+  },
+  {
+   "key": "wayne",
+   "name": "Wayne",
+   "county": "Wayne",
+   "acquisition": "poll",
+   "format": "platinum",
+   "report": "unofficial",
+   "files": [
+    {
+     "role": "races1",
+     "member": "wayne.races1.html",
+     "url": "https://platinumelectionresults.com/races/14/1"
+    },
+    {
+     "role": "races2",
+     "member": "wayne.races2.html",
+     "url": "https://platinumelectionresults.com/races/14/2"
+    },
+    {
+     "role": "races3",
+     "member": "wayne.races3.html",
+     "url": "https://platinumelectionresults.com/races/14/3"
+    }
+   ]
+  },
+  {
+   "key": "white",
+   "name": "White",
+   "county": "White",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "white.pdf"
+  },
+  {
+   "key": "whiteside",
+   "name": "Whiteside",
+   "county": "Whiteside",
+   "acquisition": "poll",
+   "format": "pollresults",
+   "report": "unofficial",
+   "member": "whiteside.html",
+   "url": "https://il-whiteside.pollresults.net/"
+  },
+  {
+   "key": "will",
+   "name": "Will",
+   "county": "Will",
+   "acquisition": "review",
+   "format": "review",
+   "report": "unofficial",
+   "member": "will.csv"
+  },
+  {
+   "key": "williamson",
+   "name": "Williamson",
+   "county": "Williamson",
+   "acquisition": "poll",
+   "format": "enhanced_voting",
+   "report": "canvassed",
+   "member": "williamson.json",
+   "url": "https://app.enhancedvoting.com/results/public/api/elections/williamson-county-il/2026GeneralElection/data",
+   "poll": "once"
+  },
+  {
+   "key": "winnebago",
+   "name": "Winnebago",
+   "county": "Winnebago",
+   "acquisition": "poll",
+   "format": "clarity",
+   "report": "canvassed",
+   "site": "Winnebago",
+   "files": [
+    {
+     "role": "pointer",
+     "member": "winnebago.version",
+     "url": "https://results.enr.clarityelections.com/WRC/Winnebago/127560/current_ver.txt",
+     "pointer": true
+    },
+    {
+     "role": "settings",
+     "member": "winnebago.settings.json",
+     "path": "json/en/electionsettings.json"
+    },
+    {
+     "role": "summary",
+     "member": "winnebago.summary.json",
+     "path": "json/en/summary.json"
+    }
+   ],
+   "poll": "once"
+  },
+  {
+   "key": "woodford",
+   "name": "Woodford",
+   "county": "Woodford",
+   "acquisition": "review",
+   "format": "review",
+   "report": "canvassed",
+   "member": "woodford.html"
+  }
+ ]
+}

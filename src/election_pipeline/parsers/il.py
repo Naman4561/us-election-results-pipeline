@@ -63,11 +63,13 @@ import json
 import re
 import sys
 import zipfile
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime
 from pathlib import Path
 
 from election_pipeline import contests, counties, county_bundle, elections, parse_report, reviews
-from election_pipeline.parsers import clarity, enhanced_voting
+from election_pipeline.parsers import clarity, enhanced_voting, eras
 from election_pipeline.parsers.local import ballot, sites
 from election_pipeline.parsers.readers import row
 from election_pipeline.parsers.results import finish
@@ -125,6 +127,21 @@ MANUAL_COMPLETE = True  # a county saved by hand is complete coverage, not a sta
 COUNTY_BASIS = "collected_county_reports"
 ACQUISITIONS = ("poll", "saved", "review")
 stamp = county_bundle.stamp
+# The units contract in effect: the State Board's canvass, or (reading a bundle collected on
+# election night) the authorities' own sites. ``using`` switches it for a block of code.
+STATE_TABLE = "il-units.json"
+COUNTY_TABLE = "il-units-county.json"
+_table = ContextVar("il_units_table", default=STATE_TABLE)
+
+
+@contextmanager
+def using(table):
+    """Read as the units contract ``table`` names (``COUNTY_TABLE`` for an older bundle)."""
+    token = _table.set(table)
+    try:
+        yield
+    finally:
+        _table.reset(token)
 
 
 def ordinal(number):
@@ -196,16 +213,20 @@ def county_races(county):
 
 
 def units():
-    """The county contract (``tables/il-units.json``): each election authority's unit, how it
-    enters the bundle (``acquisition``: polled, saved by the operator, or a reviewed report),
-    the format that reads it, its report kind and its files. The authorities must be exactly
-    the roster's counties and the six city commissions."""
-    value = ballot.table("il-units.json")
+    """The county contract in effect (``tables/il-units.json``, or ``il-units-county.json`` under
+    ``using``): each unit's acquisition (polled, saved by the operator, or a reviewed report), the
+    format that reads it, its report kind and its files. The units must be exactly the roster's
+    counties and the six city commissions, except that a county read from the State Board
+    (format ``sbe``) is its whole county, city commission included, so that commission has no
+    unit."""
+    value = ballot.table(_table.get())
     if (value["state"], value["election_date"]) != ("IL", "2026-11-03"):
         raise ValueError("Illinois's units are for another election")
     authorities = county_of()
+    whole = {u["county"] for u in value["counties"] if u["format"] == "sbe"}
+    expected = [a for a in authorities if not (a in CITIES and CITIES[a] in whole)]
     found = [unit["name"] for unit in value["counties"]]
-    if sorted(found) != sorted(authorities) or len(set(found)) != len(found):
+    if sorted(found) != sorted(expected) or len(set(found)) != len(found):
         raise ValueError("Illinois's units are not the authorities of its roster")
     members, keys = [], set()
     for unit in value["counties"]:
@@ -223,7 +244,7 @@ def units():
         files = unit.get("files") or [unit]
         if ("files" in unit) == ("member" in unit):
             raise ValueError(f"{key}: a unit is one member, or several files")
-        if "files" in unit and len(files) == 1:
+        if "files" in unit and len(files) == 1 and "form" not in unit:
             raise ValueError(f"{key}: a unit of several files has two or more")
         polled_addresses = [bool(f.get("url") or f.get("path")) for f in files]
         if any(polled_addresses) != (how == "poll") or (
@@ -241,8 +262,12 @@ def units():
             raise ValueError(f"{key}: versioned files need exactly one pointer")
         if "poll" in unit and (unit["poll"] != "once" or how != "poll"):
             raise ValueError(f"{key}: only a polled unit is read once")
-        if ("form" in unit) != (unit["format"] == "chicago"):
-            raise ValueError(f"{key}: exactly Chicago's results are a posted form")
+        if ("form" in unit) != (unit["format"] == "chicago") and not (
+            unit["format"] == "sbe" and "form" in unit
+        ):
+            raise ValueError(f"{key}: only Chicago's and the State Board's results are a form")
+        if "form" in unit and "files" not in unit:
+            raise ValueError(f"{key}: a posted form has its files")
     if len(set(members)) != len(members):
         raise ValueError("Illinois's units name a member twice")
     return value
@@ -254,7 +279,7 @@ def source_notes():
 
 
 def policy_bytes():
-    return elections.table("il-units.json").replace(b"\r\n", b"\n")
+    return elections.table(_table.get()).replace(b"\r\n", b"\n")
 
 
 def __getattr__(name):
@@ -386,7 +411,7 @@ def read_unit(raw, unit):
     wanted = county_races(unit["county"])
     if not found or not set(found) <= wanted:
         raise ValueError(f"{label}: reports {sorted(found)}, outside {unit['county']}'s races")
-    if unit["county"] not in CITIES.values() and set(found) != wanted:
+    if (unit["county"] not in CITIES.values() or unit["format"] == "sbe") and set(found) != wanted:
         raise ValueError(f"{label}: reports {sorted(found)}, but its races are {sorted(wanted)}")
     if set(found) - set(reviewed_races()):
         raise ValueError(f"{label}: {sorted(set(found) - set(reviewed_races()))} not yet reviewed")
@@ -819,6 +844,9 @@ def bundle_reports(archive_path, source):
         when = parsed["report_generated_at"]
         if when:
             times.append(datetime.fromisoformat(when))
+        elif unit["format"] == "sbe":
+            # The board's page prints no time: the canvass is as of when we read it.
+            times.append(stamp(record["last_success_at"]))
         receipt = (record.get("review") or {}).get("receipt") or {}
         reports[name] = {
             "report": unit["report"],
@@ -844,8 +872,12 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         results, times, kinds, reports, contract, manifest, accepted = bundle_reports(
             archive_path, source
         )
+        # The authorities are the contract's units: a county read from the State Board is whole.
+        authorities = {unit["name"]: unit["county"] for unit in contract["counties"]}
+        expected_units = len(authorities)
     else:
         results, times, kinds, reports = legacy_reports(archive_path, source, races)
+        expected_units = len(authorities)
     if not results or not times:
         raise ValueError("Illinois import has no authority, or no results time")
     # A county is published once every authority in it is collected.
@@ -912,7 +944,8 @@ def parse(archive_path, source, settings, output, stats, reference=None):
     stats.update(
         source_generated_at=newest.isoformat(),
         source_update_text=(
-            f"{len(complete)} of 102 counties ({len(results)} of 108 election authorities, "
+            f"{len(complete)} of 102 counties ({len(results)} of {expected_units} "
+            f"{'election authorities' if expected_units > 102 else 'counties'}, "
             f"{canvassed} canvassed); partial counts: {', '.join(sorted(partial)) or 'none'}; "
             f"newest results {newest.isoformat()}"
         ),
@@ -934,3 +967,45 @@ def parse(archive_path, source, settings, output, stats, reference=None):
             counties_with_counts=len(complete),
             coverage_complete=all(r["collection_status"] == "current" for r in status),
         )
+
+
+def county_source(source):
+    """The definition Illinois had while its authorities' own sites were read (the units of
+    ``il-units-county.json``): the same bundle with that contract's members."""
+    with using(COUNTY_TABLE):
+        contract = units()
+    members, polled = {BUNDLE}, {}
+    for unit in contract["counties"]:
+        members.update(f["member"] for f in unit.get("files") or [unit])
+        if unit.get("url"):
+            polled[unit["member"]] = unit["url"]
+    return dataclasses.replace(
+        source,
+        expected_members=tuple(sorted(members)),
+        supplemental_members=tuple(sorted(members - {BUNDLE} - set(polled))),
+        files=tuple(sorted(polled.items())),
+    )
+
+
+def is_county_bundle(archive_path):
+    """A bundle collected under the county contract: each authority's own site, one unit apiece
+    (the State Board's county pages came after)."""
+    with zipfile.ZipFile(archive_path) as archive:
+        if BUNDLE not in archive.namelist():
+            return False
+        recorded = json.loads(archive.read(BUNDLE)).get("policy_sha256")
+    with using(COUNTY_TABLE):
+        known = {hashlib.sha256(policy_bytes()).hexdigest(), *units()["compatible_policy_sha256"]}
+    return recorded in known
+
+
+def parse_county_bundle(archive_path, source, settings, output, stats, reference=None):
+    """An election-night bundle, read under the county contract it was collected under."""
+    with using(COUNTY_TABLE):
+        return parse(archive_path, source, settings, output, stats, reference)
+
+
+# Older snapshots stay readable (docs/architecture/format-eras.md): a bundle of the authorities'
+# own sites is read by the county contract and the readers it names, which stay in this module
+# for the next cycle's election night.
+ERAS = (eras.Era("county-bundle", is_county_bundle, county_source, parse_county_bundle),)
