@@ -189,18 +189,16 @@ def alaska():
 
 
 def illinois(root, source, settings):
-    """Illinois's county bundle, collected from the fixture as the worker would: the six Clarity
-    authorities polled (Chicago's page is down); the other 102 authorities have nothing yet."""
-    from test_il_county_bundle import BundleTests
+    """Illinois's county bundle, collected from the fixture as the worker would: the State Board's
+    pages of four counties (Adams, Alexander, Cook, Knox); the other 98 have nothing yet."""
+    from test_il_sbe_bundle import BoardTests
 
-    case = BundleTests()
+    case = BoardTests("test_the_units_are_the_102_counties_read_once_and_a_city_has_none")
     case.setUp()
     try:
         store = ArchiveStore(root, source)
         destination = store.temporary_download()
-        site = case.site()
-        site.pages[case.units["chicago"]["form"]["page"]] = 404
-        result = case.collect(site, destination)
+        result = case.collect(case.site(), destination)
         store.commit_download(destination, result.sha256)
         return result.sha256
     finally:

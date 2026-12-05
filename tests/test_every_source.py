@@ -174,7 +174,7 @@ PARSED = {
     "hi_2026_general": (8, 3),
     "ia_2026_general": (1076, 6),
     "id_2026_general": (710, 4),
-    "il_2026_general": (94, 10),
+    "il_2026_general": (94, 16),
     "in_2026_general": (309, 9),
     "ks_2026_general": (522, 6),
     "ky_2026_general": (1025, 7),
