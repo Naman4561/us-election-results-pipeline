@@ -56,7 +56,7 @@ def stamp(seconds_ago):
     return when.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def runs(conclusions, running_for=3600, took=300):
+def runs(conclusions, running_for=120, took=300):
     """The required jobs: those with a conclusion finished 10 seconds ago after `took` seconds,
     the others have been running for `running_for` seconds."""
     return [
@@ -119,6 +119,25 @@ class ShipPollTests(unittest.TestCase):
         self.assertTrue(self.poll().startswith("failed"))
         self.server.runs = runs(["success", "success", None])
         self.assertTrue(self.poll().startswith("waiting"))
+
+    def test_ci_that_runs_past_half_an_hour_is_hung_not_waited_out(self):
+        # A required job still running, or one that never reports (renamed), thirty-one minutes
+        # after CI started.
+        self.server.runs = runs(["success", "success", None], running_for=1860)
+        self.assertTrue(self.poll().startswith("hung"))
+        self.server.runs = runs(["success", "success"], running_for=1860, took=1860)
+        self.assertTrue(self.poll().startswith("hung"))
+        # Not yet: twenty-eight minutes is still waiting, and the limit is a setting.
+        self.server.runs = runs(["success", "success", None], running_for=1700)
+        self.assertTrue(self.poll().startswith("waiting"))
+        self.server.runs = runs(["success", "success", None], running_for=700)
+        self.assertTrue(self.poll(SHIP_HUNG_SECONDS="600").startswith("hung"))
+
+    def test_a_failure_or_a_pass_is_never_called_hung(self):
+        self.server.runs = runs(["success", "failure"], running_for=1860, took=1860)
+        self.assertTrue(self.poll().startswith("failed"))
+        self.server.runs = runs(["success"] * len(REQUIRED), took=1860)
+        self.assertTrue(self.poll().startswith("passed"))
 
     def test_it_polls_every_fifteen_seconds_and_slows_as_the_allowance_runs_down(self):
         self.server.runs = runs(["success", None])

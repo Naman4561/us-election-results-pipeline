@@ -8,8 +8,11 @@ verified. Commands run as root from the release's venv (see [deployment](deploym
 `scripts/ship_release.sh refs/heads/BRANCH REVISION` stages and releases one approved revision; run
 it detached (its header shows how). It waits for that revision's CI (the Linux tests, dashboard and
 PostgreSQL jobs must pass; the Windows suite does not hold a release), then stages, waits out a
-running backup and releases. It gives up without changing anything if a job fails, CI does not start
-or finish in time, or the branch has moved past the revision. The worker keeps running throughout.
+running backup and releases. It gives up without changing anything if a job fails, CI stays queued
+or has not finished 30 minutes after it started (a job hung, or renamed so that it never reports),
+CI takes longer than six hours, or the branch has moved past the revision. It polls from a floor:
+no sooner than each job has ever finished (its shortest time in the last five runs, kept in
+`/var/lib/election-ship/ci-history.jsonl`), then every 15 seconds. The worker keeps running throughout.
 A release that touches one state is quick; one that changes shared code re-checks every source (see
 "Release checks") and takes much longer, sharing the host's CPUs with the worker.
 
@@ -33,8 +36,11 @@ A release that touches one state is quick; one that changes shared code re-check
    `deploy activate --candidate <id>` ([sources](sources.md#adding-a-state-in-production)).
 
 `deploy rollback-release` returns the worker to the previous release. Migrations stay applied, so a
-release never depends on a migration being absent. A release that moves a source to a new address
-has no snapshot of it to check: name it with `--moved-source <source_id>`.
+release never depends on a migration being absent. A release that moves a source to a new address, or
+changes what it collects (a new bundle member, a new contract such as Illinois's change to the State
+Board's pages), has no snapshot of it in the new form to check: name it with
+`--moved-source <source_id>` (the ship script takes the source id after the revision). Without it the
+release stops on "No archived snapshot to check" and changes nothing.
 
 ## Release checks
 

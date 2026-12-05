@@ -28,8 +28,10 @@
 # `readlink -f /opt/election-releases/current` as well. This is the only ship procedure; do not
 # ship with copies of it.
 #
-# It gives up without changing anything if CI fails, stays queued (a GitHub outage),
-# or does not finish in time, or if the branch has moved past the approved revision.
+# It gives up without changing anything if CI fails, stays queued (a GitHub outage), has not
+# finished 30 minutes after it started (a required job hung, or renamed so that it never
+# reports; ``SHIP_HUNG_SECONDS``) or does not finish within six hours, or if the branch has moved
+# past the approved revision.
 # The worker keeps running throughout: release checks reuse unchanged sources, so a ship
 # takes about a minute, and a worker run in progress finishes on the image it started on.
 set -euo pipefail
@@ -60,6 +62,7 @@ repository='https://github.com/Naman4561/us-election-results-pipeline'
 api='https://api.github.com/repos/Naman4561/us-election-results-pipeline'
 ci_seconds="${SHIP_CI_SECONDS:-21600}"
 queued_seconds="${SHIP_QUEUED_SECONDS:-1800}"
+hung_seconds="${SHIP_HUNG_SECONDS:-1800}"
 now() { TZ=America/New_York date '+%H:%M:%S %Z'; }
 # "released" is said only after the last step has passed (``shipped``), never for a bare exit
 # status of 0: a process stopped midway (a systemd restart, an upgrade) is not a release.
@@ -95,7 +98,7 @@ else
 fi
 started="$(date +%s)"
 while true; do
-    verdict="$(SHIP_SUITE="$suite" SHIP_HISTORY="$history" python3 - "$api" "$revision" "$queued_seconds" <<'PY' || echo "waiting api-error"
+    verdict="$(SHIP_SUITE="$suite" SHIP_HISTORY="$history" SHIP_HUNG_SECONDS="$hung_seconds" python3 - "$api" "$revision" "$queued_seconds" <<'PY' || echo "waiting api-error"
 import json, os, sys, urllib.error, urllib.request
 from datetime import datetime, timezone
 
@@ -227,7 +230,19 @@ else:
         if r["status"] == "queued"
         and (now - datetime.fromisoformat(r["created_at"].replace("Z", "+00:00"))).total_seconds() > queued
     ]
-    print("stuck" if stuck else "waiting", summary, f"pause={pause(latest.values())}")
+    # CI that has been running well past anything it has taken (a required job renamed or hung,
+    # so it never reports) is not waited out either: the longest job takes about five minutes.
+    starts = [when(r["started_at"]) for r in latest.values() if r.get("started_at")]
+    hung = (
+        not stuck
+        and starts
+        and (now - min(starts)).total_seconds() > int(os.environ.get("SHIP_HUNG_SECONDS", "1800"))
+    )
+    print(
+        "stuck" if stuck else "hung" if hung else "waiting",
+        summary,
+        f"pause={pause(latest.values())}",
+    )
 PY
 )"
     case "$verdict" in
@@ -235,6 +250,10 @@ PY
         failed*) printf '== CI failed %s: %s; not shipping\n' "$(now)" "${verdict#failed }"; exit 1 ;;
         stuck*)
             printf '== CI is stuck in the queue %s; not shipping. Cancel it and run CI again.\n' "$(now)"
+            exit 1 ;;
+        hung*)
+            printf '== CI has not finished %s minutes after it started %s: %s; not shipping. A required job is hung or does not report; look at the run.\n' \
+                "$((hung_seconds / 60))" "$(now)" "${verdict#hung }"
             exit 1 ;;
     esac
     if (( $(date +%s) - started >= ci_seconds )); then
