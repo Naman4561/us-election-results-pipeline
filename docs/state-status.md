@@ -1,7 +1,7 @@
 # State status
 
 Where each state's 2026 general election results stand. This is a **snapshot, written by hand from the
-deployment catalog (`deploy status`) and the database**, as of **about 12:50 AM EST on December 5,
+deployment catalog (`deploy status`) and the database**, as of **about 4:30 PM EST on December 5,
 2026**; the catalog and the dashboard are the authority and move on their own. [States](states.md)
 describes each source.
 
@@ -11,7 +11,7 @@ describes each source.
 | **Status** | **Official**: the state certified its results and we publish them as official. **Unofficial**: not certified, or certified and not yet published as official. |
 | **Newest data** | When the newest snapshot behind the live results was first collected, in Eastern time. A state's file can change without its votes changing, so this is not the time of the last vote change. |
 
-26 of the 50 states are published as official; the other 24 are unofficial.
+27 of the 50 states are published as official; the other 23 are unofficial.
 
 | State | Collection | Status | Newest data (EST) | Notes |
 | --- | --- | --- | --- | --- |
@@ -27,7 +27,7 @@ describes each source.
 | Georgia | Paused | Official | Nov 21, 9:47 PM |  |
 | Hawaii | Paused | Official | Nov 11, 1:38 AM |  |
 | Idaho | Paused | Official | Nov 16, 3:47 PM |  |
-| Illinois | Polled | Unofficial | Dec 4, 2:47 PM | A county bundle: some counties are polled, the rest are saved reports. 92 of 102 counties had results on Dec 4; Alexander, Edwards, Ford, Henderson, Knox, Massac, Piatt, Pope, Saline and Wabash were still missing. |
+| Illinois | Paused | Official | Dec 5, 3:01 PM | The State Board of Elections' official canvass, read from its county results pages: all 102 counties. Attested as certified on Dec 4. |
 | Indiana | Polled | Unofficial | Dec 3, 4:16 PM |  |
 | Iowa | Polled | Unofficial | Nov 30, 5:30 PM |  |
 | Kansas | By hand | Official | Nov 17, 10:52 AM |  |
