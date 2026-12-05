@@ -37,9 +37,11 @@ and records the adoption. A failed snapshot is reported and left; run it again t
 
 ## What has been adopted (a record, not a live status)
 
-Dec 4 to 5, 2026: Minnesota (68), North Carolina (63), Texas (78 of 80; two are `results.html`
-pages) and Nebraska (58: the first 50 snapshots, then the 8 later ones that changed votes, with
-`--changed-only`; 53 of its 745 published snapshots were distinct results).
+Dec 4 to 5, 2026: Minnesota (68), North Carolina (63), Texas (80: 78 at first, then the two early
+`results.html` pages once the `legacy-html` era could read them) and Nebraska (58: the first 50
+snapshots, then the 8 later ones that changed votes, with `--changed-only`; 53 of its 745 published
+snapshots were distinct results). The old ids of Minnesota, North Carolina, Nebraska and Texas were
+retired on Dec 5.
 Mississippi was not: its old snapshots are a version-1 bundle under a contract no longer in the
 repository, with a few counties and one unchanging result.
 
@@ -51,7 +53,7 @@ that is still in the election definition or the catalog, a successor that is not
 with nothing adopted, and one with no live publication. `--apply` removes the old id's row from
 `serving.current_publications` in one transaction and records it in `ops.source_retirements`;
 `--restore` puts it back as it was. It also refuses while snapshots that could be adopted remain,
-unless `--leave-unadopted` says they are meant to stay (Texas's unreadable pages); add
+unless `--leave-unadopted` says they are meant to stay (snapshots no reader takes); add
 `--changed-only` if the adoption used it. Nothing else is removed: snapshots, publications, fetch
 records, adopted history and files on disk stay, and the nightly reproduction stops listing the id
 as not configured. Removing its data from the disk is a separate step, not yet automated.
