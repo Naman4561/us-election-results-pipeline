@@ -18,7 +18,7 @@ Each backup is a bundle and the packs it names:
   With no previous bundle on disk (the first run, or one lost), every file is packed.
 
 The newest backup therefore restores every snapshot an older one does; older ones only
-add earlier states of the system. Bundles made before packs (manifest version 1) hold
+add earlier states of the system. To stop the server and keep what it holds, see [winding it down](wind-down.md). Bundles made before packs (manifest version 1) hold
 every file themselves and still restore.
 
 A backup with nothing new to hold is skipped (`--skip-unchanged`, on in the timer's
