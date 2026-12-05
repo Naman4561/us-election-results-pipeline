@@ -941,11 +941,15 @@ def parse(archive_path, source, settings, output, stats, reference=None):
     )  # fmt: skip
     canvassed = sum(kinds[a] == "canvassed" for a in results)
     newest = max(times)
+    # A county's city commissions are authorities of their own only when the county's own sites
+    # are read; the State Board's county is whole.
+    authorities_text = (
+        f"{len(results)} of {expected_units} election authorities, " if expected_units > 102 else ""
+    )
     stats.update(
         source_generated_at=newest.isoformat(),
         source_update_text=(
-            f"{len(complete)} of 102 counties ({len(results)} of {expected_units} "
-            f"{'election authorities' if expected_units > 102 else 'counties'}, "
+            f"{len(complete)} of 102 counties ({authorities_text}"
             f"{canvassed} canvassed); partial counts: {', '.join(sorted(partial)) or 'none'}; "
             f"newest results {newest.isoformat()}"
         ),

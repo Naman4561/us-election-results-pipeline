@@ -154,7 +154,8 @@ Runs the same collect, parse, load and publish steps against a local PostgreSQL.
 | Command | What it does |
 | --- | --- |
 | `build-county-tables` | Write (or check) each state's county table from the pinned map and the reviewed roster |
-| `build-il-units` | Write Illinois's authority units (tables/il-units.json) from a stored import zip |
+| `build-il-units` | Write Illinois's authority units (tables/il-units-county.json) from a stored import zip |
+| `build-il-sbe-units` | Write Illinois's units for the State Board of Elections' canvass (tables/il-units.json) |
 | `build-wi-units` | Write Wisconsin's county units (tables/wi-units.json) from a stored import zip |
 | `il-bundle` | Assemble Illinois's results.zip for a manual import, and write and sign its reviews |
 | `nj-bundle` | Assemble New Jersey's county results into one zip for a manual import |

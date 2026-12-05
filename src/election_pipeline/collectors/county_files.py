@@ -183,6 +183,20 @@ def fetch_bundle(
                         issue="NotChecked: offline county import",
                     )
 
+        form_lock, form_pages = Lock(), {}
+
+        def show_form(form, name, jar):
+            """The tokens a form's page shows, fetched as a browser does before posting it."""
+            page = directory / f"fetch-{name}.page"
+            shown = request(form["page"], page, {}, cookies=jar)
+            if shown.status != 200:
+                raise ValueError(f"County HTTP {shown.status}")
+            names = [form["token"]] if isinstance(form["token"], str) else form["token"]
+            token = {}
+            for field in names:
+                token.update(form_token(page.read_bytes(), field))
+            return token
+
         def unit_fetch(county):
             """A unit of several files: every file is fetched, and the unit is accepted only if
             the state's reader accepts them together. Any failure keeps the unit's last accepted
@@ -202,16 +216,18 @@ def fetch_bundle(
                 if form:
                     # A unit whose files are one official form's answers: the page is fetched
                     # first, as a browser does, and each file is that form posted back with
-                    # the page's own token and the file's field.
-                    page = directory / ("fetch-" + county["key"] + ".page")
-                    shown = request(form["page"], page, {}, cookies=jar)
-                    if shown.status != 200:
-                        raise ValueError(f"County HTTP {shown.status}")
-                    token = {}
-                    for name in (
-                        [form["token"]] if isinstance(form["token"], str) else form["token"]
-                    ):
-                        token.update(form_token(page.read_bytes(), name))
+                    # the page's own token and the file's field. A form marked ``shared`` is
+                    # shown once for the cycle, to every unit that posts it (the State Board's
+                    # county form, whose tokens stay good for many posts).
+                    if form.get("shared"):
+                        with form_lock:
+                            if form["page"] not in form_pages:
+                                shared_jar = CookieJar()
+                                shared = show_form(form, "form", shared_jar)
+                                form_pages[form["page"]] = (shared, shared_jar)
+                            token, jar = form_pages[form["page"]]
+                    else:
+                        token = show_form(form, county["key"], jar)
                 for file in sorted(files, key=lambda f: not f.get("pointer")):
                     role = file["role"]
                     if file.get("path"):

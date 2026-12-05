@@ -1,12 +1,12 @@
 """Write Illinois's units for the State Board of Elections' canvass (``tables/il-units.json``).
 
 After the election each county's official canvass is on the State Board's county results page
-(``ElectionVoteTotalsCounty.aspx``). That page is a form: choosing a county posts the form back, with
-the page's own tokens, and the answer shows that county's results. Each of the 102 counties is a unit
-read from its answer (format ``sbe``) and read once, the canvass being final. The city commissions
-have no unit: their votes are in their county's. The county the page shows when it is first fetched
-(Adams) is read from that plain request, because a posted form that asks for the county already
-shown answers with no results.
+(``ElectionVoteTotalsCounty.aspx``). That page is a form: choosing a county posts the form back,
+with the page's own tokens, and the answer shows that county's results. Each of the 102 counties
+is a unit read from its answer (format ``sbe``) and read once, the canvass being final. The city
+commissions have no unit: their votes are in their county's. The county the page shows when it is
+first fetched (Adams) is read from that plain request, because a posted form that asks for the
+county already shown answers with no results.
 
 The table is built from one saved copy of the page, so that it is the same each time:
 
@@ -84,6 +84,7 @@ def build(markup):
             continue
         form = {
             "page": PAGE,
+            "shared": True,
             "token": TOKENS,
             "field": JURISDICTIONS,
             "value": value,
@@ -98,10 +99,11 @@ def build(markup):
         units.append({**unit, "form": form, "files": files})
     return {
         "provenance": (
-            "Built by scripts/build_il_sbe_units.py from the Illinois State Board of Elections' county "
-            "results page (tests/fixtures/illinois_sbe/ADAMS.html.gz): each county's value in the "
-            "page's form and the 2026 General Election's. A county's unit is its page after the "
-            "form is posted for it; the county the page first shows is read from the plain request."
+            "Built by scripts/build_il_sbe_units.py from the Illinois State Board of Elections' "
+            "county results page (tests/fixtures/illinois_sbe/ADAMS.html.gz): each county's value "
+            "in the page's form and the 2026 General Election's. A county's unit is its page after "
+            "the form is posted for it; the county the page first shows is read from the plain "
+            "request."
         ),
         "state": "IL",
         "election_date": "2026-11-03",
