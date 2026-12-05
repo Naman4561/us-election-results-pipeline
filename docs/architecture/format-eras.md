@@ -54,8 +54,12 @@ that era when its recorded policy fingerprint is the county table's.
 
 ## Not covered
 
-- Texas's early `results.html` pages and Mississippi's first collection (a version-1 bundle under a
-  contract no longer in the repository) have no reader; adoption reports them as failed.
+- Mississippi's first collection (a version-1 bundle under a contract no longer in the repository)
+  has no reader; adoption reports it as failed.
+- Texas's `results.html` pages (the Secretary of State's page, before the Civix feed) are the
+  `legacy-html` era: a table for every contest, no printed totals, and a blank count where no polling
+  location had reported. The era reads all 40 contests the state has, so it lacks none. Its archive is
+  the 8:10 PM election-night page, and its numbers equal what the old source published for it.
 - New Jersey's import zip uses the older `stored_source` hook, which works the same way.
 - A write-in certified after a snapshot was taken is not an era: the roster check tolerates it,
   only while adopting, and only a registered write-in.

@@ -1,0 +1,10 @@
+{
+ "about": "Texas's other early results page, kept as its own fixture for the blank-count tests (tests/test_tx_legacy.py). The page that carries votes is the era's archive, tests/fixtures/eras/TX/legacy-html.zip.",
+ "files": {
+  "before-election-night.zip": {
+   "sha256": "3b712303a05b8919ee7acf79443f2c2bdc4abcd1e05a9a686882d9f76ef40ea7",
+   "collected_as": "source tx_2026_general (the id before tx_2026_general_all) before it read the Civix feed: the Secretary of State's results page (results.html) as snapshot 37729, first seen 2026-11-04 01:18 UTC, which still reads 'Updated 10/14/2026 07:34 AM' with every count blank and 0% of polling locations reporting",
+   "copied": "2026-12-05, from the production server's raw archive store, unchanged"
+  }
+ }
+}

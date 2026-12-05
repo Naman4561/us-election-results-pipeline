@@ -11,6 +11,11 @@
    "collected_as": "source ne_2026_general (the id before ne_2026_general_all), a Nebraska results bundle whose results.csv holds the statewide races and no congressional race",
    "copied": "2026-12-04, from the production server's raw archive store, unchanged"
   },
+  "TX/legacy-html.zip": {
+   "sha256": "9d98c6fe1eb338e64817a718d5156a78de095f20083883d135b49593691a8223",
+   "collected_as": "source tx_2026_general (the id before tx_2026_general_all) before it read the Civix feed: the Secretary of State's results page (results.html, 'Updated 11/03/2026 08:10 PM', every contest of the state) as snapshot 42019, which the old source published unofficial with the first votes of election night",
+   "copied": "2026-12-05, from the production server's raw archive store, unchanged"
+  },
   "IL/county-bundle.zip": {
    "sha256": "09f5f51fbf772710f8e4bed9168113bb8c11e7bbd703c80aec98d7120291d025",
    "collected_as": "source il_2026_general before it read the State Board's canvass: an election-night county bundle of the authorities' own sites (the six Clarity authorities and Chicago's eleven race files)",
