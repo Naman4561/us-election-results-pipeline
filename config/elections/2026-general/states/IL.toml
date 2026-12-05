@@ -230,3 +230,6 @@ min_interval_seconds = 600
 
 [source.files]
 "adams.html" = "https://www.elections.il.gov/electionoperations/ElectionVoteTotalsCounty.aspx?ID=sejIrI%2bQmww%3d"
+
+[source.collector_overrides]
+max_zip_members = 400

@@ -1004,9 +1004,10 @@ def is_county_bundle(archive_path):
 
 
 def parse_county_bundle(archive_path, source, settings, output, stats, reference=None):
-    """An election-night bundle, read under the county contract it was collected under."""
+    """An election-night bundle, read under the county contract it was collected under (and the
+    source's definition of that time: the era's parse is handed the current one)."""
     with using(COUNTY_TABLE):
-        return parse(archive_path, source, settings, output, stats, reference)
+        return parse(archive_path, county_source(source), settings, output, stats, reference)
 
 
 # Older snapshots stay readable (docs/architecture/format-eras.md): a bundle of the authorities'
