@@ -7,8 +7,7 @@ and public (or, for ``convert_import``, paused).
 
 import json
 
-from election_pipeline.deployment import catalog, containers
-from election_pipeline.deployment.control import live_results
+from election_pipeline.deployment import catalog, containers, control
 
 
 def import_county(path, county, report, review, prod, config, name=None):
@@ -43,7 +42,7 @@ def convert_import(path, name, prod, config):
         if not entry["enabled"] or entry["acquisition"] != "http" or not entry.get("paused"):
             raise ValueError("Convert a paused HTTP source (deploy set-acquisition, then pause)")
         # A zip imported by hand has no collector state: the live publication names its snapshot.
-        live = live_results(prod).get(name)
+        live = control.live_results(prod).get(name)
         named = ["--raw-sha256", live[1]] if live and live[1] else []
         return json.loads(
             containers.offline_command(
