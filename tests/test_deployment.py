@@ -1413,18 +1413,18 @@ class DeploymentTests(unittest.TestCase):
 
     @unittest.skipIf(os.name == "nt", "Linux release symlink")
     def test_pruning_keeps_the_releases_dashboards_and_environments_still_needed(self):
-        releases, environments = self.root / "releases", self.root / "venvs"
+        release_dir, environments = self.root / "releases", self.root / "venvs"
         revisions = {letter: letter * 40 for letter in "abcdefg"}
         for age, letter in enumerate("gfedcba"):  # a is the oldest, g the newest
-            folder = releases / revisions[letter]
+            folder = release_dir / revisions[letter]
             (folder / ".venv/lib/python3.12/site-packages").mkdir(parents=True)
             os.utime(folder, (2000 - age, 2000 - age))
-        (releases / "current").symlink_to(releases / revisions["g"])
+        (release_dir / "current").symlink_to(release_dir / revisions["g"])
         for key in ("1" * 16, "2" * 16, "3" * 16):
             (environments / key).mkdir(parents=True)
         os.utime(environments / ("1" * 16), (0, 0))
         os.utime(environments / ("2" * 16), (0, 0))
-        packages = releases / revisions["g"] / ".venv/lib/python3.12/site-packages"
+        packages = release_dir / revisions["g"] / ".venv/lib/python3.12/site-packages"
         (packages / "election-dependencies.pth").write_text(
             f'import site; site.addsitedir("{environments}/{"2" * 16}/lib/python3.12/x")\n'
         )
@@ -1445,7 +1445,7 @@ class DeploymentTests(unittest.TestCase):
             return ""
 
         config = {
-            "CURRENT_RELEASE": str(releases / "current"),
+            "CURRENT_RELEASE": str(release_dir / "current"),
             "HOST_ENVIRONMENTS": str(environments),
         }
         with patch.object(containers, "command", side_effect=command):
@@ -1453,7 +1453,7 @@ class DeploymentTests(unittest.TestCase):
         # Current g, previous f, a (in use) and the two newest others e and d are kept.
         self.assertEqual(sorted(removed["releases"]), [revisions["b"], revisions["c"]])
         self.assertEqual(
-            sorted(p.name for p in releases.iterdir()),
+            sorted(p.name for p in release_dir.iterdir()),
             sorted(["current", *(revisions[k] for k in "adefg")]),
         )
         self.assertEqual(sorted(removed["images"]), [revisions["b"], revisions["c"]])
@@ -1463,16 +1463,16 @@ class DeploymentTests(unittest.TestCase):
             ["docker", "builder", "prune", "-f", "--max-used-space", str(4 * 1024**3)], commands
         )
         # A current release that would not be kept stops pruning before anything goes.
-        (releases / "current").unlink()
-        (releases / "current").symlink_to(releases / revisions["d"])
+        (release_dir / "current").unlink()
+        (release_dir / "current").symlink_to(release_dir / revisions["d"])
         with (
             patch.object(containers, "command", side_effect=command),
             self.assertRaisesRegex(ValueError, "current release"),
         ):
             releases.prune_releases(config, {"release": {"revision": revisions["g"]}})
-        self.assertTrue((releases / revisions["d"]).is_dir())
+        self.assertTrue((release_dir / revisions["d"]).is_dir())
         # Folders that hold or sit inside the data or backups are never pruned.
-        for guarded in (releases, releases / revisions["a"], self.root):
+        for guarded in (release_dir, release_dir / revisions["a"], self.root):
             with (
                 patch.object(containers, "command", side_effect=command) as calls,
                 self.assertRaisesRegex(ValueError, "Refusing to prune"),
