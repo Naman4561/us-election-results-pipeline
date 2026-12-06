@@ -193,7 +193,7 @@ class ManualTests(unittest.TestCase):
 
 class ManualDeploymentTests(unittest.TestCase):
     def setUp(self):
-        from test_deployment import fixture
+        from deployment_case import fixture
 
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)

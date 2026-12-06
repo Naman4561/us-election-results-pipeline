@@ -280,7 +280,7 @@ class ProductionRecoveryTests(unittest.TestCase):
                     job.main()
 
     def test_a_restore_check_is_due_only_once_a_backup_holds_a_promoted_state(self):
-        from test_deployment import GA, fixture
+        from deployment_case import GA, fixture
 
         from election_pipeline.deployment import catalog
 

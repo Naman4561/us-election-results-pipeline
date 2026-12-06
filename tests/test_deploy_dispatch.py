@@ -1,7 +1,8 @@
 """`deploy SUBCOMMAND` reaches the right operation with the right arguments, and reports its result.
 
-The operations themselves are tested where they live (test_deployment, test_rename, test_adopt,
-test_retire, test_golive); this pins what `deploy` hands each of them.
+The operations themselves are tested where they live (test_worker, test_releases, test_lifecycle,
+test_catalog_edits, test_activation, test_rename, test_adopt, test_retire, test_golive); this pins
+what `deploy` hands each of them.
 """
 
 import contextlib
