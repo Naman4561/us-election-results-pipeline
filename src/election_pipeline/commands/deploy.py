@@ -10,10 +10,13 @@ from dotenv import dotenv_values
 
 from election_pipeline.database import connect
 from election_pipeline.deployment import (
+    activation,
     adopt,
     catalog,
+    catalog_edits,
     containers,
     control,
+    county_imports,
     dashboard,
     golive,
     rename,
@@ -294,23 +297,23 @@ def do_disable(ctx):
 
 
 def do_pause(ctx):
-    return control.pause(ctx.path, ctx.args.source, True)
+    return catalog_edits.pause(ctx.path, ctx.args.source, True)
 
 
 def do_resume(ctx):
-    return control.pause(ctx.path, ctx.args.source, False)
+    return catalog_edits.pause(ctx.path, ctx.args.source, False)
 
 
 def do_final(ctx):
-    return control.mark_final(ctx.path, ctx.args.source)
+    return catalog_edits.mark_final(ctx.path, ctx.args.source)
 
 
 def do_convert_import(ctx):
-    return control.convert_import(ctx.path, ctx.args.source, ctx.prod, ctx.config)
+    return county_imports.convert_import(ctx.path, ctx.args.source, ctx.prod, ctx.config)
 
 
 def do_set_acquisition(ctx):
-    return control.set_acquisition(ctx.path, ctx.args.source)
+    return catalog_edits.set_acquisition(ctx.path, ctx.args.source)
 
 
 def do_rename_source(ctx):
@@ -402,11 +405,11 @@ def do_retire_source(ctx):
 
 def do_edit_catalog(ctx):
     operations = json.loads(ctx.args.plan.read_text(encoding="utf-8"))
-    return control.edit_catalog(ctx.path, operations, apply=ctx.args.apply)
+    return catalog_edits.edit_catalog(ctx.path, operations, apply=ctx.args.apply)
 
 
 def do_mark_unofficial(ctx):
-    return control.mark_unofficial(ctx.path, ctx.args.source)
+    return catalog_edits.mark_unofficial(ctx.path, ctx.args.source)
 
 
 def do_certify(ctx):
@@ -443,18 +446,18 @@ def do_import_county(ctx):
     if bool(a.part) == bool(a.file):
         raise ValueError("Give the county's --file, or one --part for each of its files")
     files = dict(part.split("=", 1) for part in a.part) if a.part else a.file
-    return control.import_county(
+    return county_imports.import_county(
         ctx.path, a.county, files, a.review_json, ctx.prod, ctx.config, a.source
     )
 
 
 def do_county_final(ctx):
-    return control.county_final(ctx.path, ctx.args.county)
+    return catalog_edits.county_final(ctx.path, ctx.args.county)
 
 
 def do_ms_house(ctx):
     a = ctx.args
-    return control.ms_house(ctx.path, a.enable, a.allow_missing, ctx.prod, ctx.config)
+    return county_imports.ms_house(ctx.path, a.enable, a.allow_missing, ctx.prod, ctx.config)
 
 
 def do_go_live(ctx):
@@ -481,7 +484,7 @@ def do_go_live(ctx):
 
 
 def do_start_dashboard(ctx):
-    return control.start_dashboard(ctx.path, ctx.args.source, ctx.prod, ctx.config)
+    return activation.start_dashboard(ctx.path, ctx.args.source, ctx.prod, ctx.config)
 
 
 def do_activate(ctx):
@@ -490,11 +493,11 @@ def do_activate(ctx):
         (ctx.state / f"candidate-{a.candidate}.json").read_text(encoding="utf-8")
     )
     report = json.loads(a.restore_report.read_text(encoding="utf-8")) if a.restore_report else {}
-    return control.activate(ctx.path, candidate, report, ctx.config)
+    return activation.activate(ctx.path, candidate, report, ctx.config)
 
 
 def do_rollback_dashboard(ctx):
-    return control.rollback_dashboard(ctx.path, ctx.config)
+    return activation.rollback_dashboard(ctx.path, ctx.config)
 
 
 def do_recover_handoff(ctx):

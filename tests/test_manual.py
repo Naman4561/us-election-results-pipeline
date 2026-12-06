@@ -21,7 +21,7 @@ from loading import migrated, requires_database
 
 from election_pipeline import manual
 from election_pipeline.dashboard.server import create_app
-from election_pipeline.deployment import catalog, containers, control
+from election_pipeline.deployment import activation, catalog, containers
 from election_pipeline.deployment import manual as deployment_manual
 from election_pipeline.elections import Acquisition
 from election_pipeline.parsing import parse_source
@@ -436,11 +436,11 @@ class ManualDeploymentTests(unittest.TestCase):
         }
         payload = {"states": {"OH": {"publication": {"publication_id": "manual-p"}}}}
         with (
-            patch.object(control.dashboard, "check", return_value=payload),
-            patch.object(control, "switch_dashboard") as switch,
-            patch.object(control.dashboard, "prune", return_value=[]),
+            patch.object(activation.dashboard, "check", return_value=payload),
+            patch.object(activation, "switch_dashboard") as switch,
+            patch.object(activation.dashboard, "prune", return_value=[]),
         ):
-            result = control.activate(self.path, candidate, report, self.config)
+            result = activation.activate(self.path, candidate, report, self.config)
             after = switch.call_args.args[2]
             self.assertEqual(result["outcome"], "activated")
             self.assertEqual(after["sources"][self.source.source_id]["acquisition"], "manual")
@@ -448,7 +448,7 @@ class ManualDeploymentTests(unittest.TestCase):
             self.assertFalse(after["sources"]["ga_2026_general"]["public"])
             report["current_publications"][self.source.source_id] = "wrong"
             with self.assertRaisesRegex(ValueError, "snapshot"):
-                control.activate(self.path, candidate, report, self.config)
+                activation.activate(self.path, candidate, report, self.config)
 
     @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
     def test_dashboard_api_marks_manual_source_and_rollback_removes_only_new_coverage(self):
@@ -471,10 +471,10 @@ class ManualDeploymentTests(unittest.TestCase):
         self.assertEqual(payload["states"]["OH"]["acquisition"]["method"], "manual")
         self.assertNotIn("acquisition", payload["states"]["NC"])
         with (
-            patch.object(control.dashboard, "check"),
-            patch.object(control, "switch_dashboard") as switch,
+            patch.object(activation.dashboard, "check"),
+            patch.object(activation, "switch_dashboard") as switch,
         ):
-            control.rollback_dashboard(self.path, self.config)
+            activation.rollback_dashboard(self.path, self.config)
         after = switch.call_args.args[2]
         self.assertFalse(after["sources"][self.source.source_id]["public"])
         self.assertTrue(after["sources"]["nc_2026_general_all"]["public"])

@@ -18,6 +18,21 @@ from dotenv import dotenv_values
 from election_pipeline.commands import deploy
 
 OK = {"outcome": "ok"}
+# The module each operation lives in; everything else is deploy.control.
+OWNERS = {
+    "activate": deploy.activation,
+    "start_dashboard": deploy.activation,
+    "rollback_dashboard": deploy.activation,
+    "pause": deploy.catalog_edits,
+    "mark_final": deploy.catalog_edits,
+    "mark_unofficial": deploy.catalog_edits,
+    "set_acquisition": deploy.catalog_edits,
+    "edit_catalog": deploy.catalog_edits,
+    "county_final": deploy.catalog_edits,
+    "ms_house": deploy.county_imports,
+    "import_county": deploy.county_imports,
+    "convert_import": deploy.county_imports,
+}
 
 
 class DispatchTests(unittest.TestCase):
@@ -79,13 +94,13 @@ class DispatchTests(unittest.TestCase):
                     expected = (path, "s", p, c)
                     argv = ["start-dashboard", "--source", "s"]
                     with patch.object(
-                        deploy.control, name, autospec=True, return_value=dict(OK)
+                        OWNERS.get(name, deploy.control), name, autospec=True, return_value=dict(OK)
                     ) as operation:
                         self.assertEqual(self.run_main(*argv), (0, OK))
                     self.assertEqual(operation.call_args.args[0], path)
                     self.assertEqual(operation.call_args.args[-2:], (p, c))
                     continue
-                self.calls(argv, deploy.control, name, *expected)
+                self.calls(argv, OWNERS.get(name, deploy.control), name, *expected)
 
     def test_release_and_reproduce_pass_their_options(self):
         self.calls(
@@ -114,7 +129,7 @@ class DispatchTests(unittest.TestCase):
     def test_ms_house_and_import_county(self):
         self.calls(
             ["ms-house", "--enable", "--allow-missing", "WALTHALL"],
-            deploy.control,
+            deploy.county_imports,
             "ms_house",
             self.path,
             True,
@@ -124,7 +139,7 @@ class DispatchTests(unittest.TestCase):
         )
         self.calls(
             ["import-county", "--county", "PIKE", "--file", "/f", "--review-json", "/r.json"],
-            deploy.control,
+            deploy.county_imports,
             "import_county",
             self.path,
             "PIKE",
@@ -148,7 +163,7 @@ class DispatchTests(unittest.TestCase):
                 "--source",
                 "ms",
             ],
-            deploy.control,
+            deploy.county_imports,
             "import_county",
             self.path,
             "PIKE",
@@ -182,7 +197,7 @@ class DispatchTests(unittest.TestCase):
         plan.write_text('[{"op": "unset", "source": "s", "keys": ["paused"]}]', encoding="utf-8")
         self.calls(
             ["edit-catalog", "--plan", str(plan)],
-            deploy.control,
+            deploy.catalog_edits,
             "edit_catalog",
             self.path,
             [{"op": "unset", "source": "s", "keys": ["paused"]}],
@@ -190,7 +205,7 @@ class DispatchTests(unittest.TestCase):
         )
         self.calls(
             ["edit-catalog", "--plan", str(plan), "--apply"],
-            deploy.control,
+            deploy.catalog_edits,
             "edit_catalog",
             self.path,
             [{"op": "unset", "source": "s", "keys": ["paused"]}],
@@ -249,7 +264,7 @@ class DispatchTests(unittest.TestCase):
         report.write_text('{"outcome": "passed"}', encoding="utf-8")
         self.calls(
             ["activate", "--candidate", "c1", "--restore-report", str(report)],
-            deploy.control,
+            deploy.activation,
             "activate",
             self.path,
             {"name": "c1"},
@@ -258,7 +273,7 @@ class DispatchTests(unittest.TestCase):
         )
         self.calls(
             ["activate", "--candidate", "c1"],
-            deploy.control,
+            deploy.activation,
             "activate",
             self.path,
             {"name": "c1"},
@@ -435,7 +450,7 @@ class DispatchTests(unittest.TestCase):
 
     def test_a_failure_is_reported_as_json_with_secrets_redacted_and_exit_1(self):
         with patch.object(
-            deploy.control, "pause", side_effect=RuntimeError("bad hunter2hunter2 password")
+            deploy.catalog_edits, "pause", side_effect=RuntimeError("bad hunter2hunter2 password")
         ):
             code, result = self.run_main("pause", "--source", "s")
         self.assertEqual(code, 1)

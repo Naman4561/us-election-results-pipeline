@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
-from election_pipeline.deployment import catalog, control, golive, manual
+from election_pipeline.deployment import activation, catalog, control, golive, manual
 
 NAME = "ut_2026_general"  # acquired over http
 MANUAL = "oh_2026_general"  # declared manual
@@ -141,8 +141,8 @@ class GoLiveTests(unittest.TestCase):
             patch.object(control, "register", side_effect=register),
             patch.object(control, "prepare", side_effect=prepare),
             patch.object(control, "promote", side_effect=promote),
-            patch.object(control, "start_dashboard", side_effect=start),
-            patch.object(control, "activate", side_effect=activate),
+            patch.object(activation, "start_dashboard", side_effect=start),
+            patch.object(activation, "activate", side_effect=activate),
         ):
             return golive.go_live(
                 self.root / "catalog.json",

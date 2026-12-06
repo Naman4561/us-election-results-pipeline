@@ -19,7 +19,15 @@ from fastapi.testclient import TestClient
 
 from election_pipeline import publication, recovery
 from election_pipeline.dashboard.server import create_app
-from election_pipeline.deployment import catalog, containers, control, dashboard
+from election_pipeline.deployment import (
+    activation,
+    catalog,
+    catalog_edits,
+    containers,
+    control,
+    county_imports,
+    dashboard,
+)
 from election_pipeline.elections import Acquisition
 from election_pipeline.settings import load_config
 from election_pipeline.workflow import NO_SNAPSHOT
@@ -241,15 +249,17 @@ class DeploymentTests(unittest.TestCase):
 
     @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
     def test_only_a_test_source_is_marked_unofficial(self):
-        self.assertEqual(control.mark_unofficial(self.path, NC)["outcome"], "marked_unofficial")
+        self.assertEqual(
+            catalog_edits.mark_unofficial(self.path, NC)["outcome"], "marked_unofficial"
+        )
         self.assertEqual(catalog.read(self.path)["sources"][NC]["status"], "unofficial")
         with self.assertRaisesRegex(ValueError, "not test"):
-            control.mark_unofficial(self.path, NC)  # already unofficial
+            catalog_edits.mark_unofficial(self.path, NC)  # already unofficial
         self.value["sources"][KY]["status"] = "official"
         self.save()
         before = self.path.read_bytes()
         with self.assertRaisesRegex(ValueError, "not test"):
-            control.mark_unofficial(self.path, KY)
+            catalog_edits.mark_unofficial(self.path, KY)
         self.assertEqual(self.path.read_bytes(), before)
 
     def test_only_a_password_is_taken_out_of_what_the_worker_prints(self):
@@ -288,22 +298,22 @@ class DeploymentTests(unittest.TestCase):
             "acquisition": "http",
         }
         self.save()
-        result = control.county_final(self.path, "PEARLRIVER")
+        result = catalog_edits.county_final(self.path, "PEARLRIVER")
         self.assertEqual(result["outcome"], "county_final")
-        control.county_final(self.path, "HANCOCK")
-        control.county_final(self.path, "PEARLRIVER")
+        catalog_edits.county_final(self.path, "HANCOCK")
+        catalog_edits.county_final(self.path, "PEARLRIVER")
         after = catalog.read(self.path)
         self.assertEqual(
             after["sources"][ms_source]["manual_final_counties"], ["HANCOCK", "PEARLRIVER"]
         )
         before = self.path.read_bytes()
         with self.assertRaisesRegex(ValueError, "configured Mississippi county"):
-            control.county_final(self.path, "ATLANTIS")
+            catalog_edits.county_final(self.path, "ATLANTIS")
         self.assertEqual(self.path.read_bytes(), before)
 
     @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
     def test_a_paused_source_stays_public_and_is_skipped_not_failed(self):
-        self.assertEqual(control.pause(self.path, NC, True)["outcome"], "paused")
+        self.assertEqual(catalog_edits.pause(self.path, NC, True)["outcome"], "paused")
         self.assertTrue(catalog.read(self.path)["sources"][NC]["public"])
         with patch.object(control, "run_one", return_value={"outcome": "succeeded"}) as run:
             with redirect_stdout(io.StringIO()):
@@ -312,11 +322,11 @@ class DeploymentTests(unittest.TestCase):
         latest = json.loads((self.root / "worker-latest.json").read_text())
         self.assertIn({"source_id": NC, "outcome": "paused"}, latest["results"])
         # Final only while paused; resuming clears it.
-        self.assertEqual(control.mark_final(self.path, NC)["outcome"], "marked_final")
+        self.assertEqual(catalog_edits.mark_final(self.path, NC)["outcome"], "marked_final")
         self.assertTrue(catalog.read(self.path)["sources"][NC]["final"])
         with self.assertRaisesRegex(ValueError, "pause it first"):
-            control.mark_final(self.path, KY)
-        control.pause(self.path, NC, False)
+            catalog_edits.mark_final(self.path, KY)
+        catalog_edits.pause(self.path, NC, False)
         self.assertNotIn("paused", catalog.read(self.path)["sources"][NC])
         self.assertNotIn("final", catalog.read(self.path)["sources"][NC])
 
@@ -466,7 +476,7 @@ class DeploymentTests(unittest.TestCase):
     def test_resuming_a_state_certified_except_a_race_collects_it_as_unofficial_again(self):
         _, held, _, certify = self.certified_except_a_race()
         certify(held)
-        control.pause(self.path, NC, False)
+        catalog_edits.pause(self.path, NC, False)
         entry = catalog.read(self.path)["sources"][NC]
         # The worker publishes with the catalog's status: official would need the source's own mark.
         self.assertEqual(entry["status"], "unofficial")
@@ -547,7 +557,7 @@ class DeploymentTests(unittest.TestCase):
         }
         self.save()
         # The definition says http: the entry follows, paused, without a manual source's keys.
-        result = control.set_acquisition(self.path, nj)
+        result = catalog_edits.set_acquisition(self.path, nj)
         self.assertEqual((result["acquisition"], result["paused"]), ("http", True))
         self.assertEqual(
             catalog.read(self.path)["sources"][nj],
@@ -560,19 +570,19 @@ class DeploymentTests(unittest.TestCase):
             },
         )
         with self.assertRaisesRegex(ValueError, "already http"):
-            control.set_acquisition(self.path, nj)
+            catalog_edits.set_acquisition(self.path, nj)
         with self.assertRaisesRegex(ValueError, "already http"):
-            control.set_acquisition(self.path, NC)
+            catalog_edits.set_acquisition(self.path, NC)
         with self.assertRaisesRegex(ValueError, "not in the election definition"):
-            control.set_acquisition(self.path, "zz_2026_general")
+            catalog_edits.set_acquisition(self.path, "zz_2026_general")
         # Back to manual, as a release that declares it so would: only while paused.
         manual = Acquisition(mode="manual", final=False, max_age_seconds=21600)
         with patch.object(catalog, "acquisition", return_value={nj: manual}):
-            control.pause(self.path, nj, False)
+            catalog_edits.pause(self.path, nj, False)
             with self.assertRaisesRegex(ValueError, "Pause the source"):
-                control.set_acquisition(self.path, nj)
-            control.pause(self.path, nj, True)
-            control.set_acquisition(self.path, nj)
+                catalog_edits.set_acquisition(self.path, nj)
+            catalog_edits.pause(self.path, nj, True)
+            catalog_edits.set_acquisition(self.path, nj)
         self.assertEqual(
             catalog.read(self.path)["sources"][nj],
             {
@@ -592,7 +602,7 @@ class DeploymentTests(unittest.TestCase):
             {"op": "remove", "source": SC},
         ]
         before = json.dumps(catalog.read(self.path), sort_keys=True)
-        result = control.edit_catalog(self.path, plan)
+        result = catalog_edits.edit_catalog(self.path, plan)
         self.assertEqual(result["outcome"], "dry_run")
         self.assertEqual(sorted(result["changes"]), ["ak_2026_general", GA, NC, SC])
         self.assertNotIn("paused", result["changes"][NC]["before"])
@@ -602,14 +612,14 @@ class DeploymentTests(unittest.TestCase):
         self.assertEqual(json.dumps(catalog.read(self.path), sort_keys=True), before)
         # Nothing to change is said so, and a plan with no steps is a mistake.
         same = [{"op": "set", "source": NC, "values": {"acquisition": "http"}}]
-        self.assertEqual(control.edit_catalog(self.path, same)["outcome"], "unchanged")
+        self.assertEqual(catalog_edits.edit_catalog(self.path, same)["outcome"], "unchanged")
         with self.assertRaisesRegex(ValueError, "no operations"):
-            control.edit_catalog(self.path, [])
+            catalog_edits.edit_catalog(self.path, [])
 
     def test_edit_catalog_refuses_what_other_commands_own_or_would_orphan_history(self):
         def refused(plan, message):
             with self.assertRaisesRegex(ValueError, message):
-                control.edit_catalog(self.path, plan)
+                catalog_edits.edit_catalog(self.path, plan)
 
         # Visibility, status and receipts have commands that check what they change.
         for key in ("public", "enabled", "status", "publication_id"):
@@ -641,7 +651,7 @@ class DeploymentTests(unittest.TestCase):
             {"op": "rename", "source": SC, "to": "ak_2026_general"},
         ]
         generation = catalog.read(self.path)["generation"]
-        result = control.edit_catalog(self.path, plan, apply=True)
+        result = catalog_edits.edit_catalog(self.path, plan, apply=True)
         self.assertEqual(result["outcome"], "edited")
         value = catalog.read(self.path)
         self.assertEqual(value["generation"], generation + 1)
@@ -650,7 +660,9 @@ class DeploymentTests(unittest.TestCase):
         self.assertNotIn(SC, value["sources"])
         # A plan that does nothing writes nothing.
         again = [{"op": "set", "source": NC, "values": {"paused": True}}]
-        self.assertEqual(control.edit_catalog(self.path, again, apply=True)["outcome"], "unchanged")
+        self.assertEqual(
+            catalog_edits.edit_catalog(self.path, again, apply=True)["outcome"], "unchanged"
+        )
         self.assertEqual(catalog.read(self.path)["generation"], generation + 1)
         # An entry that no longer matches what the election definition says is reported.
         manual = {"op": "set", "source": KY, "values": {"acquisition": "manual"}}
@@ -659,7 +671,7 @@ class DeploymentTests(unittest.TestCase):
             "acquisition",
             return_value={KY: Acquisition(mode="http", final=None, max_age_seconds=None)},
         ):
-            result = control.edit_catalog(self.path, [manual], apply=True)
+            result = catalog_edits.edit_catalog(self.path, [manual], apply=True)
         self.assertEqual(result["drift"], [KY])
 
     @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
@@ -676,16 +688,16 @@ class DeploymentTests(unittest.TestCase):
         self.save()
         # A manual source is not converted; nor is an HTTP one that is collecting.
         with self.assertRaisesRegex(ValueError, "paused HTTP source"):
-            control.convert_import(self.path, wi, self.prod, self.config)
-        control.set_acquisition(self.path, wi)
-        control.pause(self.path, wi, False)
+            county_imports.convert_import(self.path, wi, self.prod, self.config)
+        catalog_edits.set_acquisition(self.path, wi)
+        catalog_edits.pause(self.path, wi, False)
         with self.assertRaisesRegex(ValueError, "paused HTTP source"):
-            control.convert_import(self.path, wi, self.prod, self.config)
-        control.pause(self.path, wi, True)
+            county_imports.convert_import(self.path, wi, self.prod, self.config)
+        catalog_edits.pause(self.path, wi, True)
         with patch.object(
             containers, "offline_command", return_value='{"outcome": "converted", "counties": 72}'
         ) as run:
-            result = control.convert_import(self.path, wi, self.prod, self.config)
+            result = county_imports.convert_import(self.path, wi, self.prod, self.config)
         self.assertEqual(result["counties"], 72)
         self.assertEqual(run.call_args.args[3], ["convert-import", "--source", wi])
         # The live publication's snapshot names the zip of a source with no collector state.
@@ -695,7 +707,7 @@ class DeploymentTests(unittest.TestCase):
                 containers, "offline_command", return_value='{"outcome": "converted"}'
             ) as run,
         ):
-            control.convert_import(self.path, wi, self.prod, self.config)
+            county_imports.convert_import(self.path, wi, self.prod, self.config)
         self.assertEqual(
             run.call_args.args[3], ["convert-import", "--source", wi, "--raw-sha256", "f" * 64]
         )
@@ -719,7 +731,7 @@ class DeploymentTests(unittest.TestCase):
         for path in files.values():
             path.write_bytes(b"x")
         with patch.object(containers, "offline_command", return_value='{"outcome": "x"}') as run:
-            control.import_county(
+            county_imports.import_county(
                 self.path,
                 "vilas",
                 {"part1": files["a.pdf"], "part2": files["b.pdf"]},
@@ -1520,7 +1532,7 @@ class DeploymentTests(unittest.TestCase):
         self.value["sources"][GA].update(
             publication_id="publication-ga", published_at=(now - timedelta(minutes=3)).isoformat()
         )
-        control.recovery_gate(self.value, [GA], self.report(now), now)
+        activation.recovery_gate(self.value, [GA], self.report(now), now)
         for changes in (
             {"current_publications": {}},
             {"database_inventory": {}},
@@ -1529,17 +1541,17 @@ class DeploymentTests(unittest.TestCase):
             {"reader_permissions_verified": False},
         ):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
-                control.recovery_gate(self.value, [GA], self.report(now, **changes), now)
+                activation.recovery_gate(self.value, [GA], self.report(now, **changes), now)
         # A daily check after the publication admits it within a day, not after.
         self.value["sources"][GA]["published_at"] = (now - timedelta(hours=30)).isoformat()
-        control.recovery_gate(
+        activation.recovery_gate(
             self.value,
             [GA],
             self.report(now, finished_at=(now - timedelta(hours=20)).isoformat()),
             now,
         )
         with self.assertRaisesRegex(ValueError, "last 24 hours"):
-            control.recovery_gate(
+            activation.recovery_gate(
                 self.value,
                 [GA],
                 self.report(now, finished_at=(now - timedelta(hours=25)).isoformat()),
@@ -1619,7 +1631,7 @@ class DeploymentTests(unittest.TestCase):
             patch.object(dashboard, "check", side_effect=ValueError("unhealthy new origin")),
         ):
             with self.assertRaisesRegex(ValueError, "unhealthy"):
-                control.switch_dashboard(
+                activation.switch_dashboard(
                     self.path, self.value, after, "election-dashboard-" + "f" * 32, self.config
                 )
         self.assertEqual(self.path.read_bytes(), before)
@@ -1663,10 +1675,10 @@ class DeploymentTests(unittest.TestCase):
         with (
             patch.object(dashboard, "reload"),
             patch.object(dashboard, "check", return_value={"states": {}}),
-            patch.object(control, "recovery_gate") as gate,
+            patch.object(activation, "recovery_gate") as gate,
             patch.object(dashboard, "prune", return_value=["stale"]) as prune,
         ):
-            result = control.activate(self.path, self.candidate(), {}, self.config)
+            result = activation.activate(self.path, self.candidate(), {}, self.config)
             gate.assert_not_called()
             self.assertEqual(result["outcome"], "activated")
             self.assertEqual(result["discarded"], ["stale"])
@@ -1677,7 +1689,7 @@ class DeploymentTests(unittest.TestCase):
             self.assertEqual(value["dashboard"]["name"], self.candidate()["name"])
             self.assertEqual(value["previous_dashboard"]["name"], self.value["dashboard"]["name"])
             self.assertFalse(value["sources"][GA]["enabled"])
-            control.rollback_dashboard(self.path, self.config)
+            activation.rollback_dashboard(self.path, self.config)
         self.assertEqual(catalog.read(self.path)["dashboard"], self.value["dashboard"])
 
     @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
@@ -1697,8 +1709,8 @@ class DeploymentTests(unittest.TestCase):
             patch.object(dashboard, "prune", side_effect=RuntimeError("docker is down")),
         ):
             with self.assertRaisesRegex(ValueError, "restore"):
-                control.activate(self.path, self.candidate([GA]), {}, self.config)
-            result = control.activate(
+                activation.activate(self.path, self.candidate([GA]), {}, self.config)
+            result = activation.activate(
                 self.path, self.candidate([GA]), self.report(now), self.config
             )
         self.assertIn("docker is down", result["discard_error"])

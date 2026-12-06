@@ -10,7 +10,7 @@ fails, so the order and its gates no longer live in notes:
 4. ``promote`` the candidate to a (still private) publication;
 5. ``backup``: an uploaded backup that holds the publication;
 6. ``restore_check``: a passed isolated restore of that backup that verified *this*
-   publication (``control.recovery_gate``, the same gate ``activate`` applies);
+   publication (``activation.recovery_gate``, the same gate ``activate`` applies);
 7. ``candidate``: a private dashboard that serves every race the catalog expects;
 8. ``activate``: the public switch, undone if the public site fails its check.
 
@@ -27,7 +27,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from election_pipeline.deployment import catalog, containers, control, manual
+from election_pipeline.deployment import activation, catalog, containers, control, manual
 from election_pipeline.storage import atomic_json, utc_now
 
 STEPS = (
@@ -74,7 +74,7 @@ class Journal:
 def verifies(entry, name, report, now):
     """Whether ``report`` is a restore check ``activate`` would accept for ``entry``."""
     try:
-        control.recovery_gate({"sources": {name: entry}}, [name], report, now)
+        activation.recovery_gate({"sources": {name: entry}}, [name], report, now)
     except (ValueError, KeyError, TypeError):
         return False
     return True
@@ -236,7 +236,7 @@ def go_live(
                 journal.record("restore_check", "skipped")
             candidate = step(
                 "candidate",
-                lambda: control.start_dashboard(path, [name], prod, config),
+                lambda: activation.start_dashboard(path, [name], prod, config),
                 needed=True,
             )
             if stop_before_activation:
@@ -249,7 +249,7 @@ def go_live(
                 }
             result = step(
                 "activate",
-                lambda: control.activate(path, candidate, report, config),
+                lambda: activation.activate(path, candidate, report, config),
                 needed=True,
             )
         except Exception as error:
