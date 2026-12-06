@@ -51,7 +51,7 @@ class DispatchTests(unittest.TestCase):
         return code, json.loads(text) if text.lstrip().startswith("{") else text
 
     def calls(self, argv, target, name, *expected, **keywords):
-        with patch.object(target, name, return_value=dict(OK)) as operation:
+        with patch.object(target, name, autospec=True, return_value=dict(OK)) as operation:
             code, result = self.run_main(*argv)
         self.assertEqual((code, result), (0, OK), (argv, result))
         operation.assert_called_once_with(*expected, **keywords)
@@ -78,7 +78,9 @@ class DispatchTests(unittest.TestCase):
                 if argv[0] == "start-dashboard":
                     expected = (path, "s", p, c)
                     argv = ["start-dashboard", "--source", "s"]
-                    with patch.object(deploy.control, name, return_value=dict(OK)) as operation:
+                    with patch.object(
+                        deploy.control, name, autospec=True, return_value=dict(OK)
+                    ) as operation:
                         self.assertEqual(self.run_main(*argv), (0, OK))
                     self.assertEqual(operation.call_args.args[0], path)
                     self.assertEqual(operation.call_args.args[-2:], (p, c))
@@ -232,8 +234,8 @@ class DispatchTests(unittest.TestCase):
 
     def test_run_takes_the_worker_lock_and_returns_the_cycle_code(self):
         with (
-            patch.object(deploy.catalog, "locked") as locked,
-            patch.object(deploy.control, "run_enabled", return_value=3) as cycle,
+            patch.object(deploy.catalog, "locked", autospec=True) as locked,
+            patch.object(deploy.control, "run_enabled", autospec=True, return_value=3) as cycle,
         ):
             code, _ = self.run_main("run")
         self.assertEqual(code, 3)
@@ -266,8 +268,8 @@ class DispatchTests(unittest.TestCase):
 
     def test_recover_handoff_and_discard_dashboard(self):
         with (
-            patch.object(deploy.catalog, "locked") as locked,
-            patch.object(deploy.dashboard, "recover") as recover,
+            patch.object(deploy.catalog, "locked", autospec=True) as locked,
+            patch.object(deploy.dashboard, "recover", autospec=True) as recover,
         ):
             self.assertEqual(self.run_main("recover-handoff"), (0, {"outcome": "recovered"}))
         locked.assert_called_once_with(self.path, exclusive=True)
@@ -275,7 +277,7 @@ class DispatchTests(unittest.TestCase):
         value = {"sources": {}}
         with (
             patch.object(deploy.catalog, "read", return_value=value),
-            patch.object(deploy.dashboard, "stop_unused") as stop,
+            patch.object(deploy.dashboard, "stop_unused", autospec=True) as stop,
         ):
             self.assertEqual(
                 self.run_main("discard-dashboard", "--name", "old"), (0, {"outcome": "discarded"})
@@ -283,7 +285,9 @@ class DispatchTests(unittest.TestCase):
         stop.assert_called_once_with("old", value)
 
     def test_certify_modes(self):
-        with patch.object(deploy.control, "certify", return_value=dict(OK)) as certify:
+        with patch.object(
+            deploy.control, "certify", autospec=True, return_value=dict(OK)
+        ) as certify:
             self.assertEqual(self.run_main("certify", "--source", "s"), (0, OK))
             args, keywords = certify.call_args
             self.assertEqual(args, (self.path, "s", self.prod, self.config))
@@ -342,7 +346,7 @@ class DispatchTests(unittest.TestCase):
         self.assertIn("Pending races", result["error"])
 
     def test_go_live_hands_over_a_manual_first_file(self):
-        with patch.object(deploy.golive, "go_live", return_value=dict(OK)) as go:
+        with patch.object(deploy.golive, "go_live", autospec=True, return_value=dict(OK)) as go:
             self.assertEqual(self.run_main("go-live", "--source", "s"), (0, OK))
             self.assertEqual(go.call_args.kwargs["acquire"], None)
             self.assertEqual(go.call_args.kwargs["stop_before_activation"], False)
@@ -375,13 +379,25 @@ class DispatchTests(unittest.TestCase):
                 "read",
                 return_value={"sources": {"new": {}}, "release": {"image_id": "i"}},
             ),
-            patch.object(deploy.rename, "plan", return_value=dict(OK)) as rename_plan,
-            patch.object(deploy.rename, "apply", return_value=dict(OK)) as rename_apply,
-            patch.object(deploy.adopt, "plan", return_value=dict(OK)) as adopt_plan,
-            patch.object(deploy.adopt, "apply", return_value=dict(OK)) as adopt_apply,
-            patch.object(deploy.retire, "plan", return_value=dict(OK)) as retire_plan,
-            patch.object(deploy.retire, "apply", return_value=dict(OK)) as retire_apply,
-            patch.object(deploy.retire, "restore", return_value=dict(OK)) as retire_restore,
+            patch.object(
+                deploy.rename, "plan", autospec=True, return_value=dict(OK)
+            ) as rename_plan,
+            patch.object(
+                deploy.rename, "apply", autospec=True, return_value=dict(OK)
+            ) as rename_apply,
+            patch.object(deploy.adopt, "plan", autospec=True, return_value=dict(OK)) as adopt_plan,
+            patch.object(
+                deploy.adopt, "apply", autospec=True, return_value=dict(OK)
+            ) as adopt_apply,
+            patch.object(
+                deploy.retire, "plan", autospec=True, return_value=dict(OK)
+            ) as retire_plan,
+            patch.object(
+                deploy.retire, "apply", autospec=True, return_value=dict(OK)
+            ) as retire_apply,
+            patch.object(
+                deploy.retire, "restore", autospec=True, return_value=dict(OK)
+            ) as retire_restore,
         ):
             data = self.prod["DATA_DIR"]
             self.assertEqual(self.run_main("rename-source", "--from", "o", "--to", "n"), (0, OK))
