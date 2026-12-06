@@ -26,6 +26,12 @@ read it, and who is on the ballot.
    `tests/fixtures/registry/registry_2026.json` and its SHA-256 in the fixture ledger:
    `python scripts/regenerate_registry_golden.py` (`--note TEXT` adds a line to the
    ledger's history) does both and prints what changed; `--check` changes nothing.
+   A change to a parser or a fixture is accepted the same way in the parse goldens (the
+   hash of each output file, the moved row sets, what the parse reports about itself):
+   `python scripts/regenerate_goldens.py --source ID` rewrites that source's entries and
+   their ledger hashes and prints each file that changed; `--check` changes nothing. A
+   row or contest count that moved is printed, and edited by hand in `PARSED`
+   (`tests/test_every_source.py`).
 3. **Write the parser** `src/election_pipeline/parsers/<code>.py`. Its `parse` reads the
    official format, reusing a platform reader where the state uses one (`clarity`,
    `enhanced_voting`, `enr_platform`, `tally`, `workbook`, `readers`, `html`), checks
