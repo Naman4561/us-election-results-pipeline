@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
-from election_pipeline.deployment import activation, catalog, control, golive, manual
+from election_pipeline.deployment import activation, catalog, golive, lifecycle, manual
 
 NAME = "ut_2026_general"  # acquired over http
 MANUAL = "oh_2026_general"  # declared manual
@@ -138,9 +138,9 @@ class GoLiveTests(unittest.TestCase):
         with (
             patch.object(catalog, "read", side_effect=self.read),
             patch.object(catalog, "locked", side_effect=lambda *a, **k: contextlib.nullcontext()),
-            patch.object(control, "register", side_effect=register),
-            patch.object(control, "prepare", side_effect=prepare),
-            patch.object(control, "promote", side_effect=promote),
+            patch.object(lifecycle, "register", side_effect=register),
+            patch.object(lifecycle, "prepare", side_effect=prepare),
+            patch.object(lifecycle, "promote", side_effect=promote),
             patch.object(activation, "start_dashboard", side_effect=start),
             patch.object(activation, "activate", side_effect=activate),
         ):
@@ -294,7 +294,7 @@ class GoLiveTests(unittest.TestCase):
         with (
             patch.object(catalog, "read", side_effect=self.read),
             patch.object(catalog, "locked", side_effect=lambda *a, **k: contextlib.nullcontext()),
-            patch.object(control, "register", side_effect=refuse),
+            patch.object(lifecycle, "register", side_effect=refuse),
         ):
             with self.assertRaises(ValueError) as caught:
                 golive.go_live(

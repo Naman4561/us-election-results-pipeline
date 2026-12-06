@@ -15,12 +15,16 @@ from election_pipeline.deployment import (
     catalog,
     catalog_edits,
     containers,
-    control,
     county_imports,
     dashboard,
     golive,
+    lifecycle,
+    production,
+    releases,
     rename,
+    reproduction,
     retire,
+    worker,
 )
 
 
@@ -238,7 +242,7 @@ class Context:
         self.state = Path(config["CONTROL_STATE_DIR"])
 
     def writer(self):
-        return control.db_settings(self.prod, writer=True)
+        return production.db_settings(self.prod, writer=True)
 
 
 def attestation(args):
@@ -266,34 +270,34 @@ def do_status(ctx):
 
 def do_release(ctx):
     a = ctx.args
-    return control.release(
+    return releases.release(
         ctx.path, a.release, a.image, ctx.prod, ctx.config, a.moved_source, a.check_all
     )
 
 
 def do_rollback_release(ctx):
-    return control.rollback_release(ctx.path, ctx.config)
+    return releases.rollback_release(ctx.path, ctx.config)
 
 
 def do_reproduce(ctx):
     a = ctx.args
-    return control.reproduce(ctx.path, ctx.prod, ctx.config, a.source, a.check_all)
+    return reproduction.reproduce(ctx.path, ctx.prod, ctx.config, a.source, a.check_all)
 
 
 def do_prepare(ctx):
-    return control.prepare(ctx.path, ctx.args.source, ctx.prod, ctx.config)
+    return lifecycle.prepare(ctx.path, ctx.args.source, ctx.prod, ctx.config)
 
 
 def do_promote(ctx):
-    return control.promote(ctx.path, ctx.args.source, ctx.prod, ctx.config)
+    return lifecycle.promote(ctx.path, ctx.args.source, ctx.prod, ctx.config)
 
 
 def do_register(ctx):
-    return control.register(ctx.path, ctx.args.source)
+    return lifecycle.register(ctx.path, ctx.args.source)
 
 
 def do_disable(ctx):
-    return control.disable(ctx.path, ctx.args.source)
+    return lifecycle.disable(ctx.path, ctx.args.source)
 
 
 def do_pause(ctx):
@@ -329,7 +333,7 @@ def do_rename_source(ctx):
             a.old,
             a.new,
             backups_dir=backups,
-            require_idle=control.require_no_backup,
+            require_idle=production.require_no_backup,
         )
     with connect(settings) as conn:
         return rename.plan(conn, ctx.path, ctx.prod["DATA_DIR"], ctx.state, a.old, a.new, backups)
@@ -352,7 +356,7 @@ def adoption_job(ctx):
                 timeout=int(ctx.config.get("JOB_TIMEOUT", "240")),
             )
         except Exception as error:
-            raise RuntimeError(control.redacted(str(error), ctx.prod)) from None
+            raise RuntimeError(production.redacted(str(error), ctx.prod)) from None
         return [json.loads(x) for x in output.splitlines() if x.startswith("{")][-1]
 
     return job
@@ -371,7 +375,7 @@ def do_adopt_history(ctx):
             a.new,
             adoption_job(ctx),
             limit=a.limit,
-            require_idle=control.require_no_backup,
+            require_idle=production.require_no_backup,
             changed_only=a.changed_only,
         )
     with connect(settings) as conn:
@@ -430,7 +434,7 @@ def do_certify(ctx):
             attested["pending_note"] = a.pending_note
     elif a.pending_contest or a.pending_note:
         raise ValueError("Pending races go with an attested certification, not a feed's")
-    return control.certify(
+    return lifecycle.certify(
         ctx.path,
         a.source,
         ctx.prod,
@@ -515,7 +519,7 @@ def do_run(ctx):
     """One worker cycle; its exit code is the command's, and it prints its own report."""
     # systemd prevents overlapping cycles; this lock also covers manual invocations.
     with catalog.locked(ctx.state / "worker.json", exclusive=True, nonblocking=True):
-        return control.run_enabled(ctx.path, ctx.prod, ctx.config)
+        return worker.run_enabled(ctx.path, ctx.prod, ctx.config)
 
 
 # Every subcommand's handler, keyed by its name. A handler returns the result to print as JSON.
@@ -566,7 +570,7 @@ def main():
         return 0
     except Exception as error:
         print(
-            json.dumps({"outcome": "failed", "error": control.redacted(str(error), prod)}),
+            json.dumps({"outcome": "failed", "error": production.redacted(str(error), prod)}),
             flush=True,
         )
         return 1

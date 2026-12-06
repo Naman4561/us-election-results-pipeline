@@ -18,9 +18,14 @@ from dotenv import dotenv_values
 from election_pipeline.commands import deploy
 
 OK = {"outcome": "ok"}
-# The module each operation lives in; everything else is deploy.control.
+# The module each operation lives in.
 OWNERS = {
     "activate": deploy.activation,
+    "rollback_release": deploy.releases,
+    "register": deploy.lifecycle,
+    "prepare": deploy.lifecycle,
+    "promote": deploy.lifecycle,
+    "disable": deploy.lifecycle,
     "start_dashboard": deploy.activation,
     "rollback_dashboard": deploy.activation,
     "pause": deploy.catalog_edits,
@@ -94,18 +99,18 @@ class DispatchTests(unittest.TestCase):
                     expected = (path, "s", p, c)
                     argv = ["start-dashboard", "--source", "s"]
                     with patch.object(
-                        OWNERS.get(name, deploy.control), name, autospec=True, return_value=dict(OK)
+                        OWNERS[name], name, autospec=True, return_value=dict(OK)
                     ) as operation:
                         self.assertEqual(self.run_main(*argv), (0, OK))
                     self.assertEqual(operation.call_args.args[0], path)
                     self.assertEqual(operation.call_args.args[-2:], (p, c))
                     continue
-                self.calls(argv, OWNERS.get(name, deploy.control), name, *expected)
+                self.calls(argv, OWNERS[name], name, *expected)
 
     def test_release_and_reproduce_pass_their_options(self):
         self.calls(
             ["release", "--release", "/r", "--image", "img", "--moved-source", "a", "--check-all"],
-            deploy.control,
+            deploy.releases,
             "release",
             self.path,
             Path("/r"),
@@ -117,7 +122,7 @@ class DispatchTests(unittest.TestCase):
         )
         self.calls(
             ["reproduce", "--source", "x", "--check-all"],
-            deploy.control,
+            deploy.reproduction,
             "reproduce",
             self.path,
             self.prod,
@@ -250,7 +255,7 @@ class DispatchTests(unittest.TestCase):
     def test_run_takes_the_worker_lock_and_returns_the_cycle_code(self):
         with (
             patch.object(deploy.catalog, "locked", autospec=True) as locked,
-            patch.object(deploy.control, "run_enabled", autospec=True, return_value=3) as cycle,
+            patch.object(deploy.worker, "run_enabled", autospec=True, return_value=3) as cycle,
         ):
             code, _ = self.run_main("run")
         self.assertEqual(code, 3)
@@ -301,7 +306,7 @@ class DispatchTests(unittest.TestCase):
 
     def test_certify_modes(self):
         with patch.object(
-            deploy.control, "certify", autospec=True, return_value=dict(OK)
+            deploy.lifecycle, "certify", autospec=True, return_value=dict(OK)
         ) as certify:
             self.assertEqual(self.run_main("certify", "--source", "s"), (0, OK))
             args, keywords = certify.call_args
@@ -387,7 +392,7 @@ class DispatchTests(unittest.TestCase):
         connection = MagicMock()
         with (
             patch.object(deploy, "connect", return_value=connection),
-            patch.object(deploy.control, "db_settings", return_value={"db": 1}),
+            patch.object(deploy.production, "db_settings", return_value={"db": 1}),
             patch.object(deploy.catalog, "configured", return_value={"new": 1}),
             patch.object(
                 deploy.catalog,

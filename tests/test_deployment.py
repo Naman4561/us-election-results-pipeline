@@ -24,9 +24,13 @@ from election_pipeline.deployment import (
     catalog,
     catalog_edits,
     containers,
-    control,
     county_imports,
     dashboard,
+    lifecycle,
+    production,
+    release_checks,
+    releases,
+    worker,
 )
 from election_pipeline.elections import Acquisition
 from election_pipeline.settings import load_config
@@ -90,7 +94,7 @@ class DeploymentTests(unittest.TestCase):
         }
         # No database: the worker's look at the live publications of the sources it does not
         # collect finds none unless a test says otherwise.
-        live = patch.object(control, "live_results", return_value={})
+        live = patch.object(production, "live_results", return_value={})
         live.start()
         self.addCleanup(live.stop)
 
@@ -201,7 +205,7 @@ class DeploymentTests(unittest.TestCase):
     @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
     def test_one_failed_source_does_not_stop_the_others_and_secrets_are_redacted(self):
         with patch.object(
-            control,
+            worker,
             "run_one",
             side_effect=lambda image, name, *a, **k: (
                 (_ for _ in ()).throw(RuntimeError("writer-secret failed"))
@@ -210,7 +214,7 @@ class DeploymentTests(unittest.TestCase):
             ),
         ) as run:
             with redirect_stdout(io.StringIO()):
-                self.assertEqual(control.run_enabled(self.path, self.prod, self.config), 1)
+                self.assertEqual(worker.run_enabled(self.path, self.prod, self.config), 1)
         self.assertEqual(sorted(c.args[1] for c in run.call_args_list), [KY, NC])
         self.assertEqual({c.args[0] for c in run.call_args_list}, {IMAGE})
         latest = (self.root / "worker-latest.json").read_text()
@@ -225,11 +229,11 @@ class DeploymentTests(unittest.TestCase):
             raise RuntimeError("another failure")
 
         with (
-            patch.object(control, "run_one", side_effect=run),
-            patch.object(control, "close_interrupted", return_value=1) as close,
+            patch.object(worker, "run_one", side_effect=run),
+            patch.object(worker, "close_interrupted", return_value=1) as close,
         ):
             with redirect_stdout(io.StringIO()):
-                self.assertEqual(control.run_enabled(self.path, self.prod, self.config), 1)
+                self.assertEqual(worker.run_enabled(self.path, self.prod, self.config), 1)
         self.assertEqual([c.args[1] for c in close.call_args_list], [NC])
         self.assertIsInstance(close.call_args.args[2], datetime)
         results = json.loads((self.root / "worker-latest.json").read_text())["results"]
@@ -240,10 +244,10 @@ class DeploymentTests(unittest.TestCase):
     @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
     def test_source_held_by_a_backup_is_skipped_not_failed(self):
         with patch.object(
-            control, "run_one", side_effect=lambda image, name, *a, **k: {"outcome": "locked"}
+            worker, "run_one", side_effect=lambda image, name, *a, **k: {"outcome": "locked"}
         ):
             with redirect_stdout(io.StringIO()):
-                self.assertEqual(control.run_enabled(self.path, self.prod, self.config), 0)
+                self.assertEqual(worker.run_enabled(self.path, self.prod, self.config), 0)
         latest = json.loads((self.root / "worker-latest.json").read_text())
         self.assertEqual(latest["outcome"], "succeeded")
 
@@ -265,7 +269,7 @@ class DeploymentTests(unittest.TestCase):
     def test_only_a_password_is_taken_out_of_what_the_worker_prints(self):
         prod = {"POSTGRES_PASSWORD": "hunter2", "EMPTY_PASSWORD": "", "POSTGRES_DB": "elections"}
         self.assertEqual(
-            control.redacted("hunter2 failed on elections, empty", prod),
+            production.redacted("hunter2 failed on elections, empty", prod),
             "[redacted] failed on elections, empty",
         )
 
@@ -315,9 +319,9 @@ class DeploymentTests(unittest.TestCase):
     def test_a_paused_source_stays_public_and_is_skipped_not_failed(self):
         self.assertEqual(catalog_edits.pause(self.path, NC, True)["outcome"], "paused")
         self.assertTrue(catalog.read(self.path)["sources"][NC]["public"])
-        with patch.object(control, "run_one", return_value={"outcome": "succeeded"}) as run:
+        with patch.object(worker, "run_one", return_value={"outcome": "succeeded"}) as run:
             with redirect_stdout(io.StringIO()):
-                self.assertEqual(control.run_enabled(self.path, self.prod, self.config), 0)
+                self.assertEqual(worker.run_enabled(self.path, self.prod, self.config), 0)
         self.assertEqual([c.args[1] for c in run.call_args_list], [KY])
         latest = json.loads((self.root / "worker-latest.json").read_text())
         self.assertIn({"source_id": NC, "outcome": "paused"}, latest["results"])
@@ -344,29 +348,29 @@ class DeploymentTests(unittest.TestCase):
 
         outcome = {"source_id": NC, "outcome": "failed", "error": "not marked official"}
         with (
-            patch.object(control, "run_one", side_effect=run),
+            patch.object(worker, "run_one", side_effect=run),
             self.assertRaisesRegex(ValueError, "not marked official"),
         ):
-            control.certify(self.path, NC, self.prod, self.config)
+            lifecycle.certify(self.path, NC, self.prod, self.config)
         entry = catalog.read(self.path)["sources"][NC]
         self.assertEqual((entry["status"], entry.get("paused")), ("test", None))
 
         outcome = {"source_id": NC, "outcome": "succeeded", "raw_sha256": "a" * 64}
-        with patch.object(control, "run_one", side_effect=run):
+        with patch.object(worker, "run_one", side_effect=run):
             self.assertEqual(
-                control.certify(self.path, NC, self.prod, self.config)["outcome"], "certified"
+                lifecycle.certify(self.path, NC, self.prod, self.config)["outcome"], "certified"
             )
         entry = catalog.read(self.path)["sources"][NC]
         self.assertEqual((entry["status"], entry["paused"]), ("official", True))
         self.assertEqual(seen, [(NC, "official", None, True)] * 2)
-        with patch.object(control, "run_one") as run:
+        with patch.object(worker, "run_one") as run:
             self.assertEqual(
-                control.certify(self.path, NC, self.prod, self.config)["outcome"],
+                lifecycle.certify(self.path, NC, self.prod, self.config)["outcome"],
                 "already_official",
             )
             run.assert_not_called()
         with self.assertRaisesRegex(ValueError, "public HTTP source"):
-            control.certify(self.path, GA, self.prod, self.config)
+            lifecycle.certify(self.path, GA, self.prod, self.config)
 
     @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
     def test_an_approved_snapshot_is_replayed_and_published_with_its_attestation(self):
@@ -390,17 +394,17 @@ class DeploymentTests(unittest.TestCase):
         ):
             with (
                 self.subTest(error=error),
-                patch.object(control, "run_one", side_effect=run),
+                patch.object(worker, "run_one", side_effect=run),
                 self.assertRaisesRegex(ValueError, error),
             ):
-                control.certify(
+                lifecycle.certify(
                     self.path, NC, self.prod, self.config, approve=approve, attested=given
                 )
         # Refused before pausing anything.
         self.assertEqual((calls, catalog.read(self.path)["sources"][NC].get("paused")), ([], None))
 
-        with patch.object(control, "run_one", side_effect=run):
-            result = control.certify(
+        with patch.object(worker, "run_one", side_effect=run):
+            result = lifecycle.certify(
                 self.path, NC, self.prod, self.config, approve="a" * 64, attested=attested
             )
         self.assertEqual((result["outcome"], result["attested"]), ("certified", True))
@@ -426,8 +430,8 @@ class DeploymentTests(unittest.TestCase):
             return {"source_id": NC, "outcome": "succeeded", "raw_sha256": "a" * 64}
 
         def certify(given):
-            with patch.object(control, "run_one", side_effect=run):
-                return control.certify(
+            with patch.object(worker, "run_one", side_effect=run):
+                return lifecycle.certify(
                     self.path, NC, self.prod, self.config, approve="a" * 64, attested=given
                 )
 
@@ -450,8 +454,8 @@ class DeploymentTests(unittest.TestCase):
             ("official", True, ["NC-US-HOU-01"]),
         )
         # The same races again: nothing to do. Any other list is a change and publishes.
-        with patch.object(control, "run_one") as unchanged:
-            same = control.certify(
+        with patch.object(worker, "run_one") as unchanged:
+            same = lifecycle.certify(
                 self.path, NC, self.prod, self.config, approve="a" * 64, attested=held
             )
             unchanged.assert_not_called()
@@ -463,9 +467,9 @@ class DeploymentTests(unittest.TestCase):
         self.assertNotIn("pending_contests", json.loads(calls[1][1][4]))
         entry = catalog.read(self.path)["sources"][NC]
         self.assertEqual((entry["status"], "pending_contests" in entry), ("official", False))
-        with patch.object(control, "run_one") as final:
+        with patch.object(worker, "run_one") as final:
             self.assertEqual(
-                control.certify(
+                lifecycle.certify(
                     self.path, NC, self.prod, self.config, approve="a" * 64, attested=attested
                 )["outcome"],
                 "already_official",
@@ -509,7 +513,7 @@ class DeploymentTests(unittest.TestCase):
             return json.dumps({"source_id": NC, "outcome": "succeeded", "raw_sha256": "d" * 64})
 
         with self.assertRaisesRegex(ValueError, "not both"):
-            control.certify(
+            lifecycle.certify(
                 self.path,
                 NC,
                 self.prod,
@@ -521,13 +525,13 @@ class DeploymentTests(unittest.TestCase):
         outside = {**certified, "file": self.root / "elsewhere.csv"}
         outside["file"].write_text("x", encoding="utf-8")
         with self.assertRaises(ValueError):
-            control.certify(
+            lifecycle.certify(
                 self.path, NC, self.prod, self.config, certified=outside, attested=attested
             )
         self.assertNotIn("paused", catalog.read(self.path)["sources"][NC])
 
-        with patch.object(control.containers, "run_job", side_effect=job):
-            result = control.certify(
+        with patch.object(containers, "run_job", side_effect=job):
+            result = lifecycle.certify(
                 self.path, NC, self.prod, self.config, certified=certified, attested=attested
             )
         self.assertEqual((result["outcome"], result["raw_sha256"]), ("certified", "d" * 64))
@@ -702,7 +706,7 @@ class DeploymentTests(unittest.TestCase):
         self.assertEqual(run.call_args.args[3], ["convert-import", "--source", wi])
         # The live publication's snapshot names the zip of a source with no collector state.
         with (
-            patch.object(control, "live_results", return_value={wi: ("p1", "f" * 64)}),
+            patch.object(production, "live_results", return_value={wi: ("p1", "f" * 64)}),
             patch.object(
                 containers, "offline_command", return_value='{"outcome": "converted"}'
             ) as run,
@@ -750,17 +754,17 @@ class DeploymentTests(unittest.TestCase):
     def test_register_adds_a_new_state_disabled_private_and_once(self):
         name = "ut_2026_general"
         self.assertNotIn(name, catalog.read(self.path)["sources"])
-        self.assertEqual(control.register(self.path, name)["outcome"], "registered")
+        self.assertEqual(lifecycle.register(self.path, name)["outcome"], "registered")
         self.assertEqual(
             catalog.read(self.path)["sources"][name],
             {"acquisition": "http", "enabled": False, "public": False, "status": "unofficial"},
         )
         with self.assertRaisesRegex(ValueError, "already in the catalog"):
-            control.register(self.path, name)
+            lifecycle.register(self.path, name)
         with self.assertRaisesRegex(ValueError, "configured in this release"):
-            control.register(self.path, "zz_2026_general")
+            lifecycle.register(self.path, "zz_2026_general")
         with self.assertRaisesRegex(ValueError, "configured in this release"):
-            control.register(self.path, "nc_absentee_early_demographics_2026")
+            lifecycle.register(self.path, "nc_absentee_early_demographics_2026")
 
     @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
     def test_release_checks_an_official_source_as_unofficial(self):
@@ -772,8 +776,10 @@ class DeploymentTests(unittest.TestCase):
             statuses[name] = (status, mode)
             return {"source_id": name, "outcome": "validated"}
 
-        with patch.object(control, "run_one", side_effect=run):
-            failed = control.check_sources("image", catalog.read(self.path), self.prod, self.config)
+        with patch.object(worker, "run_one", side_effect=run):
+            failed = release_checks.check_sources(
+                "image", catalog.read(self.path), self.prod, self.config
+            )
         self.assertEqual(failed, {})
         self.assertEqual(statuses, {NC: ("unofficial", "check-only"), KY: ("test", "check-only")})
 
@@ -796,17 +802,17 @@ class DeploymentTests(unittest.TestCase):
             return {"source_id": name, "outcome": "failed" if name == KY else "validated"}
 
         value = catalog.read(self.path)
-        self.assertEqual(control.collected(value), [NC])
-        self.assertEqual(control.checked(value), [KY, NC])
-        with patch.object(control, "run_one", side_effect=run):
-            failed = control.check_sources("image", value, self.prod, self.config)
+        self.assertEqual(worker.collected(value), [NC])
+        self.assertEqual(worker.checked(value), [KY, NC])
+        with patch.object(worker, "run_one", side_effect=run):
+            failed = release_checks.check_sources("image", value, self.prod, self.config)
         self.assertEqual(
             calls,
             {NC: ("check-only", []), KY: ("check-only", ["--replay-sha256", "e" * 64])},
         )
         # A manual source that no longer parses under the new image stops the release.
         self.assertEqual(failed, {KY: "failed"})
-        self.assertEqual(control.snapshots(self.prod, [KY], value), {KY: "e" * 64})
+        self.assertEqual(release_checks.snapshots(self.prod, [KY], value), {KY: "e" * 64})
 
     def idle_source(self, name, checked_minutes_ago=1):
         """A collected source holding snapshot "a…" and a recent run report."""
@@ -837,7 +843,7 @@ class DeploymentTests(unittest.TestCase):
 
         def idle(**changes):
             arguments = {"entry": entry, "image": IMAGE, "ledger": ledger, "now": now, **changes}
-            return control.idle(
+            return worker.idle(
                 NC,
                 arguments["entry"],
                 arguments["image"],
@@ -854,7 +860,7 @@ class DeploymentTests(unittest.TestCase):
         self.assertFalse(idle(ledger={}))  # its last run did not publish
         self.assertFalse(idle(now=now + timedelta(minutes=14)))  # due for collection
         report = Path(self.prod["DATA_DIR"]) / "runs" / NC / "latest.json"
-        old = time.time() - control.IDLE_RUN_SECONDS - 60
+        old = time.time() - worker.IDLE_RUN_SECONDS - 60
         os.utime(report, (old, old))
         self.assertFalse(idle())  # its run report is due a refresh
         self.idle_source(NC)
@@ -879,13 +885,13 @@ class DeploymentTests(unittest.TestCase):
 
         def cycle():
             ran.clear()
-            with patch.object(control, "run_one", side_effect=run):
+            with patch.object(worker, "run_one", side_effect=run):
                 with redirect_stdout(io.StringIO()):
-                    control.run_enabled(self.path, self.prod, self.config)
+                    worker.run_enabled(self.path, self.prod, self.config)
             return sorted(ran)
 
         self.assertEqual(cycle(), [KY, NC])
-        ledger = json.loads((self.root / control.IDLE_LEDGER).read_text())["sources"]
+        ledger = json.loads((self.root / worker.IDLE_LEDGER).read_text())["sources"]
         self.assertEqual(set(ledger), {NC})  # a failed run is never skipped
         self.assertEqual(cycle(), [KY])
         latest = json.loads((self.root / "worker-latest.json").read_text())["results"]
@@ -893,7 +899,7 @@ class DeploymentTests(unittest.TestCase):
         # Being skipped does not clear the record: the next cycle skips it again.
         self.assertEqual(cycle(), [KY])
         self.assertEqual(
-            json.loads((self.root / control.IDLE_LEDGER).read_text())["schema_version"], 1
+            json.loads((self.root / worker.IDLE_LEDGER).read_text())["schema_version"], 1
         )
 
     @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
@@ -918,17 +924,17 @@ class DeploymentTests(unittest.TestCase):
         def cycle():
             ran.clear()
             with (
-                patch.object(control, "live_results", return_value=live),
-                patch.object(control, "run_one") as collected,
-                patch.object(control, "run_republish", side_effect=republish),
+                patch.object(production, "live_results", return_value=live),
+                patch.object(worker, "run_one") as collected,
+                patch.object(worker, "run_republish", side_effect=republish),
             ):
                 with redirect_stdout(io.StringIO()):
-                    code = control.run_enabled(self.path, self.prod, self.config)
+                    code = worker.run_enabled(self.path, self.prod, self.config)
             return code, sorted(ran), [c.args[1] for c in collected.call_args_list]
 
         # Neither is collected; each is looked at, and both are recorded afterwards.
         self.assertEqual(cycle(), (0, [KY, NC], []))
-        ledger = json.loads((self.root / control.IDLE_LEDGER).read_text())["sources"]
+        ledger = json.loads((self.root / worker.IDLE_LEDGER).read_text())["sources"]
         self.assertEqual(set(ledger), {NC, KY})
         self.assertEqual(ledger[NC]["raw_sha256"], "a" * 64)
         # The next cycle does not look again, until the snapshot (or the release) changes.
@@ -936,7 +942,7 @@ class DeploymentTests(unittest.TestCase):
         live[KY] = ("p3", "c" * 64)
         self.assertEqual(cycle(), (0, [KY], []))
         # A republish held off by a backup leaves the record as it was; one that fails clears it.
-        ledger_file = self.root / control.IDLE_LEDGER
+        ledger_file = self.root / worker.IDLE_LEDGER
         live[KY] = ("p4", "d" * 64)
         forced[KY] = "locked"
         cycle()
@@ -953,23 +959,23 @@ class DeploymentTests(unittest.TestCase):
         live = {KY: ("p2", "b" * 64)}
         for error in (RuntimeError("writer-secret broke"), containers.JobTimeout("too long")):
             with (
-                patch.object(control, "live_results", return_value=live),
+                patch.object(production, "live_results", return_value=live),
                 patch.object(
-                    control,
+                    worker,
                     "run_one",
                     side_effect=lambda i, n, *a, **k: {"source_id": n, "outcome": "succeeded"},
                 ),
-                patch.object(control, "run_republish", side_effect=error),
-                patch.object(control, "close_interrupted", return_value=0) as close,
+                patch.object(worker, "run_republish", side_effect=error),
+                patch.object(worker, "close_interrupted", return_value=0) as close,
             ):
                 with redirect_stdout(io.StringIO()):
-                    self.assertEqual(control.run_enabled(self.path, self.prod, self.config), 1)
+                    self.assertEqual(worker.run_enabled(self.path, self.prod, self.config), 1)
             latest = (self.root / "worker-latest.json").read_text()
             self.assertNotIn("writer-secret", latest)
             by_source = {r["source_id"]: r for r in json.loads(latest)["results"]}
             self.assertEqual(by_source[KY]["outcome"], "failed")
             self.assertEqual(close.call_count, int(isinstance(error, containers.JobTimeout)))
-        ledger = self.root / control.IDLE_LEDGER
+        ledger = self.root / worker.IDLE_LEDGER
         self.assertNotIn(KY, json.loads(ledger.read_text())["sources"])
 
     @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
@@ -977,16 +983,16 @@ class DeploymentTests(unittest.TestCase):
         self.value["sources"][KY].update(acquisition="manual")
         self.save()
         with (
-            patch.object(control, "live_results", return_value={KY: ("p2", "b" * 64)}),
+            patch.object(production, "live_results", return_value={KY: ("p2", "b" * 64)}),
             patch.object(
-                control,
+                worker,
                 "run_one",
                 side_effect=lambda i, n, *a, **k: {"source_id": n, "outcome": "succeeded"},
             ),
-            patch.object(control, "run_republish") as republish,
+            patch.object(worker, "run_republish") as republish,
         ):
             with redirect_stdout(io.StringIO()):
-                control.run_enabled(self.path, self.prod, {**self.config, "CYCLE_SECONDS": "0"})
+                worker.run_enabled(self.path, self.prod, {**self.config, "CYCLE_SECONDS": "0"})
         republish.assert_not_called()
         results = json.loads((self.root / "worker-latest.json").read_text())["results"]
         self.assertIn(
@@ -999,12 +1005,12 @@ class DeploymentTests(unittest.TestCase):
         self.save()
         config = {**self.config, "CYCLE_SECONDS": "100", "JOB_TIMEOUT": "240"}
         with (
-            patch.object(control, "live_results", return_value={KY: ("p2", "b" * 64)}),
-            patch.object(control, "run_one") as collected,
-            patch.object(control, "run_republish") as republish,
+            patch.object(production, "live_results", return_value={KY: ("p2", "b" * 64)}),
+            patch.object(worker, "run_one") as collected,
+            patch.object(worker, "run_republish") as republish,
         ):
             with redirect_stdout(io.StringIO()):
-                self.assertEqual(control.run_enabled(self.path, self.prod, config), 0)
+                self.assertEqual(worker.run_enabled(self.path, self.prod, config), 0)
         collected.assert_not_called()
         republish.assert_not_called()
         results = json.loads((self.root / "worker-latest.json").read_text())["results"]
@@ -1015,9 +1021,9 @@ class DeploymentTests(unittest.TestCase):
     def test_manual_and_disabled_sources_are_never_polled(self):
         self.value["sources"][KY].update(acquisition="manual")
         self.save()
-        with patch.object(control, "run_one", return_value={"outcome": "succeeded"}) as run:
+        with patch.object(worker, "run_one", return_value={"outcome": "succeeded"}) as run:
             with redirect_stdout(io.StringIO()):
-                control.run_enabled(self.path, self.prod, self.config)
+                worker.run_enabled(self.path, self.prod, self.config)
         self.assertEqual([c.args[1] for c in run.call_args_list], [NC])
 
     @unittest.skipIf(os.name == "nt", "Linux host catalog lock")
@@ -1029,13 +1035,13 @@ class DeploymentTests(unittest.TestCase):
             started.wait()
             return {"source_id": name, "outcome": "succeeded"}
 
-        with patch.object(control, "run_one", side_effect=run):
+        with patch.object(worker, "run_one", side_effect=run):
             with redirect_stdout(io.StringIO()):
                 config = {**self.config, "JOB_PARALLEL": "2"}
-                self.assertEqual(control.run_enabled(self.path, self.prod, config), 0)
+                self.assertEqual(worker.run_enabled(self.path, self.prod, config), 0)
         for value in ("0", "5", "two"):
-            with patch.object(control, "run_one") as run, self.assertRaises(ValueError):
-                control.run_enabled(self.path, self.prod, {**self.config, "JOB_PARALLEL": value})
+            with patch.object(worker, "run_one") as run, self.assertRaises(ValueError):
+                worker.run_enabled(self.path, self.prod, {**self.config, "JOB_PARALLEL": value})
             run.assert_not_called()
 
     # Releases -------------------------------------------------------------------------
@@ -1052,14 +1058,14 @@ class DeploymentTests(unittest.TestCase):
             return {"source_id": name, "outcome": "validated"}
 
         with (
-            patch.object(control, "describe", return_value=self.staged()),
-            patch.object(control, "connect", MagicMock()),
-            patch.object(control, "migrate", return_value=["024_shared_results.sql"]),
-            patch.object(control, "run_one", side_effect=check),
-            patch.object(control, "require_no_backup"),
-            patch.object(control, "prune_releases", side_effect=RuntimeError("docker down")),
+            patch.object(releases, "describe", return_value=self.staged()),
+            patch.object(releases, "connect", MagicMock()),
+            patch.object(releases, "migrate", return_value=["024_shared_results.sql"]),
+            patch.object(worker, "run_one", side_effect=check),
+            patch.object(production, "require_no_backup"),
+            patch.object(releases, "prune_releases", side_effect=RuntimeError("docker down")),
         ):
-            result = control.release(self.path, self.root, NEW_IMAGE, self.prod, self.config)
+            result = releases.release(self.path, self.root, NEW_IMAGE, self.prod, self.config)
         self.assertEqual(result["outcome"], "released")
         self.assertEqual(result["prune_error"], "docker down")  # reported, release stands
         self.assertEqual(
@@ -1074,11 +1080,11 @@ class DeploymentTests(unittest.TestCase):
     def test_a_source_failing_validation_keeps_the_current_release(self):
         before = self.path.read_bytes()
         with (
-            patch.object(control, "describe", return_value=self.staged()),
-            patch.object(control, "connect", MagicMock()),
-            patch.object(control, "migrate", return_value=[]),
+            patch.object(releases, "describe", return_value=self.staged()),
+            patch.object(releases, "connect", MagicMock()),
+            patch.object(releases, "migrate", return_value=[]),
             patch.object(
-                control,
+                worker,
                 "run_one",
                 side_effect=lambda image, name, *a, **k: {
                     "source_id": name,
@@ -1088,7 +1094,7 @@ class DeploymentTests(unittest.TestCase):
             ),
         ):
             with self.assertRaisesRegex(ValueError, "ky_2026_general") as caught:
-                control.release(self.path, self.root, NEW_IMAGE, self.prod, self.config)
+                releases.release(self.path, self.root, NEW_IMAGE, self.prod, self.config)
         self.assertNotIn("writer-secret", str(caught.exception))
         self.assertEqual(self.path.read_bytes(), before)
         self.assertFalse(Path(self.config["CURRENT_RELEASE"]).exists())
@@ -1097,7 +1103,7 @@ class DeploymentTests(unittest.TestCase):
         """A release checkout of what a source check runs, with NC and KY snapshots."""
         tree = self.root / "release"
         ignore = shutil.ignore_patterns("__pycache__", "target", "logs")
-        for entry in (*control.CHECK_INPUTS, "config"):
+        for entry in (*release_checks.CHECK_INPUTS, "config"):
             source, target = ROOT / entry, tree / entry
             target.parent.mkdir(parents=True, exist_ok=True)
             if source.is_dir():
@@ -1121,18 +1127,18 @@ class DeploymentTests(unittest.TestCase):
         # An imported source has no collector state: its catalog entry names its snapshot.
         (Path(self.prod["DATA_DIR"]) / "state" / f"{KY}.json").unlink()
         self.imported(KY)
-        before = control.check_keys(tree, self.value, self.prod, [NC, KY])
+        before = release_checks.check_keys(tree, self.value, self.prod, [NC, KY])
         self.assertEqual(set(before), {NC, KY})
         parser = tree / "src/election_pipeline/parsers/ky.py"
         parser.write_text(parser.read_text(encoding="utf-8") + "\n# changed\n", encoding="utf-8")
-        after = control.check_keys(tree, self.value, self.prod, [NC, KY])
+        after = release_checks.check_keys(tree, self.value, self.prod, [NC, KY])
         self.assertEqual((before[NC] == after[NC], before[KY] == after[KY]), (True, False))
 
     def test_a_source_never_collected_has_no_key_and_does_not_unkey_the_others(self):
         tree = self.release_tree()
         # An HTTP source moved from a hand import has no collector state until it is converted.
         (Path(self.prod["DATA_DIR"]) / "state" / f"{KY}.json").unlink()
-        keys = control.check_keys(tree, self.value, self.prod, [NC, KY])
+        keys = release_checks.check_keys(tree, self.value, self.prod, [NC, KY])
         self.assertEqual(set(keys), {NC})
 
     def test_a_check_key_changes_only_with_what_that_source_check_runs(self):
@@ -1140,7 +1146,7 @@ class DeploymentTests(unittest.TestCase):
         names = [NC, KY]
 
         def keys():
-            return control.check_keys(tree, self.value, self.prod, names)
+            return release_checks.check_keys(tree, self.value, self.prod, names)
 
         def changed(relative, edit=lambda text: text + "\n# changed\n"):
             path = tree / relative
@@ -1168,7 +1174,18 @@ class DeploymentTests(unittest.TestCase):
         self.assertEqual(changed(package + "dashboard/server.py"), set())
         self.assertEqual(changed(package + "dashboard/static/app.css"), set())
         self.assertEqual(changed(package + "dashboard/static/ms-map.json", str.rstrip), set())
-        self.assertEqual(changed(package + "deployment/control.py"), set())
+        for host in (
+            "activation",
+            "catalog_edits",
+            "county_imports",
+            "lifecycle",
+            "production",
+            "release_checks",
+            "releases",
+            "reproduction",
+            "worker",
+        ):
+            self.assertEqual(changed(package + f"deployment/{host}.py"), set(), host)
         # A collector neither state uses, and the local pipeline's tools the jobs never run.
         for unused in (
             "collectors/clarity.py",
@@ -1288,10 +1305,10 @@ class DeploymentTests(unittest.TestCase):
         state.mkdir(parents=True)
         (state / f"{NC}.json").write_text(json.dumps({"sha256": "a" * 64}), encoding="utf-8")
         (state / f"{KY}.json").write_text(json.dumps({"sha256": None}), encoding="utf-8")
-        current = control.snapshots(self.prod, [NC, KY, "missing"], self.value)
+        current = release_checks.snapshots(self.prod, [NC, KY, "missing"], self.value)
         self.assertEqual(current, {NC: "a" * 64})
-        ledger = Path(self.config["CONTROL_STATE_DIR"]) / control.IDLE_LEDGER
-        self.assertEqual(control.published(self.value, self.config, current), set())
+        ledger = Path(self.config["CONTROL_STATE_DIR"]) / worker.IDLE_LEDGER
+        self.assertEqual(release_checks.published(self.value, self.config, current), set())
 
         def marker(**changes):
             entry = {
@@ -1301,7 +1318,7 @@ class DeploymentTests(unittest.TestCase):
                 **changes,
             }
             ledger.write_text(json.dumps({"sources": {NC: entry}}), encoding="utf-8")
-            return control.published(self.value, self.config, current)
+            return release_checks.published(self.value, self.config, current)
 
         self.assertEqual(marker(), {NC})
         # Another snapshot, image or status proves nothing about this one.
@@ -1322,21 +1339,21 @@ class DeploymentTests(unittest.TestCase):
             checked.clear()
             catalog.write(self.path, self.value)
             with (
-                patch.object(control, "describe", return_value=self.staged()),
-                patch.object(control, "connect", MagicMock()),
-                patch.object(control, "migrate", return_value=[]),
-                patch.object(control, "check_keys", return_value=dict(keys)),
+                patch.object(releases, "describe", return_value=self.staged()),
+                patch.object(releases, "connect", MagicMock()),
+                patch.object(releases, "migrate", return_value=[]),
+                patch.object(release_checks, "check_keys", return_value=dict(keys)),
                 patch.object(
-                    control,
+                    release_checks,
                     "snapshots",
                     side_effect=lambda prod, names, value: {n: current[n] for n in names},
                 ),
-                patch.object(control, "published", side_effect=lambda *a: set(proven)),
-                patch.object(control, "run_one", side_effect=check),
-                patch.object(control, "require_no_backup"),
-                patch.object(control, "prune_releases", return_value={}),
+                patch.object(release_checks, "published", side_effect=lambda *a: set(proven)),
+                patch.object(worker, "run_one", side_effect=check),
+                patch.object(production, "require_no_backup"),
+                patch.object(releases, "prune_releases", return_value={}),
             ):
-                return control.release(
+                return releases.release(
                     self.path, self.root, NEW_IMAGE, self.prod, self.config, **options
                 )
 
@@ -1365,7 +1382,7 @@ class DeploymentTests(unittest.TestCase):
         self.assertEqual((result["sources_validated"], result["sources_reused"]), ([NC], [KY]))
         self.assertEqual(sorted(release(check_all=True)["sources_validated"]), [KY, NC])
         # A version 1 pass, whose key covered its snapshot, is checked once more.
-        ledger = Path(self.config["CONTROL_STATE_DIR"]) / control.CHECK_LEDGER
+        ledger = Path(self.config["CONTROL_STATE_DIR"]) / release_checks.CHECK_LEDGER
         ledger.write_text(json.dumps({"schema_version": 1, "passed": dict(keys)}), encoding="utf-8")
         self.assertEqual(sorted(release()["sources_validated"]), [KY, NC])
         # A source without a key (no snapshot, or none computed) is always checked.
@@ -1379,19 +1396,19 @@ class DeploymentTests(unittest.TestCase):
             return {"source_id": name, "outcome": outcomes[name].pop(0)}
 
         with (
-            patch.object(control, "run_one", side_effect=run) as calls,
-            patch.object(control, "LOCK_RETRY_SECONDS", 0),
+            patch.object(worker, "run_one", side_effect=run) as calls,
+            patch.object(release_checks, "LOCK_RETRY_SECONDS", 0),
         ):
-            failed = control.check_sources(NEW_IMAGE, self.value, self.prod, self.config)
+            failed = release_checks.check_sources(NEW_IMAGE, self.value, self.prod, self.config)
         self.assertEqual(failed, {})
         self.assertEqual(sum(c.args[1] == NC for c in calls.call_args_list), 3)
         # Past the wait, a source still locked fails the release as before.
         with (
-            patch.object(control, "run_one", return_value={"source_id": NC, "outcome": "locked"}),
-            patch.object(control, "LOCK_RETRY_SECONDS", 0),
+            patch.object(worker, "run_one", return_value={"source_id": NC, "outcome": "locked"}),
+            patch.object(release_checks, "LOCK_RETRY_SECONDS", 0),
         ):
             config = {**self.config, "CHECK_LOCK_WAIT_SECONDS": "0"}
-            failed = control.check_sources(NEW_IMAGE, self.value, self.prod, config)
+            failed = release_checks.check_sources(NEW_IMAGE, self.value, self.prod, config)
         self.assertEqual(failed[NC], "locked")
 
     @unittest.skipIf(os.name == "nt", "Linux release symlink")
@@ -1431,8 +1448,8 @@ class DeploymentTests(unittest.TestCase):
             "CURRENT_RELEASE": str(releases / "current"),
             "HOST_ENVIRONMENTS": str(environments),
         }
-        with patch.object(control.containers, "command", side_effect=command):
-            removed = control.prune_releases(config, value)
+        with patch.object(containers, "command", side_effect=command):
+            removed = releases.prune_releases(config, value)
         # Current g, previous f, a (in use) and the two newest others e and d are kept.
         self.assertEqual(sorted(removed["releases"]), [revisions["b"], revisions["c"]])
         self.assertEqual(
@@ -1449,21 +1466,21 @@ class DeploymentTests(unittest.TestCase):
         (releases / "current").unlink()
         (releases / "current").symlink_to(releases / revisions["d"])
         with (
-            patch.object(control.containers, "command", side_effect=command),
+            patch.object(containers, "command", side_effect=command),
             self.assertRaisesRegex(ValueError, "current release"),
         ):
-            control.prune_releases(config, {"release": {"revision": revisions["g"]}})
+            releases.prune_releases(config, {"release": {"revision": revisions["g"]}})
         self.assertTrue((releases / revisions["d"]).is_dir())
         # Folders that hold or sit inside the data or backups are never pruned.
         for guarded in (releases, releases / revisions["a"], self.root):
             with (
-                patch.object(control.containers, "command", side_effect=command) as calls,
+                patch.object(containers, "command", side_effect=command) as calls,
                 self.assertRaisesRegex(ValueError, "Refusing to prune"),
             ):
-                control.prune_releases(config, value, keep_out=[guarded.resolve()])
+                releases.prune_releases(config, value, keep_out=[guarded.resolve()])
             calls.assert_not_called()
         self.assertEqual(
-            control.protected({"DATA_DIR": "/srv/d"}, {"BACKUP_DIR": "/srv/b"}),
+            releases.protected({"DATA_DIR": "/srv/d"}, {"BACKUP_DIR": "/srv/b"}),
             [Path("/srv/d").resolve(), Path("/srv/b").resolve()],
         )
 
@@ -1479,39 +1496,42 @@ class DeploymentTests(unittest.TestCase):
 
             return run
 
-        with patch.object(control, "run_one", side_effect=check(NO_SNAPSHOT)):
+        with patch.object(worker, "run_one", side_effect=check(NO_SNAPSHOT)):
             self.assertIn(
                 NO_SNAPSHOT,
-                control.check_sources(NEW_IMAGE, self.value, self.prod, self.config)[KY],
+                release_checks.check_sources(NEW_IMAGE, self.value, self.prod, self.config)[KY],
             )
             self.assertEqual(
-                control.check_sources(NEW_IMAGE, self.value, self.prod, self.config, [KY]), {}
+                release_checks.check_sources(NEW_IMAGE, self.value, self.prod, self.config, [KY]),
+                {},
             )
             with self.assertRaisesRegex(ValueError, "Not an enabled HTTP source"):
-                control.check_sources(NEW_IMAGE, self.value, self.prod, self.config, [GA])
+                release_checks.check_sources(NEW_IMAGE, self.value, self.prod, self.config, [GA])
         # Any other failure of a moved source still stops the release.
-        with patch.object(control, "run_one", side_effect=check("Parsing failed")):
+        with patch.object(worker, "run_one", side_effect=check("Parsing failed")):
             self.assertIn(
                 "Parsing failed",
-                control.check_sources(NEW_IMAGE, self.value, self.prod, self.config, [KY])[KY],
+                release_checks.check_sources(NEW_IMAGE, self.value, self.prod, self.config, [KY])[
+                    KY
+                ],
             )
-        self.assertFalse(control.no_snapshot('Command failed: {"error": "No archived'))
-        self.assertFalse(control.no_snapshot(None))
+        self.assertFalse(release_checks.no_snapshot('Command failed: {"error": "No archived'))
+        self.assertFalse(release_checks.no_snapshot(None))
 
     @unittest.skipIf(os.name == "nt", "Linux host catalog lock and symlinks")
     def test_rollback_swaps_back_to_the_previous_release(self):
         self.value["previous_release"] = self.staged()
         self.save()
-        with patch.object(control, "require_no_backup"):
+        with patch.object(production, "require_no_backup"):
             self.assertEqual(
-                control.rollback_release(self.path, self.config)["revision"], NEW_REVISION
+                releases.rollback_release(self.path, self.config)["revision"], NEW_REVISION
             )
             value = catalog.read(self.path)
             self.assertEqual(value["previous_release"]["revision"], REVISION)
             value["previous_release"] = None
             catalog.write(self.path, value)
             with self.assertRaisesRegex(ValueError, "No previous release"):
-                control.rollback_release(self.path, self.config)
+                releases.rollback_release(self.path, self.config)
 
     # Dashboard activation and routing -------------------------------------------------
 

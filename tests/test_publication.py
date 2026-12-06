@@ -686,7 +686,7 @@ class PublicationDatabaseTests(unittest.TestCase):
         self.assertNotEqual(changed["publication_id"], first["publication_id"])
 
     def test_a_timed_out_jobs_attempt_is_closed_and_older_ones_are_left_alone(self):
-        from election_pipeline.deployment import control
+        from election_pipeline.deployment import worker
 
         release = self.load(self.f.rows)
         since = datetime.now(timezone.utc)
@@ -713,7 +713,7 @@ class PublicationDatabaseTests(unittest.TestCase):
             "PIPELINE_DB_USER": self.db["user"],
             "PIPELINE_DB_PASSWORD": self.db["password"],
         }
-        self.assertEqual(control.close_interrupted(prod, self.f.source.source_id, since), 1)
+        self.assertEqual(worker.close_interrupted(prod, self.f.source.source_id, since), 1)
         rows = {
             r["attempt_id"]: r
             for r in self.query(
@@ -723,14 +723,14 @@ class PublicationDatabaseTests(unittest.TestCase):
         }
         self.assertEqual(rows[new]["outcome"], "failed")
         self.assertIsNotNone(rows[new]["finished_at"])
-        self.assertEqual(rows[new]["error_message"], control.INTERRUPTED)
+        self.assertEqual(rows[new]["error_message"], worker.INTERRUPTED)
         self.assertEqual(rows[old]["outcome"], "running")  # a past record stays as it was
         schemas = {r["nspname"] for r in self.query("SELECT nspname FROM pg_namespace")}
         self.assertNotIn(new_schema + "_marts", schemas)
         self.assertIn(old_schema + "_marts", schemas)
         # Nothing left to close; another source's attempts are never touched.
-        self.assertEqual(control.close_interrupted(prod, self.f.source.source_id, since), 0)
-        self.assertEqual(control.close_interrupted(prod, "another_source", since), 0)
+        self.assertEqual(worker.close_interrupted(prod, self.f.source.source_id, since), 0)
+        self.assertEqual(worker.close_interrupted(prod, "another_source", since), 0)
 
     def test_a_historical_publication_is_frozen_but_never_live(self):
         older = self.load(self.f.rows)

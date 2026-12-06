@@ -24,7 +24,7 @@ from psycopg import sql
 
 from election_pipeline.commands import production_recovery as recovery_command
 from election_pipeline.database import connect
-from election_pipeline.deployment import catalog, control
+from election_pipeline.deployment import catalog, production
 from election_pipeline.migrations import migrate
 from election_pipeline.paths import repo_root
 from election_pipeline.recovery import docker_command
@@ -114,7 +114,7 @@ def prepare(args):
     }
     check_scratch(settings, scratch, live)
     writer, reader = live["PIPELINE_DB_USER"], live["DASHBOARD_DB_USER"]
-    admin = control.db_settings(live)
+    admin = production.db_settings(live)
     with connect({**admin, "dbname": "postgres"}) as conn:
         conn.execute(
             sql.SQL("CREATE DATABASE {} TEMPLATE template0").format(sql.Identifier(database))
@@ -152,7 +152,7 @@ def prepare(args):
             ),
         )
     print(json.dumps({"step": "database_restored", "database": database}), flush=True)
-    with connect(control.db_settings(scratch, writer=True)) as conn:
+    with connect(production.db_settings(scratch, writer=True)) as conn:
         applied = migrate(conn, root=checkout)
     print(json.dumps({"step": "migrated", "applied": applied}), flush=True)
 
@@ -337,7 +337,7 @@ def cleanup(args):
     if not re.fullmatch(r"election_rehearsal_[0-9a-f]{12}", database):
         raise ValueError("Not a rehearsal database")
     live = dict(dotenv_values(PRODUCTION))
-    with connect({**control.db_settings(live), "dbname": "postgres"}) as conn:
+    with connect({**production.db_settings(live), "dbname": "postgres"}) as conn:
         conn.execute(
             sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(database))
         )

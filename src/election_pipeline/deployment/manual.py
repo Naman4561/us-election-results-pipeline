@@ -4,7 +4,9 @@ import json
 import uuid
 from pathlib import Path
 
-from election_pipeline.deployment import catalog, containers, control
+from election_pipeline.deployment import catalog, containers, lifecycle
+from election_pipeline.publication import attestation
+from election_pipeline.storage import utc_now
 
 
 def configure(path, name, max_age_seconds=None, final=None):
@@ -99,7 +101,7 @@ def operate(
     if (certified is None) != (attested is None):
         raise ValueError("A certified file needs an attestation, and only it does")
     if certified is not None:
-        attested = control.attestation({**attested, "mode": "certified_file"})
+        attested = attestation({**attested, "mode": "certified_file"})
     # Keep long imports off the shared catalog lock. Only this source is serialized.
     lock = Path(config["CONTROL_STATE_DIR"]) / (name + "-manual-operation")
     with catalog.locked(lock, exclusive=True, nonblocking=True):
@@ -108,7 +110,7 @@ def operate(
         if entry["acquisition"] != "manual":
             raise ValueError("Configure this source for manual imports first")
         if promote:
-            return control.promote(path, name, prod, config)
+            return lifecycle.promote(path, name, prod, config)
         if publish and not (entry["public"] and entry["enabled"]):
             raise ValueError(
                 "Initial imports require preparation, promotion, restore and activation"
@@ -164,7 +166,7 @@ def operate(
             else:
                 source["publication_id"] = str(uuid.UUID(result["publication_id"]))
                 source["manual_snapshot"] = {**info, "publication_id": source["publication_id"]}
-                source["published_at"] = control.utc_now()
+                source["published_at"] = utc_now()
                 source.pop("candidate_id", None)
                 source.pop("manual_candidate", None)
 

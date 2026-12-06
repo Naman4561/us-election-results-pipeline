@@ -13,7 +13,13 @@ from snapshots import SNAPSHOTS
 
 from election_pipeline import publication
 from election_pipeline.database import connect, load_parsed
-from election_pipeline.deployment import catalog, control
+from election_pipeline.deployment import (
+    catalog,
+    containers,
+    production,
+    release_checks,
+    reproduction,
+)
 from election_pipeline.parsing import parse_source
 from election_pipeline.reproduction import compared, referenced_members, reproduce, scratch_copy
 from election_pipeline.settings import load_config
@@ -171,13 +177,13 @@ class HostTests(unittest.TestCase):
 
         with (
             patch.object(catalog, "read", return_value=self.value),
-            patch.object(control, "live_results", return_value=dict(self.live)),
-            patch.object(control, "configured_sources", return_value=set(self.configured)),
-            patch.object(control, "check_keys", return_value=dict(keys or {})),
-            patch.object(control.containers, "run_job", side_effect=job),
+            patch.object(production, "live_results", return_value=dict(self.live)),
+            patch.object(reproduction, "configured_sources", return_value=set(self.configured)),
+            patch.object(release_checks, "check_keys", return_value=dict(keys or {})),
+            patch.object(containers, "run_job", side_effect=job),
         ):
             self.jobs.clear()
-            return control.reproduce(
+            return reproduction.reproduce(
                 "catalog", {"POSTGRES_PASSWORD": "writer-secret"}, self.config, names, check_all
             )
 

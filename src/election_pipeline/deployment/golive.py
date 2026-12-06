@@ -27,7 +27,14 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from election_pipeline.deployment import activation, catalog, containers, control, manual
+from election_pipeline.deployment import (
+    activation,
+    catalog,
+    containers,
+    lifecycle,
+    manual,
+    production,
+)
 from election_pipeline.storage import atomic_json, utc_now
 
 STEPS = (
@@ -186,7 +193,7 @@ def go_live(
             mode = catalog.acquisition()[name].mode
             if acquire is not None and mode != "manual":
                 raise ValueError(f"The election definition acquires {name} over {mode}: no file")
-            step("register", lambda: control.register(path, name), needed=entry is None)
+            step("register", lambda: lifecycle.register(path, name), needed=entry is None)
             entry = catalog.read(path)["sources"][name]
             step(
                 "configure",
@@ -202,14 +209,14 @@ def go_live(
                 lambda: (
                     manual.operate(path, name, prod, config, **acquire)
                     if entry["acquisition"] == "manual"
-                    else control.prepare(path, name, prod, config)
+                    else lifecycle.prepare(path, name, prod, config)
                 ),
                 needed=first,
             )
             entry = catalog.read(path)["sources"][name]
             step(
                 "promote",
-                lambda: control.promote(path, name, prod, config),
+                lambda: lifecycle.promote(path, name, prod, config),
                 needed=not entry.get("publication_id"),
             )
             # A restore check that already verified this publication (an earlier run got
@@ -253,7 +260,7 @@ def go_live(
                 needed=True,
             )
         except Exception as error:
-            message = control.redacted(str(error), prod)
+            message = production.redacted(str(error), prod)
             journal.record(current or "register", "failed", error=message[-2000:])
             journal.finish("failed")
             raise ValueError(
