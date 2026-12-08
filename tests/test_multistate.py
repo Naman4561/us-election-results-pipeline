@@ -7,12 +7,14 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+from demo_national import demo_national
 from fastapi.testclient import TestClient
+from loading import migrated, requires_database
 
 from election_pipeline import publication
 from election_pipeline.dashboard.server import STATIC, create_app, demo_payload, national_payload
-from election_pipeline.database import connect, connection_settings, load_parsed
-from election_pipeline.states import publication_lock, state_adapter
+from election_pipeline.database import connect, load_parsed, publication_lock
+from election_pipeline.states import state_adapter
 
 
 class MultiStateTests(unittest.TestCase):
@@ -26,7 +28,7 @@ class MultiStateTests(unittest.TestCase):
         self.assertIn("lock_shared", calls[2].args[0])
         self.assertNotEqual(calls[1].args[1], calls[3].args[1])
 
-    def test_dbt_processes_have_state_selectors_and_private_artifact_paths(self):
+    def test_dbt_processes_get_their_states_contract_and_private_artifact_paths(self):
         root = Path(__file__).resolve().parents[1]
         db = {
             "host": "127.0.0.1",
@@ -51,19 +53,24 @@ class MultiStateTests(unittest.TestCase):
                         "release_id": 1,
                         "election_date": "2026-11-03",
                         "source_id": code.lower(),
+                        "parser_report": {"contests": sorted(state_adapter(code).races)},
                     },
                     "p_" + code.lower(),
                     root / "data/publications" / code,
                 )
-            calls = run.call_args_list
-            self.assertIn("tag:state_nc", calls[0].args[0])
-            self.assertIn("tag:state_ky", calls[1].args[0])
-            self.assertNotEqual(calls[0].args[0], calls[1].args[0])
+            calls = [call.args[0] for call in run.call_args_list]
+            variables = [json.loads(call[call.index("--vars") + 1]) for call in calls]
+            self.assertEqual([v["state"] for v in variables], ["NC", "KY"])
+            self.assertEqual(variables[0]["methods"], list(state_adapter("NC").methods[1:]))
+            self.assertNotEqual(
+                calls[0][calls[0].index("--target-path") + 1],
+                calls[1][calls[1].index("--target-path") + 1],
+            )
         self.assertEqual(dict(os.environ), before)
 
     def test_national_api_and_party_categories(self):
         client = TestClient(create_app(demo=True))
-        response = client.get("/api/national")
+        response = demo_national()
         self.assertEqual(response.status_code, 200)
         payload = response.json()
         self.assertEqual(len(payload["calendar"]["senate_states"]), 35)
@@ -72,15 +79,76 @@ class MultiStateTests(unittest.TestCase):
             set(payload["states"]),
             {
                 *("NC", "KY", "MN", "NE", "TX", "GA", "SC", "KS", "OH", "AK", "MS", "SD", "NM"),
-                *("FL", "VA", "ID", "WA", "CO", "IA", "OR", "CA", "MD", "HI"),
+                *("FL", "VA", "ID", "WA", "CO", "IA", "OR", "CA", "MD", "HI", "WV"),
+                *(
+                    "UT",
+                    "IN",
+                    "AR",
+                    "ND",
+                    "LA",
+                    "RI",
+                    "DE",
+                    "VT",
+                    "WY",
+                    "OK",
+                    "MI",
+                    "MO",
+                    "AZ",
+                    "TN",
+                    "NY",
+                    "PA",
+                    "MT",
+                    "AL",
+                    "CT",
+                    "NH",
+                    "NV",
+                    "NJ",
+                    "WI",
+                    "MA",
+                    "IL",
+                    "ME",
+                ),
             },
         )
+        # A state is labeled awaiting certified results only while it has no public
+        # source; every other state with an election is in one list or the other.
+        awaiting = set(payload["calendar"]["awaiting_certified"])
+        self.assertEqual(
+            awaiting & set(payload["states"]),
+            {
+                "KY",
+                "VA",
+                "WY",
+                "OK",
+                "MI",
+                "MO",
+                "AZ",
+                "TN",
+                "NY",
+                "PA",
+                "MT",
+                "AL",
+                "CT",
+                "NH",
+                "NV",
+                "NJ",
+                "WI",
+                "MA",
+                "IL",
+                "ME",
+            },
+        )
+        self.assertEqual(len(payload["states"]), 50)
         self.assertEqual(len(payload["coverage"]["KY"]), 7)
         self.assertNotIn("early_voting", payload["states"]["KY"]["methods"])
-        self.assertEqual(client.get("/api/states/ME").status_code, 404)
-        self.assertEqual(client.get("/api/states/KY").status_code, 200)
-        cached = client.get("/api/national", headers={"If-None-Match": response.headers["etag"]})
+        self.assertEqual(client.get("/api/states/ZZ").status_code, 404)
+        # The ETag check is the one every endpoint shares (api_response), so it runs on a state's
+        # snapshot, not on the national payload that takes 35 seconds to build.
+        kentucky = client.get("/api/states/KY")
+        self.assertEqual(kentucky.status_code, 200)
+        cached = client.get("/api/states/KY", headers={"If-None-Match": kentucky.headers["etag"]})
         self.assertEqual(cached.status_code, 304)
+        self.assertEqual(response.headers["etag"][:3], 'W/"')
         self.assertEqual(len(json.loads((STATIC / "us-map.json").read_text())["districts"]), 435)
 
     def test_one_unavailable_state_does_not_blank_other_states(self):
@@ -121,24 +189,12 @@ class MultiStateTests(unittest.TestCase):
             promote.assert_not_called()
 
 
-@unittest.skipUnless(os.getenv("ELECTION_TEST_DATABASE"), "Requires disposable PostgreSQL *_test")
+@requires_database
 class MultiStateDatabaseTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        name = os.environ["ELECTION_TEST_DATABASE"]
-        if not name.endswith("_test"):
-            raise ValueError("Disposable *_test database required")
         cls.root = Path(__file__).resolve().parents[1]
-        cls.db = {**connection_settings(), "dbname": name}
-        with connect(cls.db) as conn:
-            for relation, filename in [
-                ("ops.sources", "001_initial.sql"),
-                ("serving.publications", "002_publication.sql"),
-                ("ky.results", "003_state_schemas.sql"),
-                ("tx.results", "004_mn_ne_tx.sql"),
-            ]:
-                if conn.execute("SELECT to_regclass(%s) AS t", (relation,)).fetchone()["t"] is None:
-                    conn.execute((cls.root / "migrations" / filename).read_text())
+        cls.db = migrated()
 
     def test_real_state_lock_concurrency_and_exclusive_backup(self):
         with connect(self.db) as nc, connect(self.db) as ky, connect(self.db) as other:
@@ -186,17 +242,12 @@ class MultiStateDatabaseTests(unittest.TestCase):
                 2,
             )
             conn.execute("SET ROLE election_dashboard")
-            for code in ("NC", "KY"):
-                schema = state_adapter(code).schema
-                self.assertFalse(
-                    conn.execute(
-                        "SELECT has_table_privilege(current_user,%s,'SELECT') AS ok",
-                        (schema + ".results",),
-                    ).fetchone()["ok"]
-                )
-                self.assertTrue(
-                    conn.execute(
-                        "SELECT has_table_privilege(current_user,%s,'SELECT') AS ok",
-                        (schema + ".county_candidate_results",),
-                    ).fetchone()["ok"]
-                )
+            self.assertFalse(
+                conn.execute(
+                    "SELECT has_schema_privilege(current_user, 'landing', 'USAGE') AS ok"
+                ).fetchone()["ok"]
+            )
+            counties = conn.execute(
+                "SELECT state, count(*) AS n FROM serving.county_results GROUP BY state"
+            ).fetchall()
+            self.assertEqual({row["state"] for row in counties}, {"NC", "KY"})

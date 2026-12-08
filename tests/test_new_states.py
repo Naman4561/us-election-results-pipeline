@@ -23,22 +23,14 @@ from types import SimpleNamespace
 from unittest.mock import patch
 from urllib.parse import parse_qs
 
-from election_pipeline import bundles, publication
+from election_pipeline import bundles
 from election_pipeline.collect import FetchFailure, FetchResponse, fetch_file
 from election_pipeline.collectors import enr_export
-from election_pipeline.dashboard.server import STATIC, make_payload, national_payload
-from election_pipeline.database import (
-    connect,
-    connection_settings,
-    converted_rows,
-    load_parsed,
-    verify,
-)
+from election_pipeline.dashboard.server import STATIC, make_payload
 from election_pipeline.parsers.enr_platform import export_target
 from election_pipeline.parsers.workbook import Workbook
 from election_pipeline.parsing import parse_source
 from election_pipeline.settings import CollectorSettings, Source, load_config
-from election_pipeline.states import state_adapter
 from election_pipeline.storage import ArchiveStore
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -101,12 +93,36 @@ def locate(raw, sheet, label):
     return number, columns, rows[number - 1]
 
 
+def relabel(raw, old, new):
+    """Replace text in every XML part of a workbook, such as its sheets' title."""
+    out = io.BytesIO()
+    with (
+        zipfile.ZipFile(io.BytesIO(raw)) as original,
+        zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as target,
+    ):
+        for item in original.infolist():
+            data = original.read(item.filename)
+            if item.filename.endswith(".xml"):
+                data = data.replace(old, new)
+            target.writestr(item.filename, data)
+    return out.getvalue()
+
+
+def certified(m):
+    """A snapshot as its state would label it once certified: pages and workbooks."""
+    for name, value in m.items():
+        if name.endswith(".html"):
+            m[name] = value.replace(b"Unofficial Results", b"Official Results")
+        elif name.endswith(".xlsx"):
+            m[name] = relabel(value, b"2026 Unofficial General", b"2026 Official General")
+
+
 class NewStateTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
-        self.settings, self.sources = load_config(ROOT / "config/sources.toml")
+        self.settings, self.sources = load_config(ROOT / "config")
 
     def parse(self, code, mutate=None):
         self.source = self.sources[code.lower() + "_2026_general"]
@@ -148,68 +164,6 @@ class NewStateTests(unittest.TestCase):
 
     # Shared contract -------------------------------------------------------------------
 
-    def test_fixture_provenance_and_configuration_match(self):
-        hosts = {
-            "SD": "electionresults.sd.gov",
-            "NM": "electionresults.sos.nm.gov",
-            "FL": "flelectionfiles.floridados.gov",
-        }
-        for name, entry in LEDGER.items():
-            raw = gzip.decompress((FIXTURES / (name + ".gz")).read_bytes())
-            self.assertEqual(hashlib.sha256(raw).hexdigest(), entry["sha256"], name)
-            self.assertEqual(len(raw), entry["bytes"], name)
-            self.assertEqual(entry["url"].split("/")[2], hosts[name[:2].upper()], name)
-        for code in CODES:
-            source = self.sources[code.lower() + "_2026_general"]
-            self.assertEqual(set(members(code)), set(source.expected_members))
-        self.assertNotIn("FL-10", state_adapter("FL").races)
-
-    def test_official_snapshots_parse_verify_reconcile_convert_and_replay(self):
-        for code, records, contests, counties in [
-            ("SD", 402, 3, {"SD-SEN": 66, "SD-GOV": 66, "SD-AL": 66}),
-            ("NM", 226, 5, {"NM-SEN": 33, "NM-GOV": 33, "NM-02": 14}),
-            ("FL", 1248, 29, {"FL-SEN": 67, "FL-GOV": 67, "FL-02": 16}),
-        ]:
-            with self.subTest(code=code):
-                report = self.parse(code)
-                self.assertEqual(report["outcome"], "parsed", report)
-                self.assertEqual(report["output_rows"], records)
-                self.assertEqual(report["contest_count"], contests)
-                self.assertFalse(report["all_counts_zero"])
-                for race, number in counties.items():
-                    self.assertEqual(report["county_counts"][race], number)
-                directory = Path(report["output_dir"])
-                verify(self.source, self.settings, self.store, directory)
-                contract = state_adapter(code).contract("election_results")
-                converted = list(
-                    converted_rows(
-                        directory / contract.filename, contract.fields, self.source, 88, records
-                    )
-                )
-                self.assertEqual(converted[0][:2], (88, 2))
-                replay = parse_source(
-                    self.source, self.settings, self.root, sha256=report["identity"]["raw_sha256"]
-                )
-                self.assertEqual(replay["outcome"], "already_parsed")
-
-    def test_maps_and_dashboard_match_all_new_state_results(self):
-        providers = {}
-        for code, counties, districts in [("SD", 66, 1), ("NM", 33, 3), ("FL", 67, 28)]:
-            geography = json.loads((STATIC / (code.lower() + "-map.json")).read_text())
-            self.assertEqual(len(geography["counties"]), counties)
-            self.assertEqual(len(geography["districts"]), districts)
-            payload = self.payload(code, self.parse(code))
-            self.assertEqual(set(payload["races"]), set(state_adapter(code).races))
-            self.assertTrue(payload["county_detail"])
-            for race in (code + "-SEN", code + "-GOV"):
-                self.assertGreater(payload["races"][race]["stats"]["total_votes"]["total"], 0)
-                self.assertEqual(len(payload["races"][race]["counties"]), counties)
-                self.assertNotIn("county_privacy_masked", payload["races"][race])
-            providers[code] = lambda payload=payload: payload
-        self.assertEqual(set(national_payload(providers)["states"]), set(CODES))
-
-    # South Dakota -----------------------------------------------------------------------
-
     def sd_senate(self):
         book = Workbook(members("SD")["statewide.xlsx"], LIMITS)
         return next(s for s in book.sheets if s.endswith("United States Senator"))
@@ -217,9 +171,9 @@ class NewStateTests(unittest.TestCase):
     def test_sd_county_rows_and_quote_variants_reconcile_to_the_statewide_csv(self):
         report = self.parse("SD")
         self.assertEqual(report["county_reconciliation"], "passed")
-        self.assertEqual(report["vote_methods"], "not_published")
+        self.assertEqual(report["vote_methods"], [])
         rows = self.read(report, "county_results.csv")
-        names = {r["choice"] for r in rows if r["contest_id"] == "SD-AL"}
+        names = {r["choice"] for r in rows if r["contest_id"] == "SD-US-HOU-00"}
         # The CSV writes 'Nikki' and the workbook "Nikki"; both are the same candidate.
         self.assertIn("Nicole 'Nikki' Gronli", names)
         self.assertIn("BROOKINGS", {r["county"] for r in rows})  # "(Vote Center)" removed
@@ -248,41 +202,82 @@ class NewStateTests(unittest.TestCase):
             "SD", lambda m: m.update({"results.csv": m["results.csv"].replace(b"2026", b"2024")})
         )
 
-    def test_sd_consistent_downward_correction_is_valid(self):
-        sheet = self.sd_senate()
-        raw = members("SD")["statewide.xlsx"]
-        row, columns, values = locate(raw, sheet, "Aurora")
-        total_row, _, totals = locate(raw, sheet, "TOTALS")
-        column = columns["Mike Rounds"]
-        index = ord(column) - ord("A")
-
-        def mutate(m):
-            m["statewide.xlsx"] = set_cells(
-                m["statewide.xlsx"],
-                sheet,
-                {f"{column}{row}": values[index] - 1, f"{column}{total_row}": totals[index] - 1},
-            )
-            m["results.csv"] = m["results.csv"].replace(
-                f",{totals[index]},".encode(), f",{totals[index] - 1},".encode()
-            )
-
-        report = self.parse("SD", mutate)
+    def test_sd_page_without_an_update_time_parses_but_two_times_are_refused(self):
+        shown = (
+            b'<div class="last-updated"><span>Results last updated:</span>'
+            b"<span>11/5/2026 6:45 PM CT</span></div>"
+        )
+        # As South Dakota's page has been since Nov 10, 2026: the box is empty.
+        report = self.parse(
+            "SD",
+            lambda m: m.update(
+                {
+                    "export.html": m["export.html"].replace(
+                        shown, b'<div class="last-updated"></div>'
+                    )
+                }
+            ),
+        )
         self.assertEqual(report["outcome"], "parsed", report)
+        self.assertIsNone(report["source_update_text"])
+        second = shown.replace(b"6:45 PM", b"7:45 PM")
+        self.failed(
+            "SD",
+            lambda m: m.update({"export.html": m["export.html"].replace(shown, shown + second)}),
+        )
+
+    def test_sd_and_nm_record_official_only_when_page_and_workbooks_all_say_so(self):
+        for code in ("SD", "NM"):
+            with self.subTest(code=code):
+                self.assertIs(self.parse(code)["official_results"], False)
+                self.assertIs(self.parse(code, certified)["official_results"], True)
+
+                def pages_only(m):
+                    for name in [n for n in m if n.endswith(".html")]:
+                        m[name] = m[name].replace(b"Unofficial Results", b"Official Results")
+
+                def unlabeled(m):
+                    for name in [n for n in m if n.endswith(".html")]:
+                        m[name] = m[name].replace(b"Unofficial Results", b"Certified Results")
+
+                def workbooks_only(m):
+                    certified(m)
+                    for name in [n for n in m if n.endswith(".html")]:
+                        m[name] = m[name].replace(b"Official Results", b"Unofficial Results")
+
+                self.failed(code, unlabeled)
+                self.failed(code, workbooks_only)
+                if code == "SD":
+                    self.failed(code, pages_only)
+                    continue
+                # New Mexico certified (Nov 24, 2026) with its pages official while its
+                # County Level exports kept the unofficial title: that is official, the
+                # counts still reconciled with the official CSVs, and the title recorded.
+                report = self.parse(code, pages_only)
+                self.assertEqual(report["outcome"], "parsed", report)
+                self.assertIs(report["official_results"], True)
+                self.assertEqual(
+                    report["workbook_titles"], ["2026 Unofficial General Election Results"]
+                )
+                self.assertEqual(
+                    self.parse(code, certified)["workbook_titles"],
+                    ["2026 Official General Election Results"],
+                )
 
     # New Mexico -------------------------------------------------------------------------
 
     def test_nm_privacy_masked_county_is_left_out_and_never_reconstructed(self):
         report = self.parse("NM")
         self.assertEqual(report["county_reconciliation"], "passed_except_privacy_masked_counties")
-        self.assertEqual(report["privacy_masked_counties"], {"NM-02": ["CHAVES"]})
-        self.assertEqual(set(report["vote_methods"].values()), {"not_reported"})
+        self.assertEqual(report["privacy_masked_counties"], {"NM-US-HOU-02": ["CHAVES"]})
+        self.assertEqual(set(report["vote_method_status"].values()), {"not_reported"})
         rows = self.read(report, "county_results.csv")
-        district = [r for r in rows if r["contest_id"] == "NM-02"]
+        district = [r for r in rows if r["contest_id"] == "NM-US-HOU-02"]
         self.assertNotIn("CHAVES", {r["county"] for r in district})
         official = {
             r["choice"]: r["total_votes"]
             for r in self.read(report, "contest_results.csv")
-            if r["contest_id"] == "NM-02"
+            if r["contest_id"] == "NM-US-HOU-02"
         }
         counted = {}
         for r in district:
@@ -291,7 +286,7 @@ class NewStateTests(unittest.TestCase):
         self.assertEqual(official["GREGORY G CUNNINGHAM"] - counted["GREGORY G CUNNINGHAM"], 65)
         self.assertGreater(official["GABRIEL VASQUEZ"] - counted["GABRIEL VASQUEZ"], 0)
         payload = self.payload("NM", report)
-        self.assertTrue(payload["races"]["NM-02"]["county_privacy_masked"])
+        self.assertTrue(payload["races"]["NM-US-HOU-02"]["county_privacy_masked"])
 
     def nm_senate(self, edit):
         raw = members("NM")["county-nm-sen.xlsx"]
@@ -313,10 +308,10 @@ class NewStateTests(unittest.TestCase):
         )
         report = self.parse("NM", masked)
         self.assertEqual(report["outcome"], "parsed", report)
-        self.assertEqual(report["privacy_masked_counties"]["NM-SEN"], ["BERNALILLO"])
+        self.assertEqual(report["privacy_masked_counties"]["NM-US-SEN-2"], ["BERNALILLO"])
         payload = self.payload("NM", report)
-        self.assertTrue(payload["races"]["NM-SEN"]["county_privacy_masked"])
-        self.assertNotIn("BERNALILLO", payload["races"]["NM-SEN"]["counties"])
+        self.assertTrue(payload["races"]["NM-US-SEN-2"]["county_privacy_masked"])
+        self.assertNotIn("BERNALILLO", payload["races"]["NM-US-SEN-2"]["counties"])
 
     def test_nm_masks_that_do_not_add_up_and_altered_counts_rejected(self):
         # "*" without the matching drop in TOTALS, and TOTALS above the statewide CSV.
@@ -370,7 +365,7 @@ class NewStateTests(unittest.TestCase):
 
         report = self.parse("NM", methods(0))
         self.assertEqual(report["outcome"], "parsed", report)
-        self.assertEqual(report["vote_methods"]["NM-SEN"], "reported_not_stored")
+        self.assertEqual(report["vote_method_status"]["NM-US-SEN-2"], "reported_not_stored")
         self.failed("NM", methods(1))
 
     def test_nm_export_controls_are_found_by_race_id(self):
@@ -392,7 +387,7 @@ class NewStateTests(unittest.TestCase):
         report = self.parse("FL")
         self.assertEqual(report["statewide_totals"], "sum_of_official_county_rows")
         contests = self.read(report, "contest_results.csv")
-        governor = {r["choice"]: r for r in contests if r["contest_id"] == "FL-GOV"}
+        governor = {r["choice"]: r for r in contests if r["contest_id"] == "FL-ST-GOV"}
         self.assertIn("Jolly / Graham", governor)
         self.assertIn("Donalds / Avila", governor)
         self.assertTrue(any(r["choice_party"] == "WRI" for r in governor.values()))
@@ -430,15 +425,6 @@ class NewStateTests(unittest.TestCase):
         )
         self.failed("FL", edit(lambda c: c.__setitem__(senate[0], c[senate[0]] + b"\textra")))
 
-    def test_fl_downward_correction_is_valid(self):
-        def mutate(m):
-            m["results.txt"] = m["results.txt"].replace(
-                b"\tMoody\tAshley\t\t34791", b"\tMoody\tAshley\t\t34790", 1
-            )
-
-        report = self.parse("FL", mutate)
-        self.assertEqual(report["outcome"], "parsed", report)
-
 
 class Handler(BaseHTTPRequestHandler):
     seen = []
@@ -472,7 +458,7 @@ class EnrCollectorTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
-        self.settings, sources = load_config(ROOT / "config/sources.toml")
+        self.settings, sources = load_config(ROOT / "config")
         self.sources = sources
 
     def test_fetch_file_posts_a_form_with_the_cookies_its_page_set(self):
@@ -599,59 +585,6 @@ class EnrCollectorTests(unittest.TestCase):
                 "https://electionresults.sd.gov/ResultsExport.aspx",
                 "ctl00$MainContent$x');alert(1)//",
             )
-
-
-@unittest.skipUnless(
-    os.getenv("ELECTION_TEST_DATABASE"), "Requires disposable native PostgreSQL *_test"
-)
-class NewStateDatabaseTests(unittest.TestCase):
-    def test_three_states_load_validate_publish_and_enforce_reader_permissions(self):
-        name = os.environ["ELECTION_TEST_DATABASE"]
-        if not name.endswith("_test"):
-            raise ValueError("Disposable *_test database required")
-        db = {**connection_settings(), "dbname": name}
-        with connect(db) as conn:
-            for path in sorted((ROOT / "migrations").glob("*.sql")):
-                schema = {
-                    "001_initial.sql": "ops.sources",
-                    "002_publication.sql": "serving.publications",
-                    "003_state_schemas.sql": "ky.results",
-                    "004_mn_ne_tx.sql": "tx.results",
-                }.get(path.name, f'"{path.stem[4:]}".results')  # "or" is reserved
-                if conn.execute("SELECT to_regclass(%s) AS t", (schema,)).fetchone()["t"] is None:
-                    conn.execute(path.read_text())
-            conn.execute("TRUNCATE ops.sources CASCADE")
-        for code in CODES:
-            f = NewStateTests()
-            f.setUp()
-            self.addCleanup(f.doCleanups)
-            report = f.parse(code)
-            loaded = load_parsed(f.source, f.settings, f.root, Path(report["output_dir"]), db)
-            self.assertEqual(loaded["outcome"], "succeeded", loaded)
-            candidate = publication.prepare(ROOT, db, loaded["release_id"], "test")
-            self.assertEqual(candidate["outcome"], "validated", candidate)
-            self.assertEqual(
-                publication.publish_prepared(ROOT, db, candidate["candidate_id"])["outcome"],
-                "published",
-            )
-            with connect(db) as conn:
-                conn.execute("SET ROLE election_dashboard")
-                for table, allowed in (("contest_candidate_results", True), ("results", False)):
-                    self.assertEqual(
-                        conn.execute(
-                            "SELECT has_table_privilege(current_user,%s,'SELECT') AS ok",
-                            (f"{code.lower()}.{table}",),
-                        ).fetchone()["ok"],
-                        allowed,
-                    )
-                conn.execute("RESET ROLE")
-                county = conn.execute(
-                    f"SELECT count(*) AS n FROM {code.lower()}.county_candidate_results "
-                    "WHERE publication_id=(SELECT publication_id FROM serving.current_publications "
-                    "WHERE source_id=%s)",
-                    (f.source.source_id,),
-                ).fetchone()["n"]
-                self.assertGreater(county, 0)
 
 
 if __name__ == "__main__":

@@ -9,57 +9,14 @@ import os
 import tempfile
 import uuid
 import zipfile
+from contextlib import nullcontext
 from pathlib import Path
 
 from election_pipeline.checks import validate_payload
-from election_pipeline.parsers.common import integer, records
-from election_pipeline.pipeline import collector_code_hash
+from election_pipeline.identity import parse_code_hash
+from election_pipeline.parsers.readers import integer, records
 from election_pipeline.settings import CollectorSettings, Source
 from election_pipeline.storage import ArchiveStore, atomic_json, file_hash, utc_now
-
-RESULT_COUNTY = (
-    "election_date",
-    "state",
-    "county",
-    "contest_id",
-    "choice",
-    "choice_party",
-)
-
-RESULT_CONTEST = (
-    "election_date",
-    "state",
-    "contest_id",
-    "choice",
-    "choice_party",
-)
-
-DEMO_STATE = (
-    "election_date",
-    "state",
-    "request_type",
-    "party_registration",
-    "sex",
-    "race",
-    "ethnicity",
-)
-
-
-def accumulate(groups, row, dimensions, measures):
-    key = tuple(row[name] for name in dimensions)
-    totals = groups.setdefault(key, [0] * len(measures))
-
-    for index, measure in enumerate(measures):
-        totals[index] += row[measure]
-
-
-def write_groups(path, groups, dimensions, measures):
-    with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.writer(handle)
-        writer.writerow((*dimensions, *measures))
-
-        for key, totals in sorted(groups.items()):
-            writer.writerow((*key, *totals))
 
 
 def reference_check(path, source, totals, limit):
@@ -67,7 +24,7 @@ def reference_check(path, source, totals, limit):
     expected = {}
 
     for key, values in totals.items():
-        pair = (key[2], key[3])  # RESULT_CONTEST: contest_id, choice
+        pair = (key[2], key[3])  # contest_results.csv key: ..., contest_id, choice
         expected[pair] = expected.get(pair, 0) + values[-1]
 
     actual = {}
@@ -107,13 +64,46 @@ def reference_check(path, source, totals, limit):
 HANDLED = (OSError, ValueError, KeyError, TypeError, csv.Error, zipfile.BadZipFile)
 
 
-def _parse(archive, source, settings, output, stats, reference):
-    from election_pipeline.states import parser_for
+def era_of(archive, source):
+    """The format era a stored archive is read as (parsers/eras.py), or None: the current format,
+    a certified file, or a live parse, which never reads an era."""
+    from election_pipeline.parsers import certified, eras
+    from election_pipeline.states import state_adapter
 
-    validate_payload(archive, source, settings)
-    parser = parser_for(source)
+    if certified.member(archive):
+        return None
+    return eras.resolve(state_adapter(source.state).parser, archive)
+
+
+def _parse(archive, source, settings, output, stats, reference):
+    from election_pipeline.parsers import certified, eras
+    from election_pipeline.states import parser_for, state_adapter
+
+    # A certified snapshot holds the state's certified file, not the feed's members.
+    name = certified.member(archive)
+    era = None
+    if name:
+        parser = certified.parser_for(source, name)
+        stats.update(certified_file=name)
+    else:
+        # A stored archive is checked as the source was defined when it was collected, where a
+        # parser says the definition has changed since (New Jersey: an import zip, then a bundle)
+        # or keeps an era for it (parsers/eras.py: live collection reads the current format only).
+        module = state_adapter(source.state).parser
+        era = era_of(archive, source)
+        stored = getattr(module, "stored_source", None)
+        if era:
+            checked = era.source(source)
+            stats.update(format_era=era.name)
+        else:
+            checked = stored(archive, source) if stored else source
+        validate_payload(archive, checked, settings)
+        parser = era.parse if era and era.parse else parser_for(source)
     try:
-        return parser(archive, source, settings, output, stats, reference)
+        if name:
+            return parser(archive, name, source, settings, output, stats, reference)
+        with eras.reading_as(era):
+            return parser(archive, source, settings, output, stats, reference)
     except HANDLED:
         raise
     except Exception as error:
@@ -123,6 +113,23 @@ def _parse(archive, source, settings, output, stats, reference):
 
 
 def parse_source(
+    source: Source,
+    settings: CollectorSettings,
+    data_dir: Path,
+    *,
+    sha256: str | None = None,
+    reference: Path | None = None,
+    rereading: bool = False,
+) -> dict:
+    """``rereading``: the snapshot is a stored one, accepted when it was collected (a replay or a
+    reproduction): it may be read by an older format era's reader (parsers/eras.py)."""
+    from election_pipeline.parsers import eras
+
+    with eras.rereading() if rereading else nullcontext():
+        return _parse_source(source, settings, data_dir, sha256=sha256, reference=reference)
+
+
+def _parse_source(
     source: Source,
     settings: CollectorSettings,
     data_dir: Path,
@@ -150,11 +157,14 @@ def parse_source(
         identity = {
             "raw_sha256": sha256,
             "source_signature": source.signature(settings),
-            "code_sha256": collector_code_hash(),
+            "code_sha256": parse_code_hash(source.state),
             "reference_sha256": file_hash(reference) if reference is not None else None,
         }
-
-        run = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+        # An old era's reading of a snapshot is never taken for the current format's: the era is
+        # in the name of the parsed folder, not in the identity (the loader accepts these four).
+        era = era_of(archive, source)
+        keyed = {**identity, **({"format_era": era.name} if era else {})}
+        run = hashlib.sha256(json.dumps(keyed, sort_keys=True).encode()).hexdigest()
         parent = store.root / "parsed" / source.source_id
         parent.mkdir(parents=True, exist_ok=True)
         target = parent / f"{sha256[:16]}-{run[:16]}"
@@ -181,7 +191,7 @@ def parse_source(
             dataset=source.dataset,
             source_url=source.url,
             raw_archive=store.relative(archive),
-            parser_contract_version=1,
+            parser_contract_version=2,
         )
 
         with tempfile.TemporaryDirectory(prefix=".parse-", dir=parent) as temporary:

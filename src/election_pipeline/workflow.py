@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import json
 import time
 import uuid
+import zipfile
 from pathlib import Path
 
 from election_pipeline.parsing import parse_source
@@ -14,6 +16,47 @@ from election_pipeline.storage import (
     atomic_json,
     utc_now,
 )
+
+NO_SNAPSHOT = "No archived snapshot to check"
+
+
+def holds_members(archive, source):
+    """Whether a bundle snapshot holds every member the source now collects."""
+    if source.format != "bundle":
+        return True
+    try:
+        with zipfile.ZipFile(archive) as bundle:
+            return set(source.expected_members) <= set(bundle.namelist())
+    except (OSError, zipfile.BadZipFile):
+        return False
+
+
+def refused_by_worker(store, digest):
+    """Whether the worker's latest run already failed to parse this snapshot."""
+    try:
+        latest = json.loads(
+            (store.root / "runs" / store.source.source_id / "latest.json").read_text("utf-8")
+        )
+    except (OSError, ValueError):
+        return False
+    return latest.get("raw_sha256") == digest and any(
+        s.get("stage") == "parse" and s.get("outcome") == "validation_failed"
+        for s in latest.get("stages", [])
+    )
+
+
+def published_snapshot(source, env_file):
+    """The raw snapshot the source currently publishes, if it came from this address."""
+    from election_pipeline.database import connect, connection_settings
+
+    with connect(connection_settings(env_file)) as conn:
+        row = conn.execute(
+            "SELECT p.raw_sha256 FROM serving.current_publications c "
+            "JOIN serving.publications p USING (publication_id) "
+            "WHERE c.source_id=%s AND p.source_url=%s",
+            (source.source_id, source.url),
+        ).fetchone()
+    return row["raw_sha256"] if row else None
 
 
 def run_source(
@@ -28,15 +71,33 @@ def run_source(
     publish_replay=False,
     reference=None,
     prepare_only=False,
+    check_only=False,
+    attested=None,
+    historical=False,
+    after=None,
 ):
-    """Retry committed stages idempotently. Replay does not publish by default."""
-    if status not in ("test", "unofficial"):
-        raise ValueError("Choose test or unofficial explicitly")
+    """Retry committed stages idempotently. Replay does not publish by default.
+
+    ``attested`` is an operator's certification of an official publication (see
+    ``publication.attestation``).
+
+    ``historical`` publishes a replayed snapshot as history: it never becomes the live
+    publication (``publication.promote``); ``after`` is the publication adopted before it.
+
+    ``prepare_only`` keeps a validated candidate for a later promotion. ``check_only``
+    validates and discards one (a new release proving it can publish each source). It
+    replays the source's latest archived snapshot, so it makes no request and leaves the
+    collector state and latest run, which collection and monitoring read, as they were.
+    """
+    if status not in ("test", "unofficial", "official"):
+        raise ValueError("Choose test, unofficial or official explicitly")
 
     if publish_replay and not replay_sha256:
         raise ValueError("--publish-replay requires --replay-sha256")
-    if prepare_only and publish_replay:
-        raise ValueError("--prepare-only cannot publish a replay")
+    if (prepare_only or check_only) and publish_replay:
+        raise ValueError("Preparing or checking cannot publish a replay")
+    if historical and not publish_replay:
+        raise ValueError("Only a published replay can be historical")
 
     store = ArchiveStore(Path(data_dir), source)
 
@@ -55,7 +116,7 @@ def run_source(
     }
 
     directory = store.root / "runs" / source.source_id
-    path = directory / f"{report['run_id']}.json"
+    path = (directory / "checks" if check_only else directory) / f"{report['run_id']}.json"
     report["report_path"] = str(path)
 
     started = time.monotonic()
@@ -63,7 +124,8 @@ def run_source(
 
     def save():
         atomic_json(path, report)
-        atomic_json(directory / "latest.json", report)
+        if not check_only:
+            atomic_json(directory / "latest.json", report)
 
     def stage(name, function):
         item = {
@@ -99,6 +161,18 @@ def run_source(
             try:
                 digest = replay_sha256
 
+                if check_only and not digest:
+                    state = store.read_state()
+                    # A snapshot of the address the source used before it moved, or one
+                    # taken before it collected all its configured members, would check
+                    # the old feed's format, not the configured one.
+                    archive = (
+                        store.cached_archive(state) if state.get("url") == source.url else None
+                    )
+                    if not archive or not holds_members(archive, source):
+                        raise ValueError(NO_SNAPSHOT)
+                    digest = state["sha256"]
+
                 if not digest:
                     fetched = stage(
                         "collect",
@@ -131,16 +205,38 @@ def run_source(
 
                 report["raw_sha256"] = digest
 
-                parsed = stage(
-                    "parse",
-                    lambda: parse_source(
-                        source,
-                        settings,
-                        store.root,
-                        sha256=digest,
-                        reference=reference,
-                    ),
-                )
+                def parse(sha256):
+                    return stage(
+                        "parse",
+                        lambda: parse_source(
+                            source,
+                            settings,
+                            store.root,
+                            sha256=sha256,
+                            reference=reference,
+                            rereading=bool(replay_sha256),
+                        ),
+                    )
+
+                parsed = parse(digest)
+
+                if (
+                    check_only
+                    and not replay_sha256
+                    and parsed["outcome"] == "validation_failed"
+                    and refused_by_worker(store, digest)
+                ):
+                    # The state changed its format and the running release refuses its
+                    # newest file too: no regression of this release. Check the snapshot
+                    # the source publishes instead, so one state cannot block a release.
+                    fallback = published_snapshot(source, env_file)
+                    if fallback and fallback != digest and store.archive_path(fallback).is_file():
+                        report["refused_snapshot"] = {
+                            "raw_sha256": digest,
+                            "error": parsed.get("error"),
+                        }
+                        digest = report["raw_sha256"] = fallback
+                        parsed = parse(digest)
 
                 if parsed["outcome"] not in ("parsed", "already_parsed"):
                     raise ValueError(f"Parsing failed: {parsed.get('error', parsed['outcome'])}")
@@ -177,14 +273,18 @@ def run_source(
 
                 report["release_id"] = loaded["release_id"]
 
-                if prepare_only:
-                    from election_pipeline.publication import prepare
+                if prepare_only or check_only:
+                    from election_pipeline.publication import discard, prepare
 
                     candidate = stage(
                         "validate_candidate",
-                        lambda: prepare(Path(root), db, loaded["release_id"], status),
+                        lambda: prepare(
+                            Path(root), db, loaded["release_id"], status, attested=attested
+                        ),
                     )
                     report["candidate_id"] = candidate["candidate_id"]
+                    if check_only:
+                        stage("discard_candidate", lambda: discard(db, candidate["candidate_id"]))
                     report["outcome"] = "validated"
                     return report
 
@@ -202,6 +302,9 @@ def run_source(
                         loaded["release_id"],
                         status,
                         skip_current=True,
+                        attested=attested,
+                        historical=historical,
+                        after=after,
                     ),
                 )
 

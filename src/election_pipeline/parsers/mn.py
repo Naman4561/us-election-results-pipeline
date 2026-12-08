@@ -1,13 +1,16 @@
 """Minnesota's documented 16-field semicolon exports, pinned in one bundle."""
 
 import csv
+import dataclasses
 import io
 import re
 import zipfile
 from collections import defaultdict
 
-from election_pipeline.parsers.common import integer
-from election_pipeline.parsers.totals import database_row, finish, load_contract  # noqa: F401
+from election_pipeline.parsers import eras
+from election_pipeline.parsers.readers import integer
+from election_pipeline.parsers.results import finish
+from election_pipeline.parsers.scope import verify_rows
 
 MEDIA_BASE = "https://electionresultsfiles.sos.mn.gov/20261103/"
 MEDIA_FILES = {
@@ -22,6 +25,34 @@ GOVERNOR_FILES = {
 }
 
 
+def legacy_source(source):
+    """The definition Minnesota had before the governor's race was read: the same bundle without
+    the governor's two files (the archives collected until then hold the Senate and House only)."""
+    return dataclasses.replace(
+        source,
+        expected_members=tuple(m for m in source.expected_members if m not in GOVERNOR_FILES),
+        files=tuple((name, url) for name, url in source.files if name not in GOVERNOR_FILES),
+    )
+
+
+def before_governor(archive_path):
+    """An archive holding neither governor file (one of them alone is refused as current)."""
+    with zipfile.ZipFile(archive_path) as archive:
+        return not set(archive.namelist()) & set(GOVERNOR_FILES)
+
+
+# The format as it was before the governor's race was read; used to adopt history only (it lacks
+# a contest), see parsers/eras.py.
+ERAS = (
+    eras.Era(
+        "before-governor",
+        before_governor,
+        legacy_source,
+        absent=frozenset({"MN-ST-GOV"}),
+    ),
+)
+
+
 def validate_source(source):
     if (
         source.state != "MN"
@@ -30,7 +61,7 @@ def validate_source(source):
         or source.election_date != "2026-11-03"
         or source.primary_filename != "senate-county.txt"
         or source.url != MEDIA_BASE + "ussenatecty.txt"
-        or dict(source.files) != {**MEDIA_FILES, **(GOVERNOR_FILES if source.contests else {})}
+        or dict(source.files) != {**MEDIA_FILES, **GOVERNOR_FILES}
     ):
         raise ValueError("Minnesota requires the verified 2026 election-dated media-file URLs")
 
@@ -50,19 +81,9 @@ def parse(archive_path, source, settings, output, stats, reference=None):
     from election_pipeline.states import state_adapter
 
     validate_source(source)
-    wanted = state_adapter("MN").selected_races(source)
+    wanted = state_adapter("MN").races
     rows, expected, actual = [], {}, defaultdict(lambda: [0, 0])
     with zipfile.ZipFile(archive_path) as archive:
-        # New bundles contain only the official data files. Keep legacy index validation
-        # when replaying an older bundle; never reinterpret a CAPTCHA as election evidence.
-        if "election.html" in archive.namelist():
-            index = archive.read("election.html").decode("utf-8-sig")
-            if "radware captcha page" in index.lower():
-                raise ValueError(
-                    "Minnesota legacy index contains a CAPTCHA; collect a fresh media bundle"
-                )
-            if "Tuesday, November 3, 2026" not in index:
-                raise ValueError("Minnesota index belongs to another election")
         counties = {}
         for identity, name, precincts in flat(archive, "counties.txt", 3, settings.max_csv_rows):
             if identity in counties or not name:
@@ -79,16 +100,16 @@ def parse(archive_path, source, settings, output, stats, reference=None):
             for raw in flat(archive, name, 16, settings.max_csv_rows):
                 if raw[0] != "MN" or raw[2]:
                     raise ValueError("Minnesota export has wrong state/geographic grain")
-                race = "MN-SEN" if raw[3:6] == ["0102", "U.S. Senator", ""] else None
+                race = "MN-US-SEN-2" if raw[3:6] == ["0102", "U.S. Senator", ""] else None
                 match = re.fullmatch(r"U\.S\. Representative District ([1-8])", raw[4])
                 if match:
                     district = int(match[1])
-                    race = f"MN-{district:02}"
+                    race = f"MN-US-HOU-{district:02}"
                     if raw[3] != f"{103 + district:04}" or raw[5] != str(district):
                         raise ValueError("Unexpected Minnesota House office ID")
                 if race not in wanted:
                     continue
-                if ("senate" in name) != (race == "MN-SEN"):
+                if ("senate" in name) != (race == "MN-US-SEN-2"):
                     raise ValueError("Contest appears in wrong Minnesota file")
                 county = ""
                 if kind == "county":
@@ -109,7 +130,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
                     expected[key] = [reporting, precincts]
                 else:
                     actual[key] = [a + b for a, b in zip(actual[key], [reporting, precincts])]
-                    if race == "MN-SEN" and precincts != counties[raw[1]][1]:
+                    if race == "MN-US-SEN-2" and precincts != counties[raw[1]][1]:
                         raise ValueError("Minnesota county precinct denominator disagrees")
                 rows.append(
                     dict(
@@ -125,7 +146,9 @@ def parse(archive_path, source, settings, output, stats, reference=None):
                         precincts_total=precincts,
                     )
                 )
-        if "MN-GOV" in wanted:
+        # An archive of the era before the governor's race holds no governor files: its publication
+        # has no MN-ST-GOV, which adoption records as an absent contest (``stored_source``).
+        if "MN-ST-GOV" in wanted and "MN-ST-GOV" not in eras.absent():
             governor_rows, governor_expected, governor_actual = governor(
                 archive, counties, settings.max_csv_rows
             )
@@ -134,7 +157,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
             actual.update(governor_actual)
         if expected != dict(actual):
             raise ValueError("Minnesota county coverage/candidate precinct counts disagree")
-        for race in ("MN-SEN", "MN-GOV"):
+        for race in ("MN-US-SEN-2", "MN-ST-GOV"):
             for candidate in {r["source_candidate_id"] for r in rows if r["contest_id"] == race}:
                 if {
                     r["county"]
@@ -158,7 +181,8 @@ def parse(archive_path, source, settings, output, stats, reference=None):
                 sums[key] += integer(raw[13], "MN candidate votes")
         if denominators != dict(sums):
             raise ValueError("Minnesota candidates do not sum to official office totals")
-    finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
+    verify_rows("MN", rows)
+    finish(rows, source, settings, output, stats, reference=reference)
 
 
 def governor(archive, counties, limit):
@@ -187,11 +211,11 @@ def governor(archive, counties, limit):
                 raise ValueError("Inconsistent Minnesota governor office denominator")
             denominators[key] = office_total
             sums[key] += votes
-            candidate = ("MN-GOV", raw[6], raw[7], raw[10])
+            candidate = ("MN-ST-GOV", raw[6], raw[7], raw[10])
             row = dict(
                 unit_type="state",
                 county="",
-                contest_id="MN-GOV",
+                contest_id="MN-ST-GOV",
                 source_contest_id="0331",
                 source_candidate_id=raw[6],
                 choice=raw[7],

@@ -1,0 +1,395 @@
+{
+ "AR": {
+  "archive_sha256": "47370205a94a8739df3ac133839fbb9729c0a5c4500847d0f09d3bc1e5dceea0",
+  "captured_at": "2026-11-10T04:24:57+00:00",
+  "collector": "production collector (election_pipeline.bundles.fetch_bundle), default settings",
+  "components": [
+   {
+    "bytes": 1299468,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://enr-results-api.totalresults.com/Contest/GetContestSearchList?cId=arkansas&electionID=11b07106-031e-4d7c-911a-d01fb473d6dd",
+    "name": "contests.json",
+    "sha256": "763dff0a4e35c9595db4680273a7b48fbf6af44279840b24b4c163fbbd4b5e5c",
+    "url": "https://enr-results-api.totalresults.com/Contest/GetContestSearchList?cId=arkansas&electionID=11b07106-031e-4d7c-911a-d01fb473d6dd"
+   },
+   {
+    "bytes": 598187,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://enr-results-api.totalresults.com/Election/GetElectionInfo?cId=arkansas&electionID=11b07106-031e-4d7c-911a-d01fb473d6dd",
+    "name": "info.json",
+    "sha256": "b3690878f565e706b2db55262db3365043122b20fc1f8021f0b50d4f4c0f769c",
+    "url": "https://enr-results-api.totalresults.com/Election/GetElectionInfo?cId=arkansas&electionID=11b07106-031e-4d7c-911a-d01fb473d6dd"
+   },
+   {
+    "bytes": 431987,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://enr-results-api.totalresults.com/Contest/GetContestResults?cId=arkansas&electionID=11b07106-031e-4d7c-911a-d01fb473d6dd&contestType=Statewide",
+    "name": "results-statewide.json",
+    "sha256": "c08e1d2fe928e1daf708994304722badc712be6f0b73f189c6ebb1adb39be332",
+    "url": "https://enr-results-api.totalresults.com/Contest/GetContestResults?cId=arkansas&electionID=11b07106-031e-4d7c-911a-d01fb473d6dd&contestType=Statewide"
+   },
+   {
+    "bytes": 102309,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://enr-results-api.totalresults.com/Contest/GetContestResults?cId=arkansas&electionID=11b07106-031e-4d7c-911a-d01fb473d6dd&contestType=Federal",
+    "name": "results-federal.json",
+    "sha256": "7e1b6ab36c73c32aecea35ed5baa88cccda03c7b147b5f03be1db4fbce3568da",
+    "url": "https://enr-results-api.totalresults.com/Contest/GetContestResults?cId=arkansas&electionID=11b07106-031e-4d7c-911a-d01fb473d6dd&contestType=Federal"
+   }
+  ]
+ },
+ "DE": {
+  "archive_sha256": "bb8e905728e23e7f77df4ccd1eff52dcfa825319348a1e33ebde4c9aaa5270f8",
+  "captured_at": "2026-11-10T16:45:52+00:00",
+  "collector": "production collector (election_pipeline.bundles.fetch_bundle), default settings",
+  "components": [
+   {
+    "bytes": 45414,
+    "content_type": "application/json",
+    "final_url": "https://elections.delaware.gov/results/enr/Election_ByCountyWithWilmington_ID_GE2026.json",
+    "name": "counties.json",
+    "sha256": "595050d1ea97fab154d3d61f328138c53e63688c16dc51b06b8679387f086cff",
+    "url": "https://elections.delaware.gov/results/enr/Election_ByCountyWithWilmington_ID_GE2026.json"
+   },
+   {
+    "bytes": 65250,
+    "content_type": "application/json",
+    "final_url": "https://elections.delaware.gov/results/enr/Election_StatewideResults_ID_GE2026.json",
+    "name": "statewide.json",
+    "sha256": "a7a8282f4a70eafcfb05fc932e2becc0df8371ed69ffef28f05391684ba3ca1c",
+    "url": "https://elections.delaware.gov/results/enr/Election_StatewideResults_ID_GE2026.json"
+   }
+  ]
+ },
+ "IN": {
+  "archive_sha256": "5c495e99692867e10a7be3a02828fda659e3f1029dee8988b635bc7b172aeabc",
+  "captured_at": "2026-11-10T04:18:24+00:00",
+  "collector": "production collector (election_pipeline.bundles.fetch_bundle), default settings",
+  "components": [
+   {
+    "bytes": 3577,
+    "content_type": "application/json",
+    "final_url": "https://enr.indianavoters.in.gov/site/data/settings.json",
+    "name": "settings.json",
+    "sha256": "6ec6aa9e909fa0c02abc6ab349379129bceab030862f4f789e47915f97d74bc5",
+    "url": "https://enr.indianavoters.in.gov/site/data/settings.json"
+   },
+   {
+    "bytes": 116480,
+    "content_type": "application/json",
+    "final_url": "https://enr.indianavoters.in.gov/site/data/OffCatC_1005_B.json",
+    "name": "house.json",
+    "sha256": "4d448ca7bf2880a9b974b257d7c1e5f94bb560292467ab82eb0dfe21c0446855",
+    "url": "https://enr.indianavoters.in.gov/site/data/OffCatC_1005_B.json"
+   },
+   {
+    "bytes": 3577,
+    "content_type": "application/json",
+    "final_url": "https://enr.indianavoters.in.gov/site/data/settings.json",
+    "name": ".recheck.json",
+    "sha256": "6ec6aa9e909fa0c02abc6ab349379129bceab030862f4f789e47915f97d74bc5",
+    "url": "https://enr.indianavoters.in.gov/site/data/settings.json"
+   }
+  ]
+ },
+ "LA": {
+  "archive_sha256": "497ab813bbf1f7ddaa6948017d1ea52815f0e4f4067a589f34077f4151d0f326",
+  "captured_at": "2026-11-10T04:29:37+00:00",
+  "collector": "production collector (election_pipeline.bundles.fetch_bundle), default settings",
+  "components": [
+   {
+    "bytes": 91777,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=ElectionDates.htm",
+    "name": "dates.json",
+    "sha256": "2a9e9bc5cbb161e7893a2887cb7e859f55c73990f3e0f56dc4551f98c14183e7",
+    "url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=ElectionDates.htm"
+   },
+   {
+    "bytes": 3354,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261103/VotesRaceByParish/Votes_70195.htm",
+    "name": "parish-la-01.json",
+    "sha256": "fe723378ce84609a4b99d65ee8cfc8045af36be75073af5ab0cc113778daedf3",
+    "url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261103/VotesRaceByParish/Votes_70195.htm"
+   },
+   {
+    "bytes": 4703,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261103/VotesRaceByParish/Votes_70196.htm",
+    "name": "parish-la-02.json",
+    "sha256": "57ec114024a39867c4d004518496b2a1d8d0168193f51e2bf3f5dffc01eafb8a",
+    "url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261103/VotesRaceByParish/Votes_70196.htm"
+   },
+   {
+    "bytes": 5797,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261103/VotesRaceByParish/Votes_70197.htm",
+    "name": "parish-la-03.json",
+    "sha256": "af718dc49dd83a176bb20121aa88e1b727c0fc12ddc86a17dce348ec3a27894d",
+    "url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261103/VotesRaceByParish/Votes_70197.htm"
+   },
+   {
+    "bytes": 7031,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261103/VotesRaceByParish/Votes_70198.htm",
+    "name": "parish-la-04.json",
+    "sha256": "1755397f80fe1c233d28c7c4664c150fe2b6b93cc8e3bea41f1d3017383f6fed",
+    "url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261103/VotesRaceByParish/Votes_70198.htm"
+   },
+   {
+    "bytes": 6080,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261212/VotesRaceByParish/Votes_71423.htm",
+    "name": "parish-la-05-r.json",
+    "sha256": "c69ec680a26a196f83f639619d0c83e23801843b91bf3d0a38ff08bd5584af42",
+    "url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261212/VotesRaceByParish/Votes_71423.htm"
+   },
+   {
+    "bytes": 16377,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261103/VotesRaceByParish/Votes_70199.htm",
+    "name": "parish-la-05.json",
+    "sha256": "3bbb56d540d47af648a5f3f967582fd4f18681f90b8df8889c25db0eeacb213a",
+    "url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261103/VotesRaceByParish/Votes_70199.htm"
+   },
+   {
+    "bytes": 2824,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261212/VotesRaceByParish/Votes_71424.htm",
+    "name": "parish-la-06-r.json",
+    "sha256": "eb35b9244f7a3abeb9aa1b357c486d7f730b32a5dc7928ca815bb19dd0c94232",
+    "url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261212/VotesRaceByParish/Votes_71424.htm"
+   },
+   {
+    "bytes": 8172,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261103/VotesRaceByParish/Votes_70200.htm",
+    "name": "parish-la-06.json",
+    "sha256": "84020f17cbe48e7d756231579da099c6232409c0821a7aaede4de2327ce0da7c",
+    "url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261103/VotesRaceByParish/Votes_70200.htm"
+   },
+   {
+    "bytes": 19241,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261103/VotesRaceByParish/Votes_67997.htm",
+    "name": "parish-la-sen.json",
+    "sha256": "2e21b570c520e07cd60570fac10315d79672b00e92ffc0800287461a551ecfc9",
+    "url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261103/VotesRaceByParish/Votes_67997.htm"
+   },
+   {
+    "bytes": 7368,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261212/RacesCandidates_Multiparish.htm",
+    "name": "races-r.json",
+    "sha256": "f06072d7244f9942ae5a898da95994043762bf4bf642110dd257c36e3729eaf7",
+    "url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261212/RacesCandidates_Multiparish.htm"
+   },
+   {
+    "bytes": 51488,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261103/RacesCandidates_Multiparish.htm",
+    "name": "races.json",
+    "sha256": "5020d35e8dd98be84239264f6abbdf0da1ad60622c36a027c4e34b4e16da3666",
+    "url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261103/RacesCandidates_Multiparish.htm"
+   },
+   {
+    "bytes": 3522,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261212/Votes_Multiparish.htm",
+    "name": "votes-r.json",
+    "sha256": "28bae3c45203dcee318e7996586223a55aa8265f43bc2977c9baa90a62db270f",
+    "url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261212/Votes_Multiparish.htm"
+   },
+   {
+    "bytes": 32769,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261103/Votes_Multiparish.htm",
+    "name": "votes.json",
+    "sha256": "514be1c0e39c7df7628f3997fa20d9598b3767b0d497a741724c80da28250305",
+    "url": "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=20261103/Votes_Multiparish.htm"
+   }
+  ],
+  "extended": "2026-12-03: the November 10 members kept; dates.json replaced by the capture of December 3 (10:00 PM EST), which lists the December 12 runoff (election 345) beside November 3 (344, official); the runoff's races, statewide totals and its two House races by parish added from the same capture (written for the tests: the runoff's counts are all zero, as before the election)"
+ },
+ "ND": {
+  "archive_sha256": "d6f1d9f974806b68041afcf9ea4a04224117656fc1f8741add5979d6e9212ac3",
+  "captured_at": "2026-11-10T04:24:56+00:00",
+  "collector": "production collector (election_pipeline.bundles.fetch_bundle), default settings",
+  "components": [
+   {
+    "bytes": 375852,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://api.resultsnd.sos.nd.gov/Contest/GetContestSearchList?cId=north-dakota&electionID=348",
+    "name": "contests.json",
+    "sha256": "7acdd3e5b7a2bbd977f49b41f822d623e97363442e6eb5b144cb5b34ae99d7ad",
+    "url": "https://api.resultsnd.sos.nd.gov/Contest/GetContestSearchList?cId=north-dakota&electionID=348"
+   },
+   {
+    "bytes": 159124,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://api.resultsnd.sos.nd.gov/Election/GetElectionInfo?cId=north-dakota&electionID=348",
+    "name": "info.json",
+    "sha256": "9aad4c9f139b97ac1c01f34a53bb56896555972a44ee19e28217a54a2fea7072",
+    "url": "https://api.resultsnd.sos.nd.gov/Election/GetElectionInfo?cId=north-dakota&electionID=348"
+   },
+   {
+    "bytes": 310469,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://api.resultsnd.sos.nd.gov/Contest/GetContestResults?cId=north-dakota&electionID=348&contestType=SW",
+    "name": "results-sw.json",
+    "sha256": "203b59dfa788153dec4c8c98dc105328d1e104b90a281f4a18fe6ab3b20558fa",
+    "url": "https://api.resultsnd.sos.nd.gov/Contest/GetContestResults?cId=north-dakota&electionID=348&contestType=SW"
+   }
+  ]
+ },
+ "RI": {
+  "archive_sha256": "54ef2ba10ed7374500091674d8c48df27f107864c451407821a2dab0c9318843",
+  "captured_at": "2026-11-10T16:41:45+00:00",
+  "collector": "production collector (election_pipeline.bundles.fetch_bundle), default settings",
+  "components": [
+   {
+    "bytes": 1513986,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://electionresults.ri.gov/results/public/api/elections/rhodeisland/2026StatewideGeneralElection/data",
+    "name": "data.json",
+    "sha256": "1803784b258cccc1b449331ecb516014b6211175c1da1a06e7c9cd2b9b6adc8b",
+    "url": "https://electionresults.ri.gov/results/public/api/elections/rhodeisland/2026StatewideGeneralElection/data"
+   },
+   {
+    "bytes": 173337,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://electionresults.ri.gov/results/public/api/elections/rhodeisland/2026StatewideGeneralElection/ballot-items/01000000-59ac-daed-9906-08df1e27a27c",
+    "name": "item-ri-sen.json",
+    "sha256": "b74e29e9b0d978bab9627b75b615c05650496f35215aa221fd00642116c75d63",
+    "url": "https://electionresults.ri.gov/results/public/api/elections/rhodeisland/2026StatewideGeneralElection/ballot-items/01000000-59ac-daed-9906-08df1e27a27c"
+   },
+   {
+    "bytes": 88181,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://electionresults.ri.gov/results/public/api/elections/rhodeisland/2026StatewideGeneralElection/ballot-items/01000000-59ac-daed-f559-08df1e27a28f",
+    "name": "item-ri-01.json",
+    "sha256": "76c4b079eed0c8a824835071febb64d235e44260a456a2472a0dc7457e525b5f",
+    "url": "https://electionresults.ri.gov/results/public/api/elections/rhodeisland/2026StatewideGeneralElection/ballot-items/01000000-59ac-daed-f559-08df1e27a28f"
+   },
+   {
+    "bytes": 78708,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://electionresults.ri.gov/results/public/api/elections/rhodeisland/2026StatewideGeneralElection/ballot-items/01000000-59ac-daed-5006-08df1e27a757",
+    "name": "item-ri-02.json",
+    "sha256": "efa373fc5bef592e036d32240e2a3135edc1299ca852548de229e86f6e99bbfa",
+    "url": "https://electionresults.ri.gov/results/public/api/elections/rhodeisland/2026StatewideGeneralElection/ballot-items/01000000-59ac-daed-5006-08df1e27a757"
+   },
+   {
+    "bytes": 233598,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://electionresults.ri.gov/results/public/api/elections/rhodeisland/2026StatewideGeneralElection/ballot-items/01000000-59ac-daed-9ccb-08df1e27a310",
+    "name": "item-ri-gov.json",
+    "sha256": "d38d4d3cde5ed95d43b88c752c1ab91440bfe25340710f952d227cf40055913c",
+    "url": "https://electionresults.ri.gov/results/public/api/elections/rhodeisland/2026StatewideGeneralElection/ballot-items/01000000-59ac-daed-9ccb-08df1e27a310"
+   },
+   {
+    "bytes": 1513986,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://electionresults.ri.gov/results/public/api/elections/rhodeisland/2026StatewideGeneralElection/data",
+    "name": ".recheck.json",
+    "sha256": "1803784b258cccc1b449331ecb516014b6211175c1da1a06e7c9cd2b9b6adc8b",
+    "url": "https://electionresults.ri.gov/results/public/api/elections/rhodeisland/2026StatewideGeneralElection/data"
+   }
+  ]
+ },
+ "UT": {
+  "archive_sha256": "0c22ec404d3669bfc2be1048cade5cb6773948298a9d50a5a0584b0a3feef7ae",
+  "captured_at": "2026-11-10T04:14:50+00:00",
+  "collector": "production collector (election_pipeline.bundles.fetch_bundle), default settings",
+  "components": [
+   {
+    "bytes": 331811,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://electionresults.utah.gov/results/public/api/elections/utah/General11032026/data",
+    "name": "data.json",
+    "sha256": "feca4ba9fe8bbaef6ea7094cadf932c2721b496d9b8557d206717d98dfb4e5be",
+    "url": "https://electionresults.utah.gov/results/public/api/elections/utah/General11032026/data"
+   },
+   {
+    "bytes": 5928,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://electionresults.utah.gov/results/public/api/elections/utah/General11032026/ballot-items/18bd0000-4292-09ee-2072-08df2b02c31c",
+    "name": "item-ut-01.json",
+    "sha256": "4d49ea7c93d43e39f55db5f059f8ffe6b5985570c198d7e57ef5d13524a159ce",
+    "url": "https://electionresults.utah.gov/results/public/api/elections/utah/General11032026/ballot-items/18bd0000-4292-09ee-2072-08df2b02c31c"
+   },
+   {
+    "bytes": 18829,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://electionresults.utah.gov/results/public/api/elections/utah/General11032026/ballot-items/18bd0000-4292-09ee-28a3-08df2b02c31c",
+    "name": "item-ut-02.json",
+    "sha256": "4b03acadc34d37ce9ce94530fb445f6ac9127a5c245ab80d00a111c97f4cd505",
+    "url": "https://electionresults.utah.gov/results/public/api/elections/utah/General11032026/ballot-items/18bd0000-4292-09ee-28a3-08df2b02c31c"
+   },
+   {
+    "bytes": 71949,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://electionresults.utah.gov/results/public/api/elections/utah/General11032026/ballot-items/18bd0000-4292-09ee-3148-08df2b02c31c",
+    "name": "item-ut-03.json",
+    "sha256": "b26d9a634c30aca3a2c1465c9042d1744a8d3202afecef88c4d882c28f032e80",
+    "url": "https://electionresults.utah.gov/results/public/api/elections/utah/General11032026/ballot-items/18bd0000-4292-09ee-3148-08df2b02c31c"
+   },
+   {
+    "bytes": 21388,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://electionresults.utah.gov/results/public/api/elections/utah/General11032026/ballot-items/18bd0000-4292-09ee-3b8d-08df2b02c31c",
+    "name": "item-ut-04.json",
+    "sha256": "dc3b5f2167f476060382ff2906168f089617c6f9f198d6263c599adce96edc4b",
+    "url": "https://electionresults.utah.gov/results/public/api/elections/utah/General11032026/ballot-items/18bd0000-4292-09ee-3b8d-08df2b02c31c"
+   },
+   {
+    "bytes": 331811,
+    "content_type": "application/json; charset=utf-8",
+    "final_url": "https://electionresults.utah.gov/results/public/api/elections/utah/General11032026/data",
+    "name": ".recheck.json",
+    "sha256": "feca4ba9fe8bbaef6ea7094cadf932c2721b496d9b8557d206717d98dfb4e5be",
+    "url": "https://electionresults.utah.gov/results/public/api/elections/utah/General11032026/data"
+   }
+  ]
+ },
+ "VT": {
+  "archive_sha256": "f5a81aadae367631d34a6f9897abf09056c07cecc616c307067f28e7f0e23f14",
+  "captured_at": "2026-11-10T17:05:18+00:00",
+  "collector": "production collector (election_pipeline.bundles.fetch_bundle), default settings",
+  "components": [
+   {
+    "bytes": 119973,
+    "content_type": "application/octet-stream",
+    "final_url": "https://static.electionresults.vermont.gov/elections/68d61e96-1d28-4210-8c1d-8e90512ae105.json",
+    "name": "index.json",
+    "sha256": "ca91d344d2cab834f7fb97e09f8f45d80386382a71ff1c8624d73b00ea4c20f5",
+    "url": "https://static.electionresults.vermont.gov/elections/68d61e96-1d28-4210-8c1d-8e90512ae105.json"
+   },
+   {
+    "bytes": 324823,
+    "content_type": "application/octet-stream",
+    "final_url": "https://static.electionresults.vermont.gov/elections/68d61e96-1d28-4210-8c1d-8e90512ae105-f-20261110120312.json",
+    "name": "federal.json",
+    "sha256": "ef883d984c7595f193ed32090fd33468f6e484b755b7c454c7c9f6e4adeb2e75",
+    "url": "https://static.electionresults.vermont.gov/elections/68d61e96-1d28-4210-8c1d-8e90512ae105-f-20261110120312.json"
+   },
+   {
+    "bytes": 1329283,
+    "content_type": "application/octet-stream",
+    "final_url": "https://static.electionresults.vermont.gov/elections/68d61e96-1d28-4210-8c1d-8e90512ae105-s-20261110120312.json",
+    "name": "statewide.json",
+    "sha256": "bb5c5ba6fe6b9e9e43fc21d6528ff929183ca63079fd2c2d867019857d42656a",
+    "url": "https://static.electionresults.vermont.gov/elections/68d61e96-1d28-4210-8c1d-8e90512ae105-s-20261110120312.json"
+   },
+   {
+    "bytes": 119973,
+    "content_type": "application/octet-stream",
+    "final_url": "https://static.electionresults.vermont.gov/elections/68d61e96-1d28-4210-8c1d-8e90512ae105.json",
+    "name": ".recheck.json",
+    "sha256": "ca91d344d2cab834f7fb97e09f8f45d80386382a71ff1c8624d73b00ea4c20f5",
+    "url": "https://static.electionresults.vermont.gov/elections/68d61e96-1d28-4210-8c1d-8e90512ae105.json"
+   }
+  ]
+ }
+}

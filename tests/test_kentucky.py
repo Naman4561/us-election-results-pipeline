@@ -10,12 +10,14 @@ from pathlib import Path
 from unittest.mock import patch
 from xml.etree.ElementTree import Element, SubElement, tostring
 
+from loading import copies
+
 from election_pipeline import bundles
 from election_pipeline.collect import FetchResponse
-from election_pipeline.database import converted_rows, verify
-from election_pipeline.parsers import ky
+from election_pipeline.database import verify
 from election_pipeline.parsing import parse_source
 from election_pipeline.settings import CollectorSettings, load_config
+from election_pipeline.states import ELECTION
 from election_pipeline.storage import ArchiveStore
 
 
@@ -33,8 +35,14 @@ class KentuckyTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        _, sources = load_config(Path(__file__).resolve().parents[1] / "config/sources.toml")
+        # The live feed as collected until election week (no longer configured).
+        _, sources = load_config(Path(__file__).resolve().parent / "fixtures/kentucky/feed.toml")
         self.source = sources["ky_2026_general"]
+        # The definition in force says Kentucky's source is saved pages; this test reads the feed.
+        feed = {**ELECTION.platforms["KY"], "source_kind": "feed"}
+        patcher = patch.dict(ELECTION.platforms, {"KY": feed})
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self.settings = CollectorSettings()
         self.store = ArchiveStore(self.root, self.source)
         self.units = [{"UnitId": 1, "UnitType": "State", "UnitName": "Kentucky", "ParentId": 0}]
@@ -145,12 +153,13 @@ class KentuckyTests(unittest.TestCase):
         self.assertEqual(len(rows), 14)
         self.assertEqual({r["total_votes"] for r in rows}, {"240", "480"})
         self.assertNotIn("early_voting", rows[0])
-        verify(self.source, self.settings, self.store, directory)
-        converted = list(
-            converted_rows(directory / "reporting_units.csv", ky.REPORT_FIELDS, self.source, 4, 121)
-        )
-        self.assertEqual(converted[0][0], 4)
-        self.assertEqual(converted[0][4], "")  # State-level county remains empty text.
+        loaded = copies(self.source, self.settings, self.store, directory, 4)
+        units = loaded[("landing", "reporting_units")]
+        self.assertEqual(len(units), 121)
+        self.assertEqual(units[0][:3], (4, 2, "KY"))
+        self.assertEqual(units[0][5], "")  # State-level county remains empty text.
+        # Kentucky is published by total only (its saved pages have no method split).
+        self.assertFalse(loaded.get(("landing", "result_methods")))
 
     def test_state_county_disagreement_blocks_publication(self):
         self.results[0]["TotalVotes"] += 1

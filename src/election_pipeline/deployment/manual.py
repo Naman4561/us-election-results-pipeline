@@ -1,65 +1,75 @@
-"""Configure and run manually acquired feeds without enabling HTTP polling."""
+"""Manually acquired official files: imported by an operator instead of HTTP polling."""
 
-import hashlib
 import json
 import uuid
 from pathlib import Path
 
-from election_pipeline.deployment import catalog, containers, control
-from election_pipeline.settings import CollectorSettings
+from election_pipeline.deployment import catalog, containers, lifecycle
+from election_pipeline.publication import attestation
+from election_pipeline.storage import utc_now
 
 
-def configure(path, release, image, name, prod, config, max_age_seconds=21600):
-    control.controls_ready(config)
-    if not 900 <= max_age_seconds <= 604800:
-        raise ValueError("Manual freshness limit must be between 15 minutes and seven days")
-    identity, revision = containers.verify_release(release, image)
-    meta = containers.metadata(identity, name)
-    if meta["code_sha256"] != containers.package_hash(release):
-        raise ValueError("Image Python sources differ from its release checkout")
-    with control.connect(control.db_settings(prod, writer=True)) as conn:
-        for migration in conn.execute("SELECT name, sha256 FROM ops.schema_migrations").fetchall():
-            file = Path(release) / "migrations" / migration["name"]
-            if (
-                not file.is_file()
-                or hashlib.sha256(file.read_bytes()).hexdigest() != migration["sha256"]
-            ):
-                raise ValueError("Manual release changed or omitted an applied migration")
-    source = catalog.source_from_json(meta["source"])
-    settings = CollectorSettings(**meta["settings"])
+def configure(path, name, max_age_seconds=None, final=None):
+    """Switch a disabled, private results source to manual imports.
+
+    The election definition says which sources are manual, with each one's freshness limit
+    and final flag; a source it acquires over HTTP is refused, and ``max_age_seconds`` and
+    ``final`` override its values only when given.
+    """
+    source = catalog.configured()[name]
     if source.dataset != "election_results" or source.format != "bundle" or source.files:
         raise ValueError("Manual mode requires a single-file election-results bundle")
+    declared = catalog.acquisition().get(name)
+    if declared is None or declared.mode != "manual":
+        raise ValueError(
+            f"The election definition does not declare {name} manual (it says "
+            f"{declared.mode if declared else 'nothing'}): declare it there first"
+        )
+    if max_age_seconds is None:
+        max_age_seconds = declared.max_age_seconds or 21600
+    if final is None:
+        final = declared.final
+    if not 900 <= max_age_seconds <= 604800:
+        raise ValueError("Manual freshness limit must be between 15 minutes and seven days")
 
     def change(value):
-        catalog.verify_baseline(value, prod)
-        old = value["sources"][name]
-        if old["worker"] not in ("expansion", "manual") or old["enabled"] or old["public"]:
-            raise ValueError(
-                "Only an existing disabled, private expansion source can be configured"
-            )
-        if (
-            catalog.source_from_json(meta["source"]) != catalog.source_from_json(old["source"])
-            or meta["races"] != old["races"]
-        ):
-            raise ValueError("Manual mode cannot change source identity or watched races")
-        entry = catalog.entry(
-            source,
-            settings,
-            image_id=identity,
-            revision=revision,
-            release_path=Path(release).resolve(),
-            worker="manual",
-            status=old["status"],
-        )
+        entry = value["sources"][name]
+        if entry["enabled"] or entry["public"]:
+            raise ValueError("Only a disabled, private source can be configured")
         entry.update(
-            races=meta["races"],
-            release_sha256=containers.release_hash(release),
+            acquisition="manual",
             manual_max_age_seconds=max_age_seconds,
+            # The issuer has stopped updating its unofficial results; no import is due.
+            manual_final=final is True,
         )
-        value["sources"][name] = entry
 
     catalog.update(path, change)
-    return {"outcome": "configured", "source_id": name, "worker": "manual", "public": False}
+    return {"outcome": "configured", "source_id": name, "acquisition": "manual", "public": False}
+
+
+def mark_final(path, name):
+    """Record that a manual source's issuer will post nothing more before certification:
+    no import is due, so its snapshot is never reported overdue. Public or not; a later
+    import is still possible."""
+
+    def change(value):
+        entry = value["sources"][name]
+        if entry["acquisition"] != "manual":
+            raise ValueError("Only a manual source can be marked final")
+        entry["manual_final"] = True
+
+    catalog.update(path, change)
+    return {"outcome": "marked_final", "source_id": name}
+
+
+RECEIPT = (
+    "downloaded_at",
+    "imported_at",
+    "source_generated_at",
+    "original_sha256",
+    "sha256",
+    "metadata_path",
+)
 
 
 def operate(
@@ -73,15 +83,34 @@ def operate(
     downloaded_at=None,
     publish=False,
     promote=False,
+    certified=None,
+    attested=None,
+    generated_at=None,
 ):
+    """Import an operator's file for a manual source, or promote its prepared candidate.
+
+    ``generated_at``: the report time the state's site showed, for a file that prints
+    none (see ``manual.import_file``).
+
+    ``certified`` names the state's certified file (``certified-<format>``, see
+    ``parsers.certified``), imported with ``attested`` (evidence_url, certified_on,
+    attested_by, attested_at) as official results. A state with no election-night
+    source is added this way: its first publication is official, and no further import
+    is due.
+    """
+    if (certified is None) != (attested is None):
+        raise ValueError("A certified file needs an attestation, and only it does")
+    if certified is not None:
+        attested = attestation({**attested, "mode": "certified_file"})
     # Keep long imports off the shared catalog lock. Only this source is serialized.
     lock = Path(config["CONTROL_STATE_DIR"]) / (name + "-manual-operation")
     with catalog.locked(lock, exclusive=True, nonblocking=True):
-        entry = catalog.read(path)["sources"][name]
-        if entry["worker"] != "manual" or entry["source"]["dataset"] != "election_results":
+        value = catalog.read(path)
+        entry = value["sources"][name]
+        if entry["acquisition"] != "manual":
             raise ValueError("Configure this source for manual imports first")
         if promote:
-            return control.promote(path, name, prod, config, allow_manual=True)
+            return lifecycle.promote(path, name, prod, config)
         if publish and not (entry["public"] and entry["enabled"]):
             raise ValueError(
                 "Initial imports require preparation, promotion, restore and activation"
@@ -99,18 +128,24 @@ def operate(
             "--downloaded-at",
             downloaded_at,
             "--status",
-            entry["status"],
+            "official" if certified is not None else entry["status"],
         ]
+        if certified is not None:
+            args.extend(
+                ["--certified", certified, "--attestation", json.dumps(attested, sort_keys=True)]
+            )
+        if generated_at is not None:
+            args.extend(["--generated-at", generated_at])
         previous = entry.get("manual_snapshot", {}).get("source_generated_at")
         if previous:
             args.extend(["--minimum-generated-at", previous])
         if publish:
             args.append("--publish")
+        image = value["release"]["image_id"]
         output = containers.run_job(
-            entry, prod, config, args, timeout=int(config.get("JOB_TIMEOUT", "240"))
+            image, prod, config, args, timeout=int(config.get("JOB_TIMEOUT", "240"))
         )
-        rows = [json.loads(line) for line in output.splitlines() if line.startswith("{")]
-        result = rows[-1]
+        result = [json.loads(line) for line in output.splitlines() if line.startswith("{")][-1]
         if result.get("source_id") != name or result["outcome"] not in (
             "validated",
             "succeeded",
@@ -118,31 +153,22 @@ def operate(
         ):
             raise ValueError("Manual worker did not produce a validated result")
 
-        def change(value):
-            current = value["sources"][name]
-            if current["image_id"] != entry["image_id"] or current["worker"] != "manual":
-                raise ValueError("Source deployment changed during import")
-            receipt = result["manual_acquisition"]
-            info = {
-                key: receipt[key]
-                for key in (
-                    "downloaded_at",
-                    "imported_at",
-                    "source_generated_at",
-                    "original_sha256",
-                    "sha256",
-                    "metadata_path",
-                )
-            }
+        def change(current):
+            source = current["sources"][name]
+            if current["release"]["image_id"] != image or source["acquisition"] != "manual":
+                raise ValueError("Deployment changed during import")
+            info = {key: result["manual_acquisition"][key] for key in RECEIPT}
+            if certified is not None:
+                source.update(status="official", manual_final=True)
             if result["outcome"] == "validated":
-                current["candidate_id"] = str(uuid.UUID(result["candidate_id"]))
-                current["manual_candidate"] = {**info, "candidate_id": current["candidate_id"]}
+                source["candidate_id"] = str(uuid.UUID(result["candidate_id"]))
+                source["manual_candidate"] = {**info, "candidate_id": source["candidate_id"]}
             else:
-                current["publication_id"] = str(uuid.UUID(result["publication_id"]))
-                current["manual_snapshot"] = {**info, "publication_id": current["publication_id"]}
-                current["published_at"] = control.utc_now()
-                current.pop("candidate_id", None)
-                current.pop("manual_candidate", None)
+                source["publication_id"] = str(uuid.UUID(result["publication_id"]))
+                source["manual_snapshot"] = {**info, "publication_id": source["publication_id"]}
+                source["published_at"] = utc_now()
+                source.pop("candidate_id", None)
+                source.pop("manual_candidate", None)
 
         catalog.update(path, change)
         return result

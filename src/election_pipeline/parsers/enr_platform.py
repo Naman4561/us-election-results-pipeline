@@ -8,9 +8,10 @@ only where a sheet explicitly prints ``*``, "not reported".
 import csv
 import io
 import re
+from datetime import datetime
 
-from election_pipeline.parsers.html import Tree
-from election_pipeline.parsers.structured import count
+from election_pipeline.htmltree import Tree
+from election_pipeline.parsers.readers import count, integer
 
 POSTBACK = re.compile(r"__doPostBack\('(ctl00\$MainContent\$[A-Za-z0-9_$]+)',''\)")
 
@@ -42,18 +43,31 @@ def page_text(page):
     return " ".join(Tree(page).root.text.split())
 
 
-def statewide_update(page, state, election):
-    """Check a results page's election identity and return its 'last updated' text."""
+def update_window(source):
+    """The election's day to the end of its year: when a site's update time must fall."""
+    first = datetime.strptime(source.election_date, "%Y-%m-%d")
+    return first, datetime(first.year, 12, 31)
+
+
+def statewide_update(page, site, source):
+    """Check a results page's election identity and return its 'last updated' text.
+
+    None when the page shows no time: South Dakota emptied its "last updated" box on
+    Nov 10, 2026. The page still has to name the state and the election, and two
+    different times are refused.
+    """
     body = page_text(page)
-    if f"{state} Secretary of State" not in body or election not in body:
-        raise ValueError(f"{state} results page belongs to another election")
+    if f"{site.name} Secretary of State" not in body or site.page_election not in body:
+        raise ValueError(f"{site.name} results page belongs to another election")
+    year = source.election_date[:4]
     found = re.findall(
-        r"Results last updated: ([0-9]{1,2}/[0-9]{1,2}/2026 [0-9]{1,2}:[0-9]{2} [AP]M [A-Z]{2})",
+        rf"Results last updated: ([0-9]{{1,2}}/[0-9]{{1,2}}/{year} "
+        r"[0-9]{1,2}:[0-9]{2} [AP]M [A-Z]{2})",
         body,
     )
-    if len(set(found)) != 1:
-        raise ValueError(f"{state} results page lacks one update time")
-    return found[0]
+    if len(set(found)) > 1:
+        raise ValueError(f"{site.name} results page shows more than one update time")
+    return found[0] if found else None
 
 
 def export_target(page, *, link_text=None, button_value=None, race_id=None):
@@ -83,13 +97,11 @@ def name_key(value):
 
 
 def number(value, *, unreported=False):
-    if type(value) is int:
-        return count(value)
-    if isinstance(value, str) and re.fullmatch(r"[0-9]+", value.strip()):
-        return count(int(value.strip()))
-    if unreported and isinstance(value, str) and value.strip() == "*":
-        return None
-    raise ValueError(f"Invalid county workbook count: {value!r}")
+    if isinstance(value, str):
+        if unreported and value.strip() == "*":
+            return None
+        return count(integer(value.strip(), "county workbook count"))
+    return count(value, "county workbook count")
 
 
 def sheet_rows(book, sheet, race_name, *, title, state_line, unreported=False):

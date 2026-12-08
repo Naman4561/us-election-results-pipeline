@@ -1,0 +1,28 @@
+{
+ "state": "DE",
+ "provenance": "Delaware candidate IDs and counties from the official capture recorded in tests/fixtures/expansion/provenance.json (November 10, 2026, 16:45 UTC). Confirmed by the operator before release on November 10, 2026.",
+ "races": {
+  "DE-US-SEN-2": {
+   "candidates": [
+    "13804",
+    "27597"
+   ],
+   "counties": [
+    "Kent",
+    "New Castle",
+    "Sussex"
+   ]
+  },
+  "DE-US-HOU-00": {
+   "candidates": [
+    "88611",
+    "102404"
+   ],
+   "counties": [
+    "Kent",
+    "New Castle",
+    "Sussex"
+   ]
+  }
+ }
+}

@@ -1,0 +1,25 @@
+{
+ "about": "Real archives the pipeline collected, kept as the stored example of each format era a parser reads (src/election_pipeline/parsers/eras.py, docs/architecture/format-eras.md). Each is copied unchanged from the production server's raw archive store (its SHA-256 is its name there), except Illinois's, which is built from real files as its entry says.",
+ "files": {
+  "MN/before-governor.zip": {
+   "sha256": "d7356061a95840ec1e19c0a7b0d1e938089d351ff9e4a6c7e2a2e2c72233c5b9",
+   "collected_as": "source mn_2026_general (the id before mn_2026_general_all), a Minnesota results bundle of the Senate and House files with no governor files",
+   "copied": "2026-12-04, from the production server's raw archive store, unchanged"
+  },
+  "NE/before-house.zip": {
+   "sha256": "ba438c931c59f91910d5516a8ab057b2a5aa18a488248f1b410684a17f591252",
+   "collected_as": "source ne_2026_general (the id before ne_2026_general_all), a Nebraska results bundle whose results.csv holds the statewide races and no congressional race",
+   "copied": "2026-12-04, from the production server's raw archive store, unchanged"
+  },
+  "TX/legacy-html.zip": {
+   "sha256": "9d98c6fe1eb338e64817a718d5156a78de095f20083883d135b49593691a8223",
+   "collected_as": "source tx_2026_general (the id before tx_2026_general_all) before it read the Civix feed: the Secretary of State's results page (results.html, 'Updated 11/03/2026 08:10 PM', every contest of the state) as snapshot 42019, which the old source published unofficial with the first votes of election night",
+   "copied": "2026-12-05, from the production server's raw archive store, unchanged"
+  },
+  "IL/county-bundle.zip": {
+   "sha256": "09f5f51fbf772710f8e4bed9168113bb8c11e7bbd703c80aec98d7120291d025",
+   "collected_as": "source il_2026_general before it read the State Board's canvass: an election-night county bundle of the authorities' own sites (the six Clarity authorities and Chicago's eleven race files)",
+   "built": "2026-12-05 by tests/make_il_era_fixture.py: the county-bundle collector, run under the county contract (il-units-county.json) on the real files of tests/fixtures/illinois. Unlike the other two it is not copied from the production store, because production keeps each county report beside its bundle; this one holds them inline. A rebuild is not byte-identical (it records its collection time)."
+  }
+ }
+}

@@ -1,6 +1,5 @@
 """Reviewed roster data files and the roster review script."""
 
-import hashlib
 import importlib.util
 import json
 import shutil
@@ -8,17 +7,15 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from election_pipeline import pipeline
+from election_pipeline import identity
 from election_pipeline.deployment.containers import package_hash
+from election_pipeline.parsers.rosters import ROSTERS, Rosters
 from election_pipeline.parsers.scope import recording, verify_scope
-from election_pipeline.parsers.scope_2026 import ROSTERS
 from election_pipeline.settings import load_config
 
 ROOT = Path(__file__).resolve().parents[1]
-FOLDER = ROOT / "src/election_pipeline/resources/rosters_2026"
-spec = importlib.util.spec_from_file_location("review", ROOT / "scripts/review_rosters.py")
-review = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(review)
+FOLDER = ROOT / "config/elections/2026-general/rosters"
+review = importlib.import_module("election_pipeline.commands.review_rosters")
 
 
 class RosterTests(unittest.TestCase):
@@ -33,8 +30,24 @@ class RosterTests(unittest.TestCase):
                 self.assertEqual(len(entry["counties"]), len(set(entry["counties"])), race)
         self.assertEqual(set(ROSTERS), {p.stem for p in FOLDER.glob("*.json")})
 
+    def test_a_state_reads_its_own_roster_alone(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            shutil.copy(FOLDER / "HI.json", folder)
+            (folder / "OK.json").write_text("not a roster", encoding="utf-8")
+            (folder / "WY.json").write_text('{"state": "VT", "races": {}}', encoding="utf-8")
+            rosters = Rosters(folder)
+            # Another state's broken file does not stop Hawaii's parse.
+            self.assertEqual(rosters["HI"], ROSTERS["HI"])
+            self.assertEqual(set(rosters), {"HI", "OK", "WY"})
+            self.assertNotIn("ZZ", rosters)
+            with self.assertRaises(ValueError):
+                rosters["OK"]
+            with self.assertRaisesRegex(ValueError, "does not match its state"):
+                rosters["WY"]
+
     def test_roster_data_is_part_of_the_parser_code_hash(self):
-        before = pipeline.collector_code_hash()
+        before = identity.collector_code_hash()
         self.assertEqual(package_hash(ROOT), before)
         # Change a copy: the installed package is read-only in the release image.
         with tempfile.TemporaryDirectory() as temporary:
@@ -45,40 +58,39 @@ class RosterTests(unittest.TestCase):
                 package,
                 ignore=shutil.ignore_patterns("__pycache__"),
             )
-            self.assertEqual(pipeline.collector_code_hash(package), before)
-            path = package / "resources/rosters_2026/HI.json"
-            path.write_bytes(path.read_bytes() + b" ")
-            self.assertNotEqual(pipeline.collector_code_hash(package), before)
-            self.assertEqual(package_hash(release), pipeline.collector_code_hash(package))
-
-    def test_legacy_release_keeps_its_python_only_fingerprint(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            package = root / "src/election_pipeline"
-            (package / "resources").mkdir(parents=True)
-            (package / "worker.py").write_bytes(b"pass\n")
-            (package / "resources/legacy.json").write_bytes(b"{}")
-            expected = hashlib.sha256(b"worker.py\0pass\n\0").hexdigest()
-            self.assertEqual(package_hash(root), expected)
+            shutil.copytree(ROOT / "config", release / "config")
+            config = release / "config"
+            self.assertEqual(identity.collector_code_hash(package, config), before)
+            # A roster, or a reviewed table, is part of the code a parse depends on.
+            for relative in ("rosters/HI.json", "tables/il-contests.json"):
+                path = config / "elections/2026-general" / relative
+                original = path.read_bytes()
+                path.write_bytes(original + b" ")
+                self.assertNotEqual(identity.collector_code_hash(package, config), before)
+                self.assertEqual(
+                    package_hash(release), identity.collector_code_hash(package, config)
+                )
+                path.write_bytes(original)
+            self.assertEqual(package_hash(release), before)
 
     def test_recording_observes_without_checking_and_does_not_leak(self):
         with recording() as observed:
-            verify_scope("HI", "HI-GOV", ["x", "y"], None)
-        self.assertEqual(observed["HI"]["HI-GOV"]["candidates"], ["x", "y"])
+            verify_scope("HI", "HI-ST-GOV", ["x", "y"], None)
+        self.assertEqual(observed["HI"]["HI-ST-GOV"]["candidates"], ["x", "y"])
         with self.assertRaises(ValueError):
-            verify_scope("HI", "HI-GOV", ["x", "y"], None)
+            verify_scope("HI", "HI-ST-GOV", ["x", "y"], None)
 
     def test_review_script_finds_no_change_for_the_reviewed_captures(self):
-        settings, sources = load_config(ROOT / "config/sources.toml")
+        settings, sources = load_config(ROOT / "config")
         for code in ("VA", "CO", "IA", "OR", "CA", "MD", "HI"):
             source = sources[code.lower() + "_2026_general"]
             archive = ROOT / f"tests/fixtures/nine_states/{code.lower()}.zip"
             observed = review.observe(source, settings, archive)
             self.assertEqual(review.differences(code, observed), {}, code)
         changed = {race: dict(entry) for race, entry in ROSTERS["HI"].items()}
-        changed["HI-01"] = {**changed["HI-01"], "candidates": ["someone-new"]}
+        changed["HI-US-HOU-01"] = {**changed["HI-US-HOU-01"], "candidates": ["someone-new"]}
         diff = review.differences("HI", changed)
-        self.assertEqual(diff["HI-01"]["candidates"]["added"], ["someone-new"])
+        self.assertEqual(diff["HI-US-HOU-01"]["candidates"]["added"], ["someone-new"])
 
 
 if __name__ == "__main__":

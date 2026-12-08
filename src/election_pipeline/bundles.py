@@ -1,10 +1,24 @@
-"""Pin a multi-file source in one deterministic, compressed, replayable archive."""
+"""Pin a multi-file source in one deterministic, compressed, replayable archive.
+
+This is the one place a collection takes its backend: a state whose adapter names a
+``collection_backend`` (``collectors/<backend>.py``) is collected by it, and every other bundle
+is its source's files fetched in order.
+"""
 
 from importlib import import_module
 
-from election_pipeline.collect import FetchFailure
 from election_pipeline.collectors.common import Bundle
 from election_pipeline.states import STATES
+
+
+def kept_archive(store, state, source):
+    """The archive a county-bundle collection builds on, read before a changed source setting
+    clears the state: a county bundle keeps its accepted counties when its address changes. None
+    for any other source."""
+    adapter = STATES.get(source.state)
+    if adapter and adapter.collection_backend == "county_files":
+        return store.cached_archive(state)
+    return None
 
 
 def fetch_bundle(source, settings, destination, *, previous=None, store=None, force_download=False):
@@ -21,12 +35,6 @@ def fetch_bundle(source, settings, destination, *, previous=None, store=None, fo
         )
     with Bundle(source, settings, destination) as bundle:
         for name, url in (*source.files, (source.primary_filename, source.url)):
-            if name == source.primary_filename and adapter and adapter.bundle_resolver:
-                resolver = import_module("election_pipeline.collectors." + adapter.bundle_resolver)
-                try:
-                    url = resolver.resolve(source, bundle.paths)
-                except (ValueError, UnicodeError) as error:
-                    raise FetchFailure(str(error), retryable=False) from error
             if stopped := bundle.get(name, url):
                 return stopped
         return bundle.finish()

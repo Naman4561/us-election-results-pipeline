@@ -19,9 +19,10 @@ import io
 import re
 import zipfile
 
+from election_pipeline.parsers.readers import plain_count, row, text
+from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import row, text
-from election_pipeline.parsers.totals import finish, with_methods
+from election_pipeline.platforms import party_names
 
 HEADER = [
     "#Contest ID",
@@ -47,19 +48,16 @@ HEADER = [
     "Total Votes",
 ]
 TITLES = {
-    "Governor and Lieutenant Governor": "HI-GOV",
-    "U.S. Representative, Dist I": "HI-01",
-    "U.S. Representative, Dist II": "HI-02",
+    "Governor and Lieutenant Governor": "HI-ST-GOV",
+    "U.S. Representative, Dist I": "HI-US-HOU-01",
+    "U.S. Representative, Dist II": "HI-US-HOU-02",
 }
 METHODS = ("mail", "in_person")
-FIELDS, load_contract, database_row = with_methods(METHODS)
-PARTIES = {"D": "DEM", "R": "REP", "G": "GRN", "L": "LIB"}
+PARTIES = party_names("HI")
 
 
 def integer(value, label):
-    if not re.fullmatch(r"0|[1-9][0-9]{0,11}", value):
-        raise ValueError(f"Invalid Hawaii {label}: {value!r}")
-    return int(value)
+    return plain_count(value, f"{label} (Hawaii)")
 
 
 def candidate(value, race):
@@ -67,9 +65,9 @@ def candidate(value, race):
     match = re.fullmatch(r"\(([A-Z])\) (.+)", lines[0]) if lines else None
     if not match:
         raise ValueError(f"{race}: unexpected Hawaii candidate name")
-    if race == "HI-GOV":
+    if race == "HI-ST-GOV":
         if len(lines) != 4 or lines[1] != "For GOVERNOR" or lines[3] != "For LIEUTENANT GOVERNOR":
-            raise ValueError("HI-GOV: unexpected Hawaii ticket layout")
+            raise ValueError("HI-ST-GOV: unexpected Hawaii ticket layout")
         return f"{match[2]} / {lines[2]}", match[1]
     if len(lines) != 1:
         raise ValueError(f"{race}: unexpected Hawaii candidate name")
@@ -81,7 +79,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
 
     if source.format != "bundle" or source.election_date != "2026-11-03" or source.state != "HI":
         raise ValueError("Unsupported Hawaii source/election")
-    wanted = state_adapter("HI").selected_races(source)
+    wanted = state_adapter("HI").races
     with zipfile.ZipFile(archive_path) as archive:
         raw = archive.read(source.primary_filename).decode("utf-8-sig")
     if "\x00" in raw:
@@ -130,5 +128,5 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         verify_scope(
             "HI", race, [r["source_candidate_id"] for r in rows if r["contest_id"] == race]
         )
-    finish(rows, source, settings, output, stats, reference=reference, methods=METHODS)
-    stats.update(contest_total_reconciliation="not_available", vote_methods="stored")
+    finish(rows, source, settings, output, stats, reference=reference)
+    stats.update(contest_total_reconciliation="not_available")

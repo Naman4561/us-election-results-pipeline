@@ -1,0 +1,254 @@
+{
+ "ak_2026_general": {
+  "contest_results.csv": "099de8a306944defa0b799f388c60f3d4dba18f4e4879f20455cc0363f5e4d1f",
+  "county_results.csv": "07191b3182320ab0b14bcd27c47de09a08c0546fc7117918da5a61af42cc66ef",
+  "rcv_rounds.csv": "0cde6cded31bca74f9c3fa4a7c592282e7a4e218141a0434cf62f70d28e6c21b",
+  "results.csv": "9eabc7bf6f004c0d5d2fbc139aa952d2f0ab57703c3be9b646285b3fa87284e0"
+ },
+ "al_2026_general": {
+  "contest_results.csv": "e967d2030b5755a99b35ec6cbdbfc70b0a348e71e7634004f46b0488c2f9fbf5",
+  "county_results.csv": "7867011bdb2583a5dc893eba89666104a69768e79a65164fdee33052bd3ae5f1",
+  "results.csv": "82dd8cc76af58ede9bf128bdafc75d36a59a321271aef2198370fc3f2e6ba7c1"
+ },
+ "ar_2026_general": {
+  "contest_results.csv": "89c007e1c4f37dde02744ec3497add0ba281f3a41d5e8aafc0b4f7ffed7c8050",
+  "county_results.csv": "e7c2663158f23e1736708bbefac41d005cad1e5c90f9523e2ee200da96bfbc13",
+  "results.csv": "5ba113e0e228177567690ab49fa9198cd1300160dbd474fe528f205950914ba4"
+ },
+ "az_2026_general": {
+  "contest_results.csv": "2419e95da581341631c8f30ac77df206d6c1d3bdc8ea10c522019f11686bb045",
+  "county_results.csv": "ee50ea73229c0f8620614646eea83a2c537ca77a444c50672f7024e111fcc38d",
+  "results.csv": "a291bd8c8984deb508ed54c973a50318d7cb1400159e2e63eaf05137e9a12b7d"
+ },
+ "ca_2026_general": {
+  "contest_results.csv": "dcfd46bd8dc41800544eb67cb825a0145be206993b69fe269e7d98e09e8c9dfa",
+  "county_results.csv": "f522815d5abb23bf5fa8de1d02c438fb4c67142c0776660c39ad804b2b5e93eb",
+  "results.csv": "d6e344e6f7d0184a4b9fcf97aaed302283a9aa923a261de16b8a1468fbe547e4"
+ },
+ "co_2026_general": {
+  "contest_results.csv": "f788ed601b38a6da8fc7fc2389f5c16f47b63a8470fbb8710b88c323367f91b2",
+  "county_results.csv": "cb2eb1c2b026ff282b3947f96db32616c51f2b6082243245c43c8700cf1e575f",
+  "results.csv": "59e600abcb955ffbecd3f99241c656583fb17b0842d88880acb8ddf8050a6824"
+ },
+ "ct_2026_general": {
+  "contest_results.csv": "71cf5e65cd97f65277d64d29511c368c8f9eaeb9d336a53e8920523f57dfb753",
+  "county_results.csv": "94aa576dc35db114eb463ffffb8201ec8af6b8f2a0ce5f5e6b82613383710ebe",
+  "results.csv": "0ef069daa5dc7fb3f94172ebcbcb27f93893ba7e57568ad608ef633487e6a38f"
+ },
+ "de_2026_general": {
+  "contest_results.csv": "fe34fb2a727284a77739024e17fcebefa6351084ce0d1e958cfbc509717f63e5",
+  "county_results.csv": "ec85b65d656f9340ddc3d23f89cd4459ebc228c07973a89a38ada84e27acfe96",
+  "results.csv": "93f2fafbe7c29247b9a591400a6c3fe65253a7fc3f4c436e37263576fc0834e1"
+ },
+ "fl_2026_general": {
+  "contest_results.csv": "d442d23e8e71f1f0c67d0c641918239859972f843fea02d27ed8cac3752c01bb",
+  "county_results.csv": "aaf990095676b8a47edee8fe50f57c68ad3d511c87318c8939918c91d5bf736f",
+  "results.csv": "a16873ef2eaf89e7631a2f125fd5aa4b3bb9a1b4933fe3c0debcee874438fa07"
+ },
+ "ga_2026_general": {
+  "contest_results.csv": "1c24758daf50e6bae269903e381833f1f3232039f740d35cd7e597fa1719a765",
+  "county_results.csv": "28383a57e372976731b3c431f7ba99f5ed81286c06c488db28084bba8fcb009d",
+  "results.csv": "d44b940848eead26f5ad8ad64c80a5b1b0d450d85c5f22466b436cf638d00576"
+ },
+ "hi_2026_general": {
+  "contest_results.csv": "294ea827adb4ae325e4821893a38cfd260bf5473df8b13cb651099a425663b06",
+  "county_results.csv": "774b142a6664ec93590843d9d1106a5409b13392b8678b41cdade5b531700b90",
+  "results.csv": "6ddebac5878a0c18e50f57b7dfc0a76fd8fc46d9383f94b4777b33ee89ef725e"
+ },
+ "ia_2026_general": {
+  "contest_results.csv": "03015939cb19c57190cc0bf14f7b346a4693e4f9f627bc7f72826a43c5fa77d1",
+  "county_results.csv": "d610a3f1fca70d6d7543bac102b5dd19acf252ff7b6da1b100a1cb619767adb3",
+  "results.csv": "99dc47f5e3d7f6b51454db0e8b2d602e3f7f2d2090f571d34e5a93abe36c5c35"
+ },
+ "id_2026_general": {
+  "contest_results.csv": "86feb2b94b2f00a224e50a6f82403ac8f79ddc6369c29197cf2bab33016f2bd2",
+  "county_results.csv": "f446342081246ae4b1e418e6f6b69aa34cc5dfc94a2b4425b37aeeacc294d445",
+  "results.csv": "555be5b6d0d471c294aaaf196e0ca7f00faa1e39eda65312a33511829edfd6a8"
+ },
+ "il_2026_general": {
+  "contest_results.csv": "821fb1efca36a3aace58f284db11c2ece68e012eca1eb836bb6a874f2457fc4e",
+  "county_results.csv": "cbf6487a42f73aa3bf78d19412e5f1a44e22271379186ec0f0b3900f86acd64f",
+  "results.csv": "10019db26727529110337364d063eba39c4f5cd34c1fe6f5d4e685cc72a5e10d"
+ },
+ "in_2026_general": {
+  "contest_results.csv": "df1001ccaf966cce111d2ec68ad49eede16d90951731cd3ec0b614b2958880a8",
+  "county_results.csv": "286660c3746ad593f93fac309bf155b9787ec5b7e1aecb792ffe40b7ca798734",
+  "results.csv": "c0ce7d9f3591671faa5b869f2b6c4224670f7adadd3668638a7890011df44cd8"
+ },
+ "ks_2026_general": {
+  "contest_results.csv": "5c4f9514fb043cc2e4e06144635402cb6a7d1e43c43998092245b053e8a28475",
+  "county_results.csv": "f7d17aac575dfb655c427a499d8b345f62306f0b083313d4cf5860893ea5e205",
+  "results.csv": "1446af34856d3ce45fcde6cb97b9d4496aaff64fd4a1c2807665736d01739909"
+ },
+ "ky_2026_general": {
+  "contest_results.csv": "5e6e7bf719ae24b76604fc5c6acc36d88c12e601369ae356d6adc2bc570dde17",
+  "county_results.csv": "94aa1aea9fa441065b76b5f3acf4ae773abaa31d32c92d22a44bf71b8504caaa",
+  "results.csv": "5598dc1f63eec3e2e77568705c4e0456c87548aa145a1b6c8c4799a9a53c7548"
+ },
+ "la_2026_general": {
+  "contest_results.csv": "a861f4ce9e91d5ba2f7f7f00527bd167ec8d076f33450be8fb98745f7e2f0164",
+  "county_results.csv": "539004674d396cb40bcddec1a34e40b69f02a113ea3835fdddcfa0760b421f19",
+  "results.csv": "e825bcf533a5f707e2d7c2cc048b733025fa91bbc24e31d82047fc0680c4f049"
+ },
+ "ma_2026_general": {
+  "contest_results.csv": "5e2c0a4edfe2fccfab1f00feb50747d85571c2f8ea35cda017eda09e7a539187",
+  "county_results.csv": "8c735995aba6300c269d6eab3c1e1efec1498e29de34dafe842948ef6acb3c97",
+  "results.csv": "733cba478778c12c63e24e8acdfb1e3761a8167c6a9d2f8f8e00ff83fb549e74"
+ },
+ "md_2026_general": {
+  "contest_results.csv": "f36b60a057bcc83495db4fbf862d3b9279ae5eb9036c82c12102db567f3cb405",
+  "county_results.csv": "cbc480df31609734000683edc04669e935116e23f0a460d4989f1d23072ff728",
+  "results.csv": "a8078b444e33d81f4bcea9b87e87c062a6649cf56d7a024edb5ceab3de5808f1"
+ },
+ "me_2026_general": {
+  "contest_results.csv": "354a46d6c417414daf27070e6f84083d3b5099719943ac767c42477fe805d47b",
+  "county_results.csv": "efef3b8830f9f0f8b9ddde630502bda32467b3333785e3f567f261df09c4d138",
+  "rcv_rounds.csv": "87b300a94a0c44020c4470edc046265a1babe97f7e30f05f32de5f7cd33fe5b9",
+  "results.csv": "166fd11a8b823e62732828967f317f538bb667f686b01d464bbe734286ef4f47"
+ },
+ "mi_2026_general": {
+  "contest_results.csv": "c57c29016622a3a33e6e4b7863bf13e4700a4665f89a52de78e9187486cace81",
+  "county_results.csv": "cea885a9978e241d996f4abfa1a87ce8128edff3b740e8ba1f615364d3878300",
+  "results.csv": "f8b3e23536f32599aa92ea524cec9955ddb9dfa69862d542677cca15b70b478f"
+ },
+ "mn_2026_general_all": {
+  "contest_results.csv": "19693facf1e62aff6e13ada0b2dd5d19ae6b91ddb0518a473d08c6d4752ac585",
+  "county_results.csv": "79e88a45617915a6797dbfc99156454a44420d6876068fe09499a8e758a1c7b2",
+  "results.csv": "95094ce557d6eea850226bef7e6179e3bdf8277ce72e3274b47779aa78699eb2"
+ },
+ "mo_2026_general": {
+  "contest_results.csv": "2ad838551753f18e3292e95b09001461b8863be010d4bd117f20773c68f6c998",
+  "county_results.csv": "f522815d5abb23bf5fa8de1d02c438fb4c67142c0776660c39ad804b2b5e93eb",
+  "results.csv": "a622160f54109e51e6255f8f1c6f2cf3c26d0ff1b13c96e9d9525316d84701f1"
+ },
+ "ms_2026_general_all": {
+  "contest_results.csv": "0c1eed9d65b716d8b5ce93ff883297c7cd9f69270655e19d121cbb5785e771d5",
+  "county_results.csv": "d531d9f0639260f0b8f7047e9d2310d2490a7db0aa3140ea00378e18740126fd",
+  "results.csv": "9b40cf74cbe34aaaf89cf284c8745353c6c45336c252aa61d9658763a849a7e1"
+ },
+ "mt_2026_general": {
+  "contest_results.csv": "3c92589aa99129a601cf16aca19561b6ed6d0775eb5c346b55f11520fafc2af1",
+  "county_results.csv": "b31c2ee00e001b02aa6b0d3b2b7ca50799e33d6d441d87a6d0d8e85a3df289f0",
+  "results.csv": "fc907918e557fee021c42c164e7f68d65d86045dc5ce3f44b65a5b9e68fa0a32"
+ },
+ "nc_2026_general_all": {
+  "contest_results.csv": "9c9133a2bfb00e259b280f4a4d9c7cd195cc23cb118cd007fe4701ff4eede2b1",
+  "county_results.csv": "3afd465a582c32117ac98f29b48c2bfd4155cdd0c800bf77544cf38cfe8ffefd",
+  "results.csv": "7ad2d5c0b09de9a660a24f134ab43ab7179ad0209d3e7d072bb9154a7233268f"
+ },
+ "nd_2026_general": {
+  "contest_results.csv": "6c58608d7a7ef9eab3af61c81b7e04b8f015df05008d85d9b900a44bf6b60593",
+  "county_results.csv": "637ff91923c907a19edbf32cacbce0918974876826f4d7f82b6a579268894838",
+  "results.csv": "139cb6b84ebea6aa44457fa8b92b518fe5fbe91c2b5db7d70e3dc28c568fef8b"
+ },
+ "ne_2026_general_all": {
+  "contest_results.csv": "b5ef082a38a36d7938a9c1d841ffa3b8054f909f6165ee1e546c199549289a6f",
+  "county_results.csv": "f522815d5abb23bf5fa8de1d02c438fb4c67142c0776660c39ad804b2b5e93eb",
+  "results.csv": "883f95d0dad6945bc99c06a919839a8fe472784e1e4fa1e839faa7369ae73209"
+ },
+ "nh_2026_general": {
+  "contest_results.csv": "bc065884ad58b68ec0fde9bf638f20db21bc1378a98caa592c6302a37c29caa4",
+  "county_results.csv": "042652c80cb76c28c6697077a3f8b601ec37c6377f9cf31b235faa2e51027462",
+  "results.csv": "4af4dc2c523bd7680424357e7400aa57627e91a610876930a32f8d5da2c5634c"
+ },
+ "nj_2026_general": {
+  "contest_results.csv": "b8151531710bdc0734229a58e77a076d007d81e0837db5cfd9723aeadbf4c1df",
+  "county_results.csv": "aa1cf266141aebfcd8fe3e37243138741589320d80b3145a1f419290db449a57",
+  "results.csv": "d5d70e0fc588e2ea9116d174f069228f58313def886383db8047e4b13cc2cd23"
+ },
+ "nm_2026_general": {
+  "contest_results.csv": "308f4aab77c720032fda2507f42b7848219c0893cc205a994b6e874c142dbdc1",
+  "county_results.csv": "58910c2f12a7fcb476f488248df808ce0d03683cbf646899b3cc8e588275bca4",
+  "results.csv": "12febacbfb6c839621872e173ac09e01926ccd8f567540e4c49c4cab0d599542"
+ },
+ "nv_2026_general": {
+  "contest_results.csv": "2468b1a65ffa0256301d9b66563c1c4848c4a79e9fbafdd38c4d51259edc362a",
+  "county_results.csv": "d98e3306b0718c8b52474c2d111d33831560b2b8bf7a697c9d020da86dd6fc00",
+  "results.csv": "9a1149603c1f9e2ee609dc0c453696e51de4613482e1b0ac866a566901210072"
+ },
+ "ny_2026_general": {
+  "contest_results.csv": "c688c99e255c83c27f2d66c1639d598c1d043fbc62cf4d254930b71b357a18fd",
+  "county_results.csv": "ff2856b715567acfd35cab115fb072538072a2cce404f3d6858aea9149798c8c",
+  "results.csv": "7b841f1730152fde41521215bbf9425a922380f8f73369e061415b0a14fc07af"
+ },
+ "oh_2026_general": {
+  "contest_results.csv": "7f472ee31f2f66f22e2d03199ed2167ea0f46182432d5357afe42cc25a97460f",
+  "county_results.csv": "9cfe668ef5850384fd1d7de1eaae722bf23015821bae3486615b140a0a5f0e44",
+  "results.csv": "b25aa8e2951504efac254d0c38b2da54ab72afc3cdea9ac7001f14fcb10295f8"
+ },
+ "ok_2026_general": {
+  "contest_results.csv": "69d437f04da09a80eae0c8f58ce1bfd7e79002773937452599b20d3a1ebfa793",
+  "county_results.csv": "d1169ab1a0ebf80016d6a7733dd9933820d763257c292a6cea14359d4ac23449",
+  "results.csv": "acfc6cf74b0e123d01e0fbc1b75b40ecfdcf303b0093dd88563dea0e3fbaaa8b"
+ },
+ "or_2026_general": {
+  "contest_results.csv": "28ac74c931a467f7512d444b07da062686c08884d6f8c815a88c2424be215272",
+  "county_results.csv": "aa159a46a686bcda363ceb0b8b9ca5f509d288dc5141aa5a4fe8c711084cb36c",
+  "results.csv": "5bda26342bb82ff9ae145545695cb51079151617f707e4ee350f387fe91ece76"
+ },
+ "pa_2026_general": {
+  "contest_results.csv": "e207ad693bb529bc84cee3449c500ae7a3d59b70128f889233e2ba2bfcae1289",
+  "county_results.csv": "6d23ef949e95c8e8c4cd9b6e0d389a608783f47d35d3ed747b5f3922d6a1b0fa",
+  "results.csv": "f88a595b96c6b66adce0054a46e5bf14f0d47998adacb7436ebcec6367ddc792"
+ },
+ "ri_2026_general": {
+  "contest_results.csv": "e94e29f18b884d7d03951648e180163ff10224b77efb2218d01e05eb3b874165",
+  "county_results.csv": "0459c9a63f566952bf1e8d32a2a47387c8c262cc102283ac0aeb358534df7340",
+  "results.csv": "db2c60fa989dc6a2acc5d4eb9fe625f7f6ab6873e425e21305f78252ef447ea8"
+ },
+ "sc_2026_general": {
+  "contest_results.csv": "9897cc003c05a5e1a13a35bc34c6ab9507ba12e2c8bb40a63f522b6ba1ee3a83",
+  "county_results.csv": "018fa0a6fa197fd9cc482ecff308d47cdb532a0529535a97133eeec30976e8ee",
+  "results.csv": "52d2baaa0826997364997226a120e8e9214aad1b3f05f5605ee5ef05518e5c00"
+ },
+ "sd_2026_general": {
+  "contest_results.csv": "819547556dd5df4744726fc2549aa9f4fb0a117906a84d0ebd6092539916f274",
+  "county_results.csv": "7eb0a00b0cef989028280339fbad340bb2a34bca855636a246e533f4b3e56635",
+  "results.csv": "63824c2110cd3543b264a630b7895c99390393d76f3825892a951a36dc25095b"
+ },
+ "tn_2026_general": {
+  "contest_results.csv": "8b385aac37a20aba8fc5af7c1abc3f9376a0ff7424857953959c585c6e0188e7",
+  "county_results.csv": "f522815d5abb23bf5fa8de1d02c438fb4c67142c0776660c39ad804b2b5e93eb",
+  "results.csv": "c89baae1ff1b99613acf2007f30f0a0762423249666bc8cb95bb7ee1f4035b65"
+ },
+ "tx_2026_general_all": {
+  "contest_results.csv": "7acb8ac9e3168f6eaba2c5f88f60676525d270d7c540c1f086ee3f279e24cc61",
+  "county_results.csv": "f522815d5abb23bf5fa8de1d02c438fb4c67142c0776660c39ad804b2b5e93eb",
+  "results.csv": "51b8dc5ef53772e0147ca631c45d1b659093748541ee4e870da48d3ba36e1d55"
+ },
+ "ut_2026_general": {
+  "contest_results.csv": "d79b18623cc934360f40ea0d64d152a4ef2d040632479a9082dcbb877e37dc2a",
+  "county_results.csv": "5dfdad7b04c73d3e153cbe3507a9ad9cf5a539829b116ee7f454c76d97d4853e",
+  "results.csv": "20887205c272875dc076a7f3b263fea9c00e21e6893921f1a510069f6a70a060"
+ },
+ "va_2026_general": {
+  "contest_results.csv": "9f4b80fc5ac80b6ad5eb8d4c47d2486a2bea11decdf11221bef001f30374bb90",
+  "county_results.csv": "446c4cc477336de584b989ee699034e52ec33c7d98f14ced9c95ec2ef567980e",
+  "results.csv": "ed5a17e81bd2eb2fbae42196b09c1586cfec20c03a0d425f5e48ff240ba53ed9"
+ },
+ "vt_2026_general": {
+  "contest_results.csv": "4ef6622760315246b59b610db33fce189cf03693f0b60b03da15a441e2232900",
+  "county_results.csv": "1d8b206e69e3e281896a6b56c19cc3171c5e01b8456b5ebe52efe082c443a6da",
+  "results.csv": "64ef3d22c80eae4a2eb059940e64c3119bb023725968c226b7948bc91e15df88"
+ },
+ "wa_2026_general": {
+  "contest_results.csv": "27e67033435654c12281f2d3ed912205412332345a37d2735ac2f16a321b6083",
+  "county_results.csv": "69babd1bb7d59d900dfd90bc1f7671772bf1d7fcfd8c253a3e75348cda531d8b",
+  "results.csv": "775dc03adfde9156b719a8fbdc1e1822361a8b86421a85e4af812c8ff5066c6d"
+ },
+ "wi_2026_general": {
+  "contest_results.csv": "b991a71e56ce957ca9b848924b9abb6152641ef917bd410445be47ecf26a4600",
+  "county_results.csv": "1043abc84e7a6736b1efba91863889fd31c06260febdddb18eb625b5a4ecf20c",
+  "results.csv": "ced07a70198aaccc7a6a6c04da158144825892b8e42128de0770077a24f43d1f"
+ },
+ "wv_2026_general": {
+  "contest_results.csv": "5e3a7c0eb3f50d848091b6537909b64d3d8f1ae3d949158b89280d48f7e03366",
+  "county_results.csv": "766d02376d20296d124478f4f81ab8ca1c38c77cdada464a3204ff440e53a716",
+  "results.csv": "f58505717a26c535093356d787a2b3e361c2ee0713b9d421a6c0b0629b1e8c88"
+ },
+ "wy_2026_general": {
+  "contest_results.csv": "a265e36f75ddec0de5b7f51183dc61227b0efc8b07631a62acdb1555346d8495",
+  "county_results.csv": "27b5e46f52a132d69595a027500dabf62203c376f3a1235c2fe5b29dae11434a",
+  "results.csv": "edc7a267f6dea5a1c7e991a58da6f6e3c38c996665e686fe7d82e909a6ca3835"
+ }
+}

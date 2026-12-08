@@ -18,10 +18,9 @@ import re
 import zipfile
 from collections import defaultdict
 
-from election_pipeline.parsers.common import integer
+from election_pipeline.parsers.readers import integer, row
+from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import row
-from election_pipeline.parsers.totals import database_row, finish, load_contract  # noqa: F401
 
 HEADER = (
     "ElectionDate\tPartyCode\tPartyName\tRaceCode\tRaceName\tCountyCode\tCountyName\tJuris1num\t"
@@ -32,14 +31,14 @@ HEADER = (
 def contest(values):
     code, name, district = values["RaceCode"], values["RaceName"], values["Juris1num"]
     if code == "USS" and name == "United States Senator" and not district:
-        return "FL-SEN"
+        return "FL-US-SEN-3"
     if code == "GOV" and name == "Governor and Lieutenant Governor" and not district:
-        return "FL-GOV"
+        return "FL-ST-GOV"
     if code == "USR":
         match = re.fullmatch(r"Representative in Congress, District ([1-9][0-9]?)", name)
         if not match or not re.fullmatch(r"[0-9]{3}", district) or int(district) != int(match[1]):
             raise ValueError("Florida congressional race and district disagree")
-        return f"FL-{int(match[1]):02}"
+        return f"FL-US-HOU-{int(match[1]):02}"
     return None
 
 
@@ -62,7 +61,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
 
     if source.format != "bundle" or source.election_date != "2026-11-03" or source.state != "FL":
         raise ValueError("Unsupported Florida source/election")
-    wanted = state_adapter("FL").selected_races(source)
+    wanted = state_adapter("FL").races
     with zipfile.ZipFile(archive_path) as archive:
         text = archive.read(source.primary_filename).decode("utf-8-sig")
     reader = csv.reader(io.StringIO(text, newline=""), delimiter="\t", strict=True)
@@ -146,5 +145,4 @@ def parse(archive_path, source, settings, output, stats, reference=None):
     finish(rows, source, settings, output, stats, reference=reference)
     stats.update(
         statewide_totals="sum_of_official_county_rows",
-        vote_methods="not_published",
     )

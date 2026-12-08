@@ -53,7 +53,9 @@ test("national/state map navigation and coverage statuses", async (t) => {
     d.querySelector(`path[data-id="${id}"]`).dataset.status;
   assert.equal(d.querySelectorAll("path.feature").length, 50);
   assert.equal(status("AZ"), "no_election");
-  assert.equal(status("ME"), "not_covered");
+  // Maine, imported by hand like New Hampshire, is covered like it.
+  assert.notEqual(status("ME"), "awaiting_certified");
+  assert.equal(status("ME"), status("NH"));
   assert.equal(status("MS"), "partial");
   assert(
     d.querySelector('path[data-id="MS"] title').textContent.includes("13/82"),
@@ -119,10 +121,23 @@ test("national/state map navigation and coverage statuses", async (t) => {
       .querySelector("#result-content")
       .textContent.includes("generation time is unknown"),
   );
-  delete payload.states.MS.county_feeds.HINDS.acquisition;
+  // A certified county recap is final: labelled as such and not drawn as stale.
   delete payload.states.MS.county_feeds.HINDS.source_note;
+  payload.states.MS.county_feeds.HINDS.issue = "certified";
+  payload.states.MS.county_feeds.HINDS.acquisition = "certified";
+  click("#refresh");
+  await settle();
+  assert(d.querySelector("#result-content").textContent.includes("CERTIFIED"));
+  assert(
+    !d.querySelector("#result-content").textContent.includes("STALE SOURCE"),
+  );
+  assert.equal(
+    d.querySelector('path[data-id="HINDS"]').dataset.stale,
+    undefined,
+  );
+  delete payload.states.MS.county_feeds.HINDS.acquisition;
   payload.states.MS.county_feeds.HINDS.issue = "source_check_failed";
-  delete payload.states.MS.races["MS-SEN"].counties.HINDS;
+  delete payload.states.MS.races["MS-US-SEN-2"].counties.HINDS;
   payload.states.MS.county_feeds.HINDS.collection_status = "unavailable";
   click("#refresh");
   await settle();
@@ -140,6 +155,49 @@ test("national/state map navigation and coverage statuses", async (t) => {
       .querySelector("#result-content")
       .textContent.includes("has no governor election"),
   );
+  // A House district summed from certified county recaps is partial while one is missing.
+  payload.national.coverage.MS.push("MS-US-HOU-03");
+  payload.states.MS.races["MS-US-HOU-03"] = {
+    name: "U.S. House · MS-03",
+    stats: payload.states.MS.races["MS-US-SEN-2"].stats,
+    counties: {},
+    missing_counties: ["Walthall"],
+  };
+  click("#refresh");
+  await settle();
+  click('[data-office="house"]');
+  assert.equal(status("MS-US-HOU-03"), "partial");
+  click('path[data-id="MS-US-HOU-03"]');
+  assert.equal(d.querySelector("#result-title").textContent, "MS-03");
+  assert(
+    d
+      .querySelector("#result-content")
+      .textContent.includes("No certified recap yet for Walthall"),
+  );
+  payload.national.coverage.MS.pop();
+  delete payload.states.MS.races["MS-US-HOU-03"];
+  click("#refresh");
+  await settle();
+  // Louisiana's 5th and 6th go to a December runoff; no other district does.
+  click("#national");
+  click('[data-office="house"]');
+  const tip = (id) =>
+    d.querySelector(`path[data-id="${id}"] title`).textContent;
+  assert(tip("LA-US-HOU-05").includes("Runoff pending · December 12"));
+  assert(!tip("LA-US-HOU-04").includes("Runoff"));
+  assert(d.querySelector("#result-runoff").hidden);
+  click('path[data-id="LA-US-HOU-05"]');
+  await settle();
+  assert.equal(d.querySelector("#result-title").textContent, "LA-05");
+  assert.equal(
+    d.querySelector("#result-runoff").textContent,
+    "Runoff pending · December 12",
+  );
+  assert(!d.querySelector("#result-runoff").hidden);
+  click('path[data-id="LA-US-HOU-04"]');
+  assert(d.querySelector("#result-runoff").hidden);
+  click('[data-office="senate"]');
+  assert(d.querySelector("#result-runoff").hidden);
   click("#national");
   click('[data-office="senate"]');
   assert(
@@ -155,19 +213,67 @@ test("national/state map navigation and coverage statuses", async (t) => {
   click('path[data-id="AK"]');
   await settle();
   assert.equal(d.querySelector("h1").textContent, "Alaska");
-  assert.equal(d.querySelectorAll("path.feature").length, 1);
+  // Alaska has no counties: its map and results are by State House district.
+  assert.equal(d.querySelectorAll("path.feature").length, 40);
+  assert.equal(
+    d.querySelector("#map-title").textContent,
+    "U.S. Senate · House district results",
+  );
+  assert.equal(
+    d.querySelector("#area option").textContent,
+    "Select a House district…",
+  );
   assert(
     d
       .querySelector("#result-content")
       .textContent.includes("CSV-listed candidates"),
   );
   assert(d.querySelector("#result-content").textContent.includes("Round 1"));
+  assert(
+    d
+      .querySelector("#result-content")
+      .textContent.includes("overseas federal absentee ballots"),
+  );
+  click('path[data-id="HOUSEDISTRICT1"]');
+  assert.equal(
+    d.querySelector("#result-subtitle").textContent,
+    "House District 1 · Alaska",
+  );
+  assert(d.querySelector(".candidate-votes"));
+  click("#overview");
   const alaskaCalls = calls;
   click('[data-office="governor"]');
   assert.equal(d.querySelector("h1").textContent, "Alaska");
   click('[data-office="house"]');
-  assert(d.querySelector('path[data-id="AK-AL"]'));
+  assert(d.querySelector('path[data-id="AK-US-HOU-00"]'));
   assert.equal(calls, alaskaCalls, "Alaska tabs use cached results");
+  // Its House race was decided by ranked-choice tabulation: tabs switch between its
+  // rounds and the first choices, opening on the final round.
+  click('path[data-id="AK-US-HOU-00"]');
+  await settle();
+  const roundTabs = () =>
+    [...d.querySelectorAll(".round-tabs button")].map((b) => b.textContent);
+  const shown = () => d.querySelector("#result-content").textContent;
+  assert.deepEqual(roundTabs(), [
+    "Round 1",
+    "Round 2 · final",
+    "First choices",
+  ]);
+  assert(shown().includes("elected in the final round"));
+  assert.equal(d.querySelectorAll("#result-content .candidate").length, 2);
+  click('.round-tabs button[data-round="1"]');
+  assert(shown().includes("Round 1 of 2"));
+  assert.equal(d.querySelectorAll("#result-content .candidate").length, 3);
+  click('.round-tabs button[data-round="first"]');
+  assert(shown().includes("CSV-listed candidates"));
+  assert(!shown().includes("RANKED-CHOICE TABULATION"));
+  // The map follows the selected round too.
+  const atLarge = () =>
+    d.querySelector('path[data-id="AK-US-HOU-00"] title').textContent;
+  assert(!atLarge().includes("ranked-choice round"));
+  click('.round-tabs button[data-round="2"]');
+  assert(atLarge().includes("ranked-choice round 2"));
+  assert(d.querySelector("#map-description").textContent.includes("round 2"));
   click("#national");
   click('[data-office="senate"]');
   click('path[data-id="KY"]');
@@ -185,7 +291,7 @@ test("national/state map navigation and coverage statuses", async (t) => {
   assert.equal(d.querySelectorAll("path.feature").length, 6);
   click("#national");
   assert.equal(d.querySelectorAll("path.feature").length, 435);
-  click('path[data-id="NC-04"]');
+  click('path[data-id="NC-US-HOU-04"]');
   await settle();
   assert.equal(d.querySelector("#result-title").textContent, "NC-04");
   const before = calls;
@@ -199,7 +305,7 @@ test("national/state map navigation and coverage statuses", async (t) => {
   assert.equal(d.querySelector("h1").textContent, "North Carolina");
   click("#national");
   assert.equal(status("NC"), "no_election");
-  assert.equal(status("AZ"), "not_covered");
+  assert.equal(status("ME"), status("NH"));
   click('[data-office="senate"]');
   click('path[data-id="MN"]');
   await settle();
@@ -217,15 +323,15 @@ test("national/state map navigation and coverage statuses", async (t) => {
   );
   click('[data-office="house"]');
   assert.equal(d.querySelectorAll("path.feature").length, 3);
-  click('path[data-id="NE-02"]');
+  click('path[data-id="NE-US-HOU-02"]');
   assert.equal(d.querySelector("#result-title").textContent, "NE-02");
   click("#national");
-  click('path[data-id="TX-35"]');
+  click('path[data-id="TX-US-HOU-35"]');
   await settle();
   assert.equal(d.querySelector("#result-title").textContent, "TX-35");
   assert.equal(d.querySelectorAll("path.feature").length, 38);
   const expandedCalls = calls;
-  click('path[data-id="TX-01"]');
+  click('path[data-id="TX-US-HOU-01"]');
   assert.equal(d.querySelector("#result-title").textContent, "TX-01");
   assert.equal(
     calls,
@@ -233,7 +339,9 @@ test("national/state map navigation and coverage statuses", async (t) => {
     "Newly covered districts use cached results",
   );
   click('[data-office="senate"]');
-  for (const stats of Object.values(payload.states.TX.races["TX-SEN"].stats)) {
+  for (const stats of Object.values(
+    payload.states.TX.races["TX-US-SEN-2"].stats,
+  )) {
     Object.assign(stats, {
       total: null,
       status: "unreported",
@@ -251,7 +359,7 @@ test("national/state map navigation and coverage statuses", async (t) => {
   assert.equal(status("TX"), "awaiting_votes");
   click("#national");
   for (const [code, name, counties, districts] of [
-    ["GA", "Georgia", 1, 14],
+    ["GA", "Georgia", 159, 14],
     ["SC", "South Carolina", 46, 7],
     ["KS", "Kansas", 105, 4],
     ["OH", "Ohio", 88, 15],
@@ -266,7 +374,7 @@ test("national/state map navigation and coverage statuses", async (t) => {
     assert.equal(d.querySelector("h1").textContent, name);
     click('[data-office="house"]');
     assert.equal(d.querySelectorAll("path.feature").length, districts);
-    click(`path[data-id="${code}-01"]`);
+    click(`path[data-id="${code}-US-HOU-01"]`);
     assert.equal(d.querySelector("#result-title").textContent, `${code}-01`);
     assert.equal(
       calls,
@@ -276,7 +384,8 @@ test("national/state map navigation and coverage statuses", async (t) => {
     click("#national");
   }
   click('[data-office="senate"]');
-  const stats = payload.national.states.NC.races["NC-SEN"].stats.total_votes;
+  const stats =
+    payload.national.states.NC.races["NC-US-SEN-2"].stats.total_votes;
   for (const leader of ["DEM", "REP", "OTHER", "UNKNOWN"]) {
     Object.assign(stats, { total: 100, status: "leading", leader });
     click("#refresh");
@@ -322,6 +431,87 @@ test("national/state map navigation and coverage statuses", async (t) => {
   );
   assert(
     d.querySelector("#connection").textContent.includes("updated manually"),
+  );
+  // The time the votes last changed is shown beside the publication time.
+  for (const s of [payload.national.states.OH, payload.states.OH])
+    s.publication.votes_changed_at = "2026-11-09T21:31:00Z";
+  click("#refresh");
+  await settle();
+  assert(
+    d
+      .querySelector("#published-time")
+      .textContent.includes("votes last changed"),
+  );
+  // A certified state reads as official, with its certification date.
+  for (const s of [payload.national.states.OH, payload.states.OH])
+    Object.assign(s.publication, {
+      status: "official",
+      attestation: { mode: "certified_file", certified_on: "2026-11-10" },
+    });
+  click("#refresh");
+  await settle();
+  assert.equal(
+    d.querySelector("#publication-status").textContent,
+    "OFFICIAL RESULTS",
+  );
+  assert(
+    d
+      .querySelector("#notice")
+      .textContent.includes("certified by the state on 2026-11-10"),
+  );
+  assert(
+    d
+      .querySelector("#results-note")
+      .textContent.includes("certified official results"),
+  );
+  // A race the state has not certified (a recount) reads as unofficial inside an official state.
+  for (const s of [payload.national.states.OH, payload.states.OH])
+    s.publication.attestation = {
+      mode: "approved_snapshot",
+      certified_on: "2026-11-24",
+      pending_contests: ["OH-US-HOU-01"],
+      pending_note: "recount until Dec 8",
+    };
+  click("#refresh");
+  await settle();
+  assert.equal(
+    d.querySelector("#publication-status").textContent,
+    "OFFICIAL RESULTS · OH-01 PENDING",
+  );
+  assert(
+    d
+      .querySelector("#notice")
+      .textContent.includes(
+        "certified by the state on 2026-11-24, except OH-01 (recount until Dec 8), which is not certified yet",
+      ),
+  );
+  assert(
+    d
+      .querySelector("#results-note")
+      .textContent.includes(
+        "except OH-01, which is unofficial until the state certifies",
+      ),
+  );
+  // A state's own feed can hold races back too (Louisiana's runoff): nobody attests it, so there
+  // is no certification date to show.
+  for (const s of [payload.national.states.OH, payload.states.OH])
+    s.publication.attestation = {
+      mode: "source_feed",
+      pending_contests: ["OH-US-HOU-01", "OH-US-HOU-02"],
+      pending_note: "December 12 runoff",
+    };
+  click("#refresh");
+  await settle();
+  assert.equal(
+    d.querySelector("#publication-status").textContent,
+    "OFFICIAL RESULTS · OH-01, OH-02 PENDING",
+  );
+  assert(
+    d
+      .querySelector("#notice")
+      .textContent.includes(
+        "certified by the state, except OH-01, OH-02 (December 12 runoff), which are not certified yet",
+      ),
   );
   w.fetch = async () => {
     throw Error("Network offline");

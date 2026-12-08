@@ -12,18 +12,21 @@ must reconcile with the totals, but this totals-only contract does not store the
 import re
 import zipfile
 
+from election_pipeline import contests, parse_report
 from election_pipeline.parsers.enr_platform import (
     county_sheet,
     export_target,
     find_sheet,
     name_key,
+    page_text,
     read_csv,
     sheet_rows,
     statewide_update,
 )
+from election_pipeline.parsers.readers import row
+from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import row
-from election_pipeline.parsers.totals import database_row, finish, load_contract  # noqa: F401
+from election_pipeline.parsers.status import results_status
 from election_pipeline.parsers.workbook import Workbook
 
 HEADER = (
@@ -32,29 +35,21 @@ HEADER = (
     "CandidateEarlyVotes"
 ).split(",")
 CHANGE_MEMBERS = ("fed.csv", "sw.csv")
-TITLES = ("2026 Unofficial General Election Results", "2026 Official General Election Results")
-STATE_LINE = "State of New Mexico"
 METHODS = ("Absentee", "Early", "ElectionDay")
 
 
-def contest(values):
+def contest(values, site):
+    """The race a CSV row is for: its race name, then its district where it has one."""
     name, area = " ".join(values["RaceName"].split()), values["AreaNum"]
-    if name == "United States Senator" and not area:
-        return "NM-SEN"
-    if name == "Governor and Lieutenant Governor" and not area:
-        return "NM-GOV"
-    match = re.fullmatch(r"DISTRICT ([1-3])", area)
-    if name == "United States Representative" and match:
-        return f"NM-0{match[1]}"
-    return None
+    return site.race(f"{name} {area}".strip())
 
 
-def races(members, wanted):
+def races(members, site, wanted):
     """Statewide CSV rows for the selected races, keyed by contest."""
     found = {}
     for member in CHANGE_MEMBERS:
         for line, values in read_csv(members[member], HEADER, "New Mexico"):
-            race = contest(values)
+            race = contest(values, site)
             if race not in wanted:
                 continue
             if values["VoteFor"] != "1":
@@ -71,18 +66,19 @@ def races(members, wanted):
 
 
 def member(race):
-    return f"county-{race.lower()}.xlsx"
+    return f"county-{contests.legacy(race).lower()}.xlsx"
 
 
 def page_for(race):
-    return "sw.html" if race == "NM-GOV" else "fed.html"
+    return "sw.html" if race == "NM-ST-GOV" else "fed.html"
 
 
 def exports(paths, source):
+    from election_pipeline.platforms import enr
     from election_pipeline.states import state_adapter
 
-    wanted = state_adapter("NM").selected_races(source)
-    found = races({m: paths[m].read_bytes() for m in CHANGE_MEMBERS}, wanted)
+    wanted = state_adapter(source.state).races
+    found = races({m: paths[m].read_bytes() for m in CHANGE_MEMBERS}, enr(source), wanted)
     plan = []
     for race in sorted(found):
         page = paths[page_for(race)].read_text(encoding="utf-8", errors="replace")
@@ -93,19 +89,19 @@ def exports(paths, source):
 
 def sheet_name(race, csv_name, area):
     """Workbook race label: House sheets name the district first, headers last."""
-    if race.startswith("NM-0"):
+    if race.startswith("NM-US-HOU-"):
         return f"{area} {csv_name}", f"{csv_name} {area}"
     return csv_name, csv_name
 
 
-def methods_state(book, prefix_name, header_name, totals_by_county):
+def methods_state(book, prefix_name, header_name, totals_by_county, title, state_line):
     """'not_reported' while every method cell is ``*``; otherwise they must reconcile."""
     reported = False
     method_cells = []
     for method in METHODS:
         sheet = find_sheet(book, method, prefix_name)
         names, counties, totals = sheet_rows(
-            book, sheet, header_name, title=TITLES, state_line=STATE_LINE, unreported=True
+            book, sheet, header_name, title=title, state_line=state_line, unreported=True
         )
         if set(counties) != set(totals_by_county):
             raise ValueError(f"{header_name}: {method} sheet covers different counties")
@@ -124,22 +120,33 @@ def methods_state(book, prefix_name, header_name, totals_by_county):
 
 
 def parse(archive_path, source, settings, output, stats, reference=None):
+    from election_pipeline.platforms import enr
     from election_pipeline.states import state_adapter
 
-    if source.format != "bundle" or source.election_date != "2026-11-03" or source.state != "NM":
+    site = enr(source)
+    if source.format != "bundle":
         raise ValueError("Unsupported New Mexico source/election")
-    wanted = state_adapter("NM").selected_races(source)
+    wanted = state_adapter(source.state).races
     with zipfile.ZipFile(archive_path) as archive:
-        updates = {
-            statewide_update(
-                archive.read(page).decode("utf-8", errors="replace"),
-                "New Mexico",
-                "GENERAL 2026 November 3, 2026",
-            )
-            for page in ("fed.html", "sw.html")
-        }
-        found = races({m: archive.read(m) for m in CHANGE_MEMBERS}, wanted)
+        pages = [archive.read(p).decode("utf-8", errors="replace") for p in ("fed.html", "sw.html")]
+        updates = {statewide_update(page, site, source) for page in pages}
+        statuses = {results_status(page_text(page), site.status_label, site.name) for page in pages}
+        found = races({m: archive.read(m) for m in CHANGE_MEMBERS}, site, wanted)
         books = {race: Workbook(archive.read(member(race)), settings) for race in found}
+    if len(statuses) != 1:
+        raise ValueError("New Mexico results pages disagree on whether results are official")
+    official = statuses.pop()
+    # The State Canvassing Board certified on Nov 24, 2026 and the pages turned "Official
+    # Results", but the County Level exports kept their "Unofficial" title. Once the pages
+    # are official an export may carry either; its counts must still equal the official
+    # statewide CSVs (county_sheet), and the report records the titles printed. Pages that
+    # are not official accept only the unofficial title.
+    title = (
+        (site.workbook_title.format("Official"), site.workbook_title.format("Unofficial"))
+        if official
+        else (site.workbook_title.format("Unofficial"),)
+    )
+    printed = sorted({book.rows(sheet)[0][0] for book in books.values() for sheet in book.sheets})
     output_rows, hidden_counties, method_status = [], {}, {}
     for race, csv_rows in sorted(found.items()):
         race_id = csv_rows[0]["RaceID"]
@@ -183,16 +190,18 @@ def parse(archive_path, source, settings, output, stats, reference=None):
             find_sheet(book, "Total", prefix_name),
             header_name,
             {name: votes for name, (_, _, votes) in candidates.items()},
-            title=TITLES,
-            state_line=STATE_LINE,
+            title=title,
+            state_line=site.state_line,
             masked=True,
         )
         totals_by_county = {
             **{c: {name_key(n): v for n, v in votes.items()} for c, votes in counties.items()},
             **{county: {} for county in hidden},
         }
-        method_status[race] = methods_state(book, prefix_name, header_name, totals_by_county)
-        verify_scope("NM", race, [c[0] for c in candidates.values()], [*counties, *hidden])
+        method_status[race] = methods_state(
+            book, prefix_name, header_name, totals_by_county, title, site.state_line
+        )
+        verify_scope(source.state, race, [c[0] for c in candidates.values()], [*counties, *hidden])
         if hidden:
             hidden_counties[race] = hidden
         for county, votes in counties.items():
@@ -212,10 +221,12 @@ def parse(archive_path, source, settings, output, stats, reference=None):
     )
     stats.update(
         source_update_text=updates.pop(),
+        **parse_report.fields(official),
         contest_total_reconciliation="passed",
         county_reconciliation=(
             "passed_except_privacy_masked_counties" if hidden_counties else "passed"
         ),
         privacy_masked_counties=hidden_counties,
-        vote_methods=method_status,
+        vote_method_status=method_status,
+        workbook_titles=printed,
     )

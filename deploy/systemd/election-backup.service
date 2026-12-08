@@ -6,15 +6,21 @@ Wants=network-online.target
 StartLimitIntervalSec=300
 StartLimitBurst=3
 OnFailure=election-monitor.service
+# A state promoted since the last check is now in a backup: verify it restores (the check
+# exits at once when no state awaits one).
+OnSuccess=election-check-restore.service
 
 [Service]
 Type=oneshot
 User=root
-WorkingDirectory=/opt/election-pipeline
+WorkingDirectory=/opt/election-releases/current
 UMask=0077
 Nice=10
-ExecStart=/opt/election-pipeline/.venv/bin/python scripts/production_recovery.py backup
-ExecStartPost=/opt/election-pipeline/.venv/bin/python scripts/prune_backups.py --keep 1 --apply
+# A backup with nothing new to hold (no new snapshot, publication or deployment change) is
+# skipped and recorded; one is still uploaded at least daily.
+ExecStart=/opt/election-releases/current/.venv/bin/python scripts/production_recovery.py backup --skip-unchanged --catalog-file /var/lib/election-pipeline-deployment/catalog.json
+ExecStartPost=/opt/election-releases/current/.venv/bin/python scripts/prune_backups.py --keep 1 --apply
 Restart=on-failure
 RestartSec=30s
-TimeoutStartSec=40min
+# Up to 10 min waiting for running jobs, then about 30 min of copying and the dump.
+TimeoutStartSec=60min

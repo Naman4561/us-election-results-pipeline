@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import random
 import time
 import uuid
@@ -13,6 +12,7 @@ from pathlib import Path
 from election_pipeline import __version__
 from election_pipeline.checks import InvalidPayload, validate_payload
 from election_pipeline.collect import FetchFailure, fetch_file
+from election_pipeline.identity import collector_code_hash
 from election_pipeline.settings import CollectorSettings, Source
 from election_pipeline.storage import ArchiveStore, CollectionLocked, utc_now
 
@@ -36,18 +36,25 @@ def failure_backoff(failures: int, blocked: bool) -> float:
     return float(min(cap, BACKOFF_BASE_SECONDS * 3 ** min(failures - 1, 10)))
 
 
-def collector_code_hash(package_dir: Path | None = None, *, include_resources: bool = True) -> str:
-    """Identify the shipped Python sources and reviewed parser data, without needing Git."""
-    digest = hashlib.sha256()
-    package_dir = package_dir if package_dir is not None else Path(__file__).parent
-    sources = list(package_dir.rglob("*.py"))
-    # Reviewed data the parsers check against (rosters, county lists) counts as code.
-    if include_resources:
-        sources.extend((package_dir / "resources").rglob("*.json"))
-    for path in sorted(sources):
-        name = path.relative_to(package_dir).as_posix()
-        digest.update(name.encode() + b"\0" + path.read_bytes() + b"\0")
-    return digest.hexdigest()
+def next_collection(source, last_checked: datetime, now: datetime) -> datetime:
+    """When a source that was checked at last_checked is next due.
+
+    A source with collect_hours_utc is checked at most once in each listed hour and never
+    in another, so a missed hour waits for the next listed one; that keeps it clear of
+    hours such as the backups'.
+    """
+    due = last_checked + timedelta(seconds=source.min_interval_seconds)
+    if not source.collect_hours_utc:
+        return due
+    hour = timedelta(hours=1)
+
+    def start(t: datetime) -> datetime:
+        return t.astimezone(timezone.utc).replace(minute=0, second=0, microsecond=0)
+
+    slot = max(start(last_checked) + hour, start(now))
+    while slot.hour not in source.collect_hours_utc:
+        slot += hour
+    return max(due, slot)
 
 
 def retry_after_seconds(value: str | None) -> float | None:
@@ -136,16 +143,21 @@ def _collect_locked(
     settings = source.effective_settings(settings)
     signature = source.signature(settings)
     state = store.read_state()
-    from election_pipeline.states import STATES
+    from election_pipeline.bundles import kept_archive
 
-    adapter = STATES.get(source.state)
-    previous_counties = (
-        store.cached_archive(state)
-        if adapter and adapter.collection_backend == "county_files"
-        else None
-    )
+    previous_counties = kept_archive(store, state, source)
     if state.get("source_signature") != signature:
-        state = {"source_signature": signature, "url": source.url}
+        # A new release or source setting. For the same URL the last archived snapshot and
+        # the failure record still hold, so a site that is down keeps its fallback; only
+        # the HTTP validators belong to the old request.
+        kept = state if state.get("url") == source.url else {}
+        state = {
+            **{k: v for k, v in kept.items() if k not in ("etag", "last_modified")},
+            "source_signature": signature,
+            "url": source.url,
+        }
+        if kept:
+            store.write_state(state)
     store.remove_abandoned_downloads()
     base = {
         "schema_version": 1,
@@ -194,16 +206,15 @@ def _collect_locked(
 
     cached = store.cached_archive(state)
     if (
-        source.min_interval_seconds
+        (source.min_interval_seconds or source.collect_hours_utc)
         and not force_download
         and state.get("last_checked_at")
         and (cached is not None or state.get("availability") == "awaiting_publication")
     ):
-        next_check = datetime.fromisoformat(state["last_checked_at"]) + timedelta(
-            seconds=source.min_interval_seconds
-        )
+        now = datetime.now(timezone.utc)
+        next_check = next_collection(source, datetime.fromisoformat(state["last_checked_at"]), now)
 
-        if datetime.now(timezone.utc) < next_check:
+        if now < next_check:
             # No request is made, so no fetch record is written: one per scheduler tick
             # would grow without bound and say nothing the state file does not.
             return {
@@ -239,20 +250,15 @@ def _collect_locked(
         try:
             if source.format == "bundle":
                 from election_pipeline.bundles import fetch_bundle
-                from election_pipeline.states import STATES
 
-                adapter = STATES.get(source.state)
-                if adapter and adapter.collection_backend:
-                    fetched = fetch_bundle(
-                        source,
-                        settings,
-                        temporary,
-                        previous=cached or previous_counties,
-                        store=store,
-                        force_download=force_download,
-                    )
-                else:
-                    fetched = fetch_bundle(source, settings, temporary)
+                fetched = fetch_bundle(
+                    source,
+                    settings,
+                    temporary,
+                    previous=cached or previous_counties,
+                    store=store,
+                    force_download=force_download,
+                )
             else:
                 fetched = fetch_file(source, settings, temporary, conditions)
             record.update(

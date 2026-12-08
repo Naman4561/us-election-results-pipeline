@@ -3,10 +3,10 @@
 import re
 import zipfile
 
-from election_pipeline.parsers.common import integer
+from election_pipeline import contests
+from election_pipeline.parsers.readers import integer, party, row, text, xml
+from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import party, row, text, xml
-from election_pipeline.parsers.totals import database_row, finish, load_contract  # noqa: F401
 from election_pipeline.states import state_adapter
 
 
@@ -32,9 +32,11 @@ def english(element):
 
 def race_name(name):
     if name in {"U.S. Senator", "Governor and Lieutenant Governor"}:
-        return {"U.S. Senator": "OH-SEN", "Governor and Lieutenant Governor": "OH-GOV"}[name]
+        return {"U.S. Senator": "OH-US-SEN-3", "Governor and Lieutenant Governor": "OH-ST-GOV"}[
+            name
+        ]
     match = re.fullmatch(r"Representative to Congress - District (\d{2})", name)
-    return f"OH-{int(match[1]):02}" if match else None
+    return f"OH-US-HOU-{int(match[1]):02}" if match else None
 
 
 def parse(archive_path, source, settings, output, stats, reference=None):
@@ -75,7 +77,9 @@ def parse(archive_path, source, settings, output, stats, reference=None):
             raise ValueError("Duplicate/multi-selection Ohio contest")
         seen.add(race)
         scope = text(contest.findtext("JurisdictionalScopeId"))
-        if units[scope].get("Type") != ("Congressional" if race[3:].isdigit() else "State"):
+        if units[scope].get("Type") != (
+            "Congressional" if contests.parse(race).district is not None else "State"
+        ):
             raise ValueError("Ohio contest has wrong jurisdictional scope")
         coverage = None
         for selection in contest.findall("BallotSelection"):
@@ -120,7 +124,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
             if (
                 scope not in cells
                 or not counties
-                or (race in {"OH-SEN", "OH-GOV"} and len(counties) != 88)
+                or (race in {"OH-US-SEN-3", "OH-ST-GOV"} and len(counties) != 88)
             ):
                 raise ValueError("Missing Ohio official total or county coverage")
             if coverage is not None and coverage != counties:
@@ -129,7 +133,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         verify_scope(
             "OH", race, [s.get("ObjectId") for s in contest.findall("BallotSelection")], coverage
         )
-    finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
+    finish(rows, source, settings, output, stats, reference=reference)
     stats.update(
         source_update_text=text(root.get("GeneratedDate")),
         source_status=text(root.get("Status")),

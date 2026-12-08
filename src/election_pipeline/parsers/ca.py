@@ -14,11 +14,13 @@ exactly. Each document's "precincts reporting" line is stored with its statewide
 import re
 import zipfile
 
+from election_pipeline import contests
+from election_pipeline.parsers.readers import formatted_count, row, text, unique_json
+from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import formatted_count, row, text, unique_json
-from election_pipeline.parsers.totals import database_row, finish, load_contract  # noqa: F401
+from election_pipeline.platforms import party_names
 
-PARTIES = {"Dem": "DEM", "Rep": "REP", "Lib": "LIB", "Grn": "GRN"}
+PARTIES = party_names("CA")
 REPORTING = re.compile(
     r"[0-9]{1,3}(?:\.[0-9])?% \(([0-9][0-9,]*) of ([0-9][0-9,]*)\) precincts reporting"
 )
@@ -26,13 +28,14 @@ TIME = re.compile(r"[A-Z][a-z]+ [0-9]{1,2}, 2026, [0-9]{1,2}:[0-9]{2} [ap]\.m\."
 
 
 def member(race):
-    return "governor.json" if race == "CA-GOV" else f"us-rep-{race[3:]}.json"
+    return "governor.json" if race == "CA-ST-GOV" else f"us-rep-{contests.parse(race).number}.json"
 
 
 def title(race):
-    if race == "CA-GOV":
+    if race == "CA-ST-GOV":
         return "Governor - Statewide Results"
-    return f"U.S. House of Representatives District {int(race[3:])} - Districtwide Results"
+    district = contests.parse(race).district
+    return f"U.S. House of Representatives District {district} - Districtwide Results"
 
 
 def document(raw, race):
@@ -61,7 +64,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
 
     if source.format != "bundle" or source.election_date != "2026-11-03" or source.state != "CA":
         raise ValueError("Unsupported California source/election")
-    wanted = state_adapter("CA").selected_races(source)
+    wanted = state_adapter("CA").races
     rows, times = [], set()
     with zipfile.ZipFile(archive_path) as archive:
         for race in wanted:
@@ -97,5 +100,4 @@ def parse(archive_path, source, settings, output, stats, reference=None):
     stats.update(
         source_update_text="; ".join(sorted(times)),
         contest_total_reconciliation="not_available",
-        vote_methods="not_published",
     )

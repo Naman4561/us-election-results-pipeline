@@ -1,0 +1,306 @@
+{
+ "state": "TX",
+ "provenance": "Texas candidates (as the Secretary of State's results print them, (I) marking incumbents; statewide totals only, so no counties) from the pipeline's archived snapshot 8eac503ad4aa043f842de09b852e09041384f49af4c0d6a52f8a5baaa828873d, collected Nov 9, 2026 2:17 PM EST and published; proposed by scripts/review_rosters.py. Confirmed by the operator (Naman) on Nov 24, 2026.",
+ "races": {
+  "TX-US-HOU-01": {
+   "candidates": [
+    "NATHANIEL MORAN (I)",
+    "YOLANDA R.  PRINCE"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-02": {
+   "candidates": [
+    "SHAUN FINNIE",
+    "STEVE TOTH"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-03": {
+   "candidates": [
+    "EVAN HUNT",
+    "KEITH SELF (I)"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-04": {
+   "candidates": [
+    "JASON PEARCE",
+    "PAT FALLON (I)"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-05": {
+   "candidates": [
+    "CHELSEY HOCKETT",
+    "LANCE GOODEN (I)"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-06": {
+   "candidates": [
+    "DANNY MINTON",
+    "JAKE ELLZEY (I)"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-07": {
+   "candidates": [
+    "ALEXANDER HALE",
+    "ESPOIR NGABO",
+    "LIZZIE PANNILL FLETCHER (I)"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-08": {
+   "candidates": [
+    "JESSICA HART STEINMANN",
+    "LAURA JONES"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-09": {
+   "candidates": [
+    "ALEX MEALER",
+    "LETICIA GUTIERREZ"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-10": {
+   "candidates": [
+    "CAITLIN ROURK",
+    "CHRIS GOBER"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-11": {
+   "candidates": [
+    "AUGUST PFLUGER (I)",
+    "CLAIRE REYNOLDS"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-12": {
+   "candidates": [
+    "ANGELA \"HELI\" RODRIGUEZ PRILLIMAN",
+    "CRAIG GOLDMAN (I)"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-13": {
+   "candidates": [
+    "MARK NAIR",
+    "RONNY JACKSON (I)"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-14": {
+   "candidates": [
+    "RANDY WEBER (I)",
+    "THURMAN BILL BARTIE"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-15": {
+   "candidates": [
+    "BOBBY PULIDO",
+    "MONICA DE LA CRUZ (I)"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-16": {
+   "candidates": [
+    "ADAM BAUMAN",
+    "VERONICA ESCOBAR (I)"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-17": {
+   "candidates": [
+    "CASEY SHEPARD",
+    "PETE SESSIONS (I)"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-18": {
+   "candidates": [
+    "CHRISTIAN DASHAUN MENEFEE",
+    "RONALD DWAYNE WHITFIELD"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-19": {
+   "candidates": [
+    "KYLE RABLE",
+    "TOM SELL"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-20": {
+   "candidates": [
+    "EDGARDO RAFAEL BAEZ",
+    "JOAQUIN CASTRO (I)"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-21": {
+   "candidates": [
+    "KRISTIN HOOK",
+    "MARK TEIXEIRA"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-22": {
+   "candidates": [
+    "MARQUETTE GREENE-SCOTT",
+    "TREVER NEHLS"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-23": {
+   "candidates": [
+    "BEN MENDOZA",
+    "BRANDON HERRERA",
+    "KATY PADILLA STOUT"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-24": {
+   "candidates": [
+    "BETH VAN DUYNE (I)",
+    "KEVIN BURGE"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-25": {
+   "candidates": [
+    "DIONE SIMS",
+    "ROGER WILLIAMS (I)"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-26": {
+   "candidates": [
+    "BRANDON GILL (I)",
+    "PHIL GRAY",
+    "STEVEN SHOOK"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-27": {
+   "candidates": [
+    "MICHAEL CLOUD (I)",
+    "TANYA LLOYD",
+    "WAYNE RAASCH"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-28": {
+   "candidates": [
+    "HENRY CUELLAR (I)",
+    "MARLÓN DURÁN",
+    "TANO E. TIJERINA"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-29": {
+   "candidates": [
+    "MARTHA FIERRO",
+    "SYLVIA GARCIA (I)"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-30": {
+   "candidates": [
+    "EVERETT JACKSON",
+    "FREDERICK D. HAYNES III"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-31": {
+   "candidates": [
+    "GREG STOKER",
+    "JOHN CARTER (I)",
+    "JUSTIN EARLY"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-32": {
+   "candidates": [
+    "DAN BARRIOS",
+    "JACE YARBROUGH"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-33": {
+   "candidates": [
+    "COLIN ALLRED",
+    "MICHELLE CRAIG",
+    "PATRICK DAVID GILLESPIE"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-34": {
+   "candidates": [
+    "CHRIS ROYAL",
+    "EDDIE ESPINOZA",
+    "ERIC FLORES",
+    "VICENTE GONZALEZ (I)"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-35": {
+   "candidates": [
+    "CARLOS DE LA CRUZ",
+    "JOHNNY C. GARCIA"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-36": {
+   "candidates": [
+    "BRIAN BABIN (I)",
+    "RHONDA HART"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-37": {
+   "candidates": [
+    "GREG CASAR",
+    "LAUREN B. PEÑA"
+   ],
+   "counties": []
+  },
+  "TX-US-HOU-38": {
+   "candidates": [
+    "ALEX MCMENEMY",
+    "JON BONCK",
+    "MELISSA MCDONOUGH"
+   ],
+   "counties": []
+  },
+  "TX-ST-GOV": {
+   "candidates": [
+    "EDWARD EARL GILES",
+    "GINA HINOJOSA",
+    "GREG ABBOTT (I)",
+    "JENN MACK",
+    "JINGHPAW MAJOISHINGRA",
+    "MIKE MILLER",
+    "PAT DIXON"
+   ],
+   "counties": []
+  },
+  "TX-US-SEN-2": {
+   "candidates": [
+    "AVERY AYERS",
+    "BRADFORD \"BRAD\" HALL",
+    "JADE SIMMONS",
+    "JAMES TALARICO",
+    "KEN PAXTON",
+    "TED BROWN",
+    "ZUL MOHAMED"
+   ],
+   "counties": []
+  }
+ }
+}

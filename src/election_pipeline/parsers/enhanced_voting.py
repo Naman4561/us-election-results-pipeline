@@ -1,4 +1,5 @@
-"""Shared reader for official Enhanced Voting results (Virginia, Idaho, Washington).
+"""Shared reader for official Enhanced Voting results (Virginia, Idaho, Washington, Utah,
+Rhode Island, Georgia).
 
 A bundle holds the election's ``data`` document (statewide totals for every contest) and
 one ``ballot-items/<id>`` document per selected contest (its county breakdown). For each
@@ -6,7 +7,8 @@ selected contest the parser checks:
 
 - the election, jurisdiction and publication identifiers are the configured ones;
 - candidate counts add up to the contest total;
-- every county's candidate counts add up, per candidate, to the statewide count;
+- every county's candidate counts add up, per candidate, to the statewide count (unless
+  its state keeps statewide results only: then only statewide rows are kept);
 - where a state publishes vote methods, each candidate's methods add up to its count, in
   every county and statewide, and are stored; otherwise none may be present.
 
@@ -15,25 +17,13 @@ groups. Nothing is estimated: a contest the site has not broken down by county f
 parse and the previous publication stays live.
 """
 
-import re
 import zipfile
-from dataclasses import dataclass, field
+from datetime import datetime
 
+from election_pipeline import contests, parse_report
+from election_pipeline.parsers.readers import count, party, row, text, unique_json
+from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import count, party, row, text, unique_json
-from election_pipeline.parsers.totals import finish
-
-
-@dataclass(frozen=True)
-class Site:
-    state: str
-    name: str
-    jurisdiction: str
-    election_id: str
-    vote_for: tuple
-    race: object  # English contest name -> contest ID or None
-    county: object  # English locality name -> stored county name
-    methods: dict = field(default_factory=dict)  # English group name -> method column
 
 
 def english(values, label="name"):
@@ -45,8 +35,20 @@ def english(values, label="name"):
     return text(matches[0], label)
 
 
+def party_code(option, site, label):
+    """The candidate's party code: the site's abbreviation, else its reviewed party name."""
+    record = option.get("party") or {}
+    abbreviation = record.get("abbreviation")
+    if abbreviation or not site.parties or not record:
+        return party(abbreviation or "")
+    name = english(record.get("name"), "party name")
+    if name not in site.parties:
+        raise ValueError(f"{label}: party {name!r} is not in the reviewed list")
+    return site.parties[name]
+
+
 def member(race):
-    return f"item-{race.lower()}.json"
+    return f"item-{contests.legacy(race).lower()}.json"
 
 
 def election(data, site, source):
@@ -84,18 +86,61 @@ def selected(data, site, wanted):
     return found
 
 
-def ballot_items(raw, source, site):
+def ballot_items(raw, source):
+    from election_pipeline.platforms import enhanced_voting
     from election_pipeline.states import state_adapter
 
+    site = enhanced_voting(source)
     data = unique_json(raw)
     election(data, site, source)
-    wanted = state_adapter(site.state).selected_races(source)
+    wanted = state_adapter(site.state).races
     return [(member(race), text(b["id"])) for race, b in selected(data, site, wanted).items()]
+
+
+def site_summary(raw, titles, *, date, canvassed, label):
+    """{race: (lines, precincts)} from a county's own Enhanced Voting ``data`` document for
+    the general election held on ``date``, and its update time. Each race's candidates must
+    add up to its vote total; results the site does not mark official cannot be the county's
+    canvass (``canvassed``)."""
+    data = unique_json(raw)
+    election = data["election"]
+    if (
+        election["electionDate"] != date
+        or election["isPrimary"] is not False
+        or election["isProduction"] is not True
+    ):
+        raise ValueError(f"{label}: results belong to another election")
+    if canvassed and election.get("isOfficialResults") is not True:
+        raise ValueError(f"{label}: results not marked official are not the county's canvass")
+    found = {}
+    for item in data["ballotItems"]:
+        names = [x["text"] for x in item["name"] if x.get("languageId") == "en"]
+        race = titles.get(" ".join(names[0].split())) if len(names) == 1 else None
+        if race is None:
+            continue
+        if race in found or item["parentId"] is not None:
+            raise ValueError(f"{label} {race}: repeated or nested contest")
+        lines = []
+        for option in item["summaryResults"]["ballotOptions"]:
+            name = [x["text"] for x in option["name"] if x.get("languageId") == "en"]
+            if len(name) != 1:
+                raise ValueError(f"{label} {race}: candidate without one English name")
+            lines.append((text(name[0], "candidate"), count(option["voteCount"])))
+        if sum(v for _, v in lines) != count(item["voteTotal"]):
+            raise ValueError(f"{label} {race}: candidates do not add up to the vote total")
+        status = item["reportingStatus"]
+        reporting, total = count(status["reportingUnits"]), count(status["totalUnits"])
+        if reporting > total or total == 0:
+            raise ValueError(f"{label} {race}: unexpected units reporting")
+        found[race] = (lines, (reporting, total))
+    return found, datetime.fromisoformat(election["asOf"][:26].rstrip("Z") + "+00:00")
 
 
 def methods(option, site, label):
     """Method counts for one candidate, or {} where the state publishes none."""
     groups = option.get("groupResults") or []
+    if site.skip_methods:
+        return {}
     if not site.methods:
         if groups:
             raise ValueError(f"{label}: unexpected vote-method detail")
@@ -128,12 +173,17 @@ def reporting(status, label):
     return done, total
 
 
-def parse_site(site, archive_path, source, settings, output, stats, reference=None):
+def parse_site(archive_path, source, settings, output, stats, reference=None):
+    from election_pipeline.platforms import enhanced_voting
     from election_pipeline.states import state_adapter
 
-    if source.format != "bundle" or source.election_date != "2026-11-03":
+    site = enhanced_voting(source)
+    if source.format != "bundle":
         raise ValueError(f"Unsupported {site.name} source/election")
-    wanted = state_adapter(site.state).selected_races(source)
+    wanted = state_adapter(site.state).races
+    # A state that keeps no county results publishes statewide rows only; its localities
+    # are still read and checked one by one, but not summed against the statewide counts.
+    counties_kept = site.county is not None and state_adapter(site.state).county_results
     with zipfile.ZipFile(archive_path) as archive:
         data = unique_json(archive.read(source.primary_filename))
         record = election(data, site, source)
@@ -146,11 +196,8 @@ def parse_site(site, archive_path, source, settings, output, stats, reference=No
             raise ValueError(f"{race}: candidate counts disagree with the contest total")
         candidates = {}
         for identity, option in statewide.items():
-            name, abbreviation = (
-                english(option["name"]),
-                (option.get("party") or {}).get("abbreviation"),
-            )
-            candidates[identity] = (name, party(abbreviation or ""))
+            name = english(option["name"])
+            candidates[identity] = (name, party_code(option, site, race))
             rows.append(
                 {
                     **row(
@@ -170,9 +217,10 @@ def parse_site(site, archive_path, source, settings, output, stats, reference=No
             raise ValueError(f"{race}: county detail belongs to another contest")
         if item["breakdownResultCount"] != len(breakdown) or not breakdown:
             raise ValueError(f"{race}: county detail is incomplete")
-        counties = set()
+        counties, sums = set(), dict.fromkeys(statewide, 0)
         for locality in breakdown:
-            county = site.county(english(locality["locality"]["name"], "county name"))
+            place = english(locality["locality"]["name"], "county name")
+            county = site.county(place) if site.county else place
             if county in counties:
                 raise ValueError(f"{race}: duplicate county {county}")
             counties.add(county)
@@ -186,6 +234,10 @@ def parse_site(site, archive_path, source, settings, output, stats, reference=No
                 name, label = candidates[identity]
                 if english(option["name"]) != name:
                     raise ValueError(f"{race} {county}: candidate name differs from statewide")
+                sums[identity] += count(option["voteCount"])
+                if not counties_kept:
+                    methods(option, site, f"{race} {county}")
+                    continue
                 rows.append(
                     {
                         **row(
@@ -202,7 +254,13 @@ def parse_site(site, archive_path, source, settings, output, stats, reference=No
                         **methods(option, site, f"{race} {county}"),
                     }
                 )
-        verify_scope(site.state, race, list(statewide), sorted(counties))
+        if not counties_kept:
+            if site.county is None and any(
+                sums[i] != count(o["voteCount"]) for i, o in statewide.items()
+            ):
+                raise ValueError(f"{race}: localities do not add up to the statewide counts")
+        # Counties not kept are still checked against the state's roster.
+        verify_scope(site.state, race, list(statewide), sorted(counties) if site.county else None)
     finish(
         rows,
         source,
@@ -210,20 +268,13 @@ def parse_site(site, archive_path, source, settings, output, stats, reference=No
         output,
         stats,
         reference=reference,
-        reconcile=True,
-        methods=tuple(dict.fromkeys(site.methods.values())),
+        reconcile=counties_kept,
     )
+    if not counties_kept:
+        stats.update(locality_reconciliation="passed" if site.county is None else "not_checked")
     stats.update(
         source_version=text(record["publishVersionId"]),
         source_update_text=text(record["asOf"]),
-        official_results=record.get("isOfficialResults") is True,
+        **parse_report.fields(record.get("isOfficialResults") is True),
         contest_total_reconciliation="passed",
-        vote_methods="stored" if site.methods else "not_published",
     )
-
-
-def strip_county(name):
-    match = re.fullmatch(r"(.+?) County", name)
-    if not match:
-        raise ValueError(f"Unexpected county name {name!r}")
-    return match[1]

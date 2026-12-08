@@ -5,52 +5,73 @@ import hashlib
 import io
 import json
 import re
+import sys
 import zipfile
-from collections import Counter
 from datetime import datetime, timedelta, timezone
 from html.parser import HTMLParser
-from importlib.resources import files
+from pathlib import Path
 
-from election_pipeline.parsers import totals
-from election_pipeline.parsers.html import Tree
+from election_pipeline import county_bundle, elections
+from election_pipeline.county_bundle import stamp
+from election_pipeline.htmltree import Tree
+from election_pipeline.parsers.local import pdf
+from election_pipeline.parsers.readers import formatted_count
+from election_pipeline.parsers.results import finish
+from election_pipeline.platforms import party_names
+from election_pipeline.storage import file_hash
 
-POLICY_SHA256 = "61b564006562819358a771f27842a0d5474d585be96e4821904a132669b97c7a"
 NUMBER = r"(?:0|[1-9][0-9]*|[1-9][0-9]{0,2}(?:,[0-9]{3})+)"
-FEED_FIELDS = (
-    "source_line",
-    "election_date",
-    "state",
-    "county",
-    "county_fips",
-    "collection_status",
-    "source_url",
-    "raw_sha256",
-    "last_attempt_at",
-    "last_success_at",
-    "report_generated_at",
-    "report_date",
-    "precincts_reporting",
-    "precincts_total",
-    "absentee_scope",
-    "affidavit_scope",
-    "write_in_votes",
-    "write_in_label",
-    "issue",
-)
+FEED_FIELDS = county_bundle.STATUS_FIELDS
 
 
 class ReviewRequired(ValueError):
     """A changed scan needs a checked transcription, never an OCR guess."""
 
 
-def policy():
-    raw = files("election_pipeline").joinpath("resources/ms_2026_counties.json").read_bytes()
+# A county's certified Official Recapitulation, filed with the Secretary of State, is its
+# final count: it replaces any earlier snapshot and the county is no longer polled.
+COUNTY_CERTIFIED = "CertifiedRecap"
+# The bundle options an operator may set (each a boolean): whether House counts are collected.
+OPTIONS = {"house"}
+FINAL_ISSUES = {COUNTY_CERTIFIED}
+# Recaps are scans of every precinct (Hinds: 51 pages, Harrison: 32 MB).
+CERTIFIED_BYTES = 40_000_000
+CERTIFIED_PAGES = 120
+
+
+def house_policy():
+    """Each district's candidates and each county's district, for certified House counts."""
+    value = json.loads(elections.table("ms-house.json"))
+    if (
+        value["state"] != "MS"
+        or value["election_date"] != "2026-11-03"
+        or set(value["districts"])
+        != {"MS-US-HOU-01", "MS-US-HOU-02", "MS-US-HOU-03", "MS-US-HOU-04"}
+        or len(value["primary_district"]) != 82
+        or not set(value["primary_district"].values()) <= set(value["districts"])
+    ):
+        raise ValueError("Invalid Mississippi House contract")
+    return value
+
+
+def policy_bytes():
     # Git may write CRLF when applying a patch that also introduces its LF attribute.
     # Canonicalize this textual policy only; original county-report hashes stay byte-exact.
-    raw = raw.replace(b"\r\n", b"\n")
-    if hashlib.sha256(raw).hexdigest() != POLICY_SHA256:
-        raise ValueError("Mississippi source policy fingerprint changed")
-    value = json.loads(raw)
+    return elections.table("ms-counties.json").replace(b"\r\n", b"\n")
+
+
+def __getattr__(name):
+    """``POLICY_SHA256``: the fingerprint of the county contract, which a bundle records and
+    which an earlier reviewed contract's bundles (``compatible_policy_sha256``) must match.
+    It is the table's own hash, so a changed contract is a changed fingerprint: bundles of the
+    old one stay readable only if its hash is listed as compatible."""
+    if name == "POLICY_SHA256":
+        return hashlib.sha256(policy_bytes()).hexdigest()
+    raise AttributeError(name)
+
+
+def policy():
+    value = json.loads(policy_bytes())
     counties = value["counties"]
     if (
         value["state"] != "MS"
@@ -73,7 +94,6 @@ def validate_source(source):
         or source.dataset != "election_results"
         or source.format != "bundle"
         or source.primary_filename != "county-status.json"
-        or source.contests != ("MS-SEN",)
         or dict(source.files) != feeds
         or set(source.supplemental_members)
         != {c["member"] for c in contract["counties"] if not c.get("url")}
@@ -81,15 +101,6 @@ def validate_source(source):
     ):
         raise ValueError("Source differs from the reviewed Mississippi county contract")
     return contract
-
-
-def stamp(value):
-    if not isinstance(value, str):
-        raise ValueError("Missing county timestamp")
-    result = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    if result.utcoffset() is None:
-        raise ValueError("County timestamps require a timezone")
-    return result
 
 
 def local_stamp(value):
@@ -102,9 +113,7 @@ def local_stamp(value):
 
 
 def integer(value):
-    if not isinstance(value, str) or not re.fullmatch(NUMBER, value):
-        raise ValueError("County vote is not a nonnegative whole number")
-    return int(value.replace(",", ""))
+    return formatted_count(value, "county vote (a nonnegative whole number)")
 
 
 def one(pattern, text, label, optional=False, flags=0):
@@ -139,24 +148,20 @@ class VisibleText(HTMLParser):
         return " ".join(" ".join(self.parts).split())
 
 
-def pdf_text(raw):
-    from pypdf import PdfReader
-
-    if not raw.startswith(b"%PDF-") or len(raw) > 8_000_000:
+def pdf_text(raw, *, max_bytes=8_000_000, max_pages=20):
+    if not raw.startswith(b"%PDF-") or len(raw) > max_bytes:
         raise ValueError("County report is not a bounded PDF")
     try:
-        reader = PdfReader(io.BytesIO(raw), strict=True)
-        if reader.is_encrypted or not 1 <= len(reader.pages) <= 20:
-            raise ValueError("Encrypted or excessive county report pages")
-        parts = []
-        for page in reader.pages:
-            content = page.get_contents()
-            if content and len(content.get_data()) > 8_000_000:
-                raise ValueError("County PDF page exceeds its content-stream budget")
-            parts.append(page.extract_text() or "")
-            if sum(map(len, parts)) > 1_000_000:
-                raise ValueError("County PDF text exceeds its extraction budget")
-        return "\n".join(parts)
+        return "\n".join(
+            pdf.pages(
+                raw,
+                "County PDF",
+                max_pages=max_pages,
+                max_chars=1_000_000,
+                strict=True,
+                max_stream=8_000_000,
+            )
+        )
     except Exception as error:
         raise ValueError("County PDF cannot be read within its supported contract") from error
 
@@ -217,6 +222,10 @@ def electionware(raw, county, contract):
         section,
     ):
         label = re.sub(r"^[DRI]\s+", "", match[1].strip())
+        # Some reports print each row's vote-method columns on a line of their own under
+        # it (Madison, November 11), and their over- and undervote rows carry them too.
+        if re.fullmatch(r"[0-9,\s]+", label) or re.match(r"(?:Over|Under)votes\b", label):
+            continue
         if label not in {
             "Vote For",
             "Write-In Totals",
@@ -294,12 +303,26 @@ def electionware(raw, county, contract):
     )
 
 
+# A Hart Senate table's method columns before "Total": the number of them.
+HART_COLUMNS = {
+    "Absentee Voting Election Day Voting Affidavit Voting": 3,
+    "Absentee Voting Election Day Voting": 2,
+}
+
+
 def hart_html(raw, county, contract):
     text = VisibleText(raw.decode("utf-8-sig")).text
     identity(text, county, numeric_date=True)
     section = one(
         r"For United States Senate 6 YEAR TERM (.*?) For US House", text, "Hart Senate table"
     )
+    # Rankin's report dropped its all-zero affidavit column on Nov 10, 2026; either
+    # layout is read, and nothing else.
+    header = one(r"^Choice Party (.*?) Total ", section, "Hart Senate header")
+    if header not in HART_COLUMNS:
+        raise ValueError("Hart Senate table has unexpected vote-method columns")
+    columns = HART_COLUMNS[header]
+    cell = r"(" + NUMBER + r") [0-9.]+%"
     body = section.split("Total ", 1)[-1].split("Cast Votes:", 1)[0].strip()
     remainder = body
     counts = {}
@@ -307,28 +330,25 @@ def hart_html(raw, county, contract):
         pattern = (
             re.escape(name)
             + r" (Republican|Democrat|Independent) "
-            + r"("
-            + NUMBER
-            + r") [0-9.]+% ("
-            + NUMBER
-            + r") [0-9.]+% "
-            + r"("
-            + NUMBER
-            + r") [0-9.]+% ("
-            + NUMBER
-            + r") [0-9.]+%"
+            + " ".join([cell] * (columns + 1))
         )
         values = one(pattern, body, name)
         remainder = re.sub(pattern, "", remainder)
-        party = {"Republican": "REP", "Democrat": "DEM", "Independent": "IND"}[values[0]]
+        party = RECAP_PARTIES[values[0]]
         methods = [integer(v) for v in values[1:]]
-        if party != contract["candidates"][name] or sum(methods[:3]) != methods[3]:
+        if party != contract["candidates"][name] or sum(methods[:-1]) != methods[-1]:
             raise ValueError("Hart candidate party/method counts disagree")
-        counts[name] = methods[3]
+        counts[name] = methods[-1]
     if remainder.strip():
         raise ValueError("Hart report contains an unexpected Senate choice")
     total = one(
-        r"Cast Votes: (?:" + NUMBER + r" [0-9.]+% ){3}(" + NUMBER + r") [0-9.]+%",
+        r"Cast Votes: (?:"
+        + NUMBER
+        + r" [0-9.]+% ){"
+        + str(columns)
+        + r"}("
+        + NUMBER
+        + r") [0-9.]+%",
         section,
         "Hart cast vote total",
     )
@@ -347,6 +367,7 @@ def hart_html(raw, county, contract):
         report_date=generated.date().isoformat(),
         precincts_reporting=int(precinct[0]),
         precincts_total=int(precinct[1]),
+        **({} if columns == 3 else {"affidavit_scope": "column_not_present"}),
     )
 
 
@@ -390,6 +411,10 @@ def read_county(raw, county, contract=None):
     if "scanned" in county["format"]:
         sha = hashlib.sha256(raw).hexdigest()
         record = contract["reviewed_scans"].get(county["key"], {}).get(sha)
+        if record is None and len(pdf_text(raw).strip()) > 80:
+            # The county now posts a text PDF from the same system (Madison, November 11):
+            # read it as one, with all of that reader's identity and reconciliation checks.
+            return electionware(raw, county, contract)
         if record is None:
             raise ReviewRequired("Changed scanned PDF requires a reviewed SHA-bound transcription")
         result = {
@@ -421,7 +446,7 @@ def read_county(raw, county, contract=None):
     elif county["format"] == "html_hart_cumulative":
         result = hart_html(raw, county, contract)
     elif county["format"] == "html_hart_sunflower":
-        from election_pipeline.parsers.county_reports import sunflower_hart
+        from election_pipeline.parsers.ms_reports import sunflower_hart
 
         result = sunflower_hart(raw, county, contract)
     elif county["format"] == "html_county_news":
@@ -440,172 +465,112 @@ def read_county(raw, county, contract=None):
 
 
 def read_snapshot(raw, county, contract, record):
-    if county.get("url"):
-        if record.get("url") != county["url"] or record.get("review"):
+    certified = record.get("issue") == COUNTY_CERTIFIED
+    if county.get("url") and not certified:
+        if record.get("url") != county["url"]:
             raise ValueError("Automatic county source identity changed")
-        return read_county(raw, county, contract)
-    from election_pipeline.parsers.county_reports import reviewed_file
+        if not record.get("review"):
+            return read_county(raw, county, contract)
+        # A reviewed copy of the configured report, imported while the feed is refused.
+    from election_pipeline.parsers.ms_reports import reviewed_file
 
     review = record.get("review")
     parsed = reviewed_file(raw, county, contract, review)
     if (
         record.get("url") != review["source_url"]
         or record.get("status") != "stale"
-        or record.get("issue") != "ManualSnapshot"
+        or record.get("issue")
+        != (COUNTY_CERTIFIED if review.get("certified") else "ManualSnapshot")
         or stamp(record.get("last_success_at")) != stamp(review.get("observed_at"))
     ):
-        raise ValueError("Imported county must remain labelled as a manual snapshot")
+        raise ValueError("Imported county must keep its reviewed-import label")
     return parsed
 
 
-def checked_manifest(archive, source, contract, previous=False):
-    entries = archive.infolist()
-    if (
-        len(entries) > 100
-        or len({m.filename for m in entries}) != len(entries)
-        or sum(m.file_size for m in entries) > 134217728
-        or any(
-            m.file_size > (1_000_000 if m.filename == source.primary_filename else 8_000_000)
-            for m in entries
-        )
-    ):
-        raise ValueError("County bundle exceeds archive bounds")
-    d = json.loads(archive.read(source.primary_filename))
-    # Additive scan reviews can be deployed while a valid bundle is still in cache.
-    # A full parse still requires the current source ID, manifest version and members.
-    allowed = {POLICY_SHA256, *contract.get("compatible_policy_sha256", [])}
-    source_ids = (
-        {source.source_id, contract.get("previous_source_id")} if previous else {source.source_id}
-    )
-    if (
-        not isinstance(d, dict)
-        or d.get("version") not in ((1, 2) if previous else (2,))
-        or not isinstance(d.get("counties"), dict)
-        or (d.get("state"), d.get("election_date")) != (source.state, source.election_date)
-        or d.get("source_id") not in source_ids
-        or d.get("policy_sha256") not in allowed
-    ):
-        raise ValueError("Wrong county bundle identity or unapproved policy")
-    stamp(d.get("checked_at"))
-    return d
-
-
-def accepted_county(archive, county, contract, record, checked):
-    if not isinstance(record, dict) or not isinstance(record.get("headers"), dict):
-        raise ValueError("Invalid county record")
-    raw = archive.read(county["member"])
-    if hashlib.sha256(raw).hexdigest() != record.get("raw_sha256"):
-        raise ValueError("County member fingerprint mismatch")
-    attempted, succeeded = (
-        stamp(record.get("last_attempt_at")),
-        stamp(record.get("last_success_at")),
-    )
-    if (
-        succeeded > attempted
-        or attempted > checked
-        or (record["status"] == "current" and succeeded != attempted)
-    ):
-        raise ValueError("Inconsistent county check timestamps")
-    parsed = read_snapshot(raw, county, contract, record)
-    if parsed["report_generated_at"] and stamp(parsed["report_generated_at"]) > checked + timedelta(
-        minutes=5
-    ):
-        raise ValueError("Future county report")
-    return county, record, parsed, raw
-
-
 def previous_counties(archive_path, source):
-    contract = validate_source(source)
-    accepted = {}
-    with zipfile.ZipFile(archive_path) as archive:
-        manifest = checked_manifest(archive, source, contract, previous=True)
-        checked = stamp(manifest["checked_at"])
-        for county in contract["counties"]:
-            r = manifest["counties"].get(county["key"], {})
-            if not isinstance(r, dict) or r.get("status") not in {"current", "stale"}:
-                continue
-            try:
-                accepted[county["key"]] = accepted_county(archive, county, contract, r, checked)
-            except (ValueError, OSError, KeyError, TypeError, zipfile.BadZipFile):
-                continue
-    return accepted
+    return county_bundle.previous_counties(sys.modules[__name__], archive_path, source)
 
 
 def read_bundle(archive_path, source):
-    contract = validate_source(source)
-    accepted = {}
-    with zipfile.ZipFile(archive_path) as archive:
-        manifest = checked_manifest(archive, source, contract)
-        if set(archive.namelist()) != set(source.expected_members) or set(manifest["counties"]) != {
-            c["key"] for c in contract["counties"]
-        }:
-            raise ValueError("Incomplete county manifest or unexpected bundle members")
-        checked = stamp(manifest["checked_at"])
-        for county in contract["counties"]:
-            r = manifest["counties"][county["key"]]
-            if not isinstance(r, dict) or not isinstance(r.get("headers"), dict):
-                raise ValueError("Invalid county manifest record")
-            status = r.get("status")
-            if status not in {"current", "stale", "unavailable", "not_collected"}:
-                raise ValueError("Invalid county status")
-            if status == "not_collected":
-                if county.get("url") or r.get("url") or r.get("last_attempt_at") or r.get("issue"):
-                    raise ValueError("Uncollected county cannot have a source attempt")
-            else:
-                if stamp(r.get("last_attempt_at")) > checked:
-                    raise ValueError("Attempt follows manifest")
-                if county.get("url") and r.get("url") != county["url"]:
-                    raise ValueError("County source identity mismatch")
-                if (status == "current") != (r.get("issue") is None):
-                    raise ValueError("County status disagrees with its issue")
-            if status in {"current", "stale"}:
-                accepted[county["key"]] = accepted_county(archive, county, contract, r, checked)
-            elif archive.read(county["member"]) or r.get("raw_sha256") or r.get("last_success_at"):
-                raise ValueError("Unknown county must not contain a count snapshot")
-    if not accepted:
-        raise ValueError("No accepted county reports")
-    if len({r[1]["raw_sha256"] for r in accepted.values()}) != len(accepted):
-        raise ValueError("The same report cannot supply multiple counties")
-    return contract, manifest, accepted
+    return county_bundle.read_bundle(sys.modules[__name__], archive_path, source)
 
 
-def load_contract(dataset):
-    from election_pipeline.states import LoadContract
+# The county intake (county_import) asks the state's parser for what only it knows.
+OBSERVED_AFTER = "2026-11-03T00:00:00-06:00"  # no report was observed before the election
 
-    base = totals.load_contract(dataset)
-    return LoadContract(
-        base.table,
-        base.filename,
-        base.fields,
-        (*base.files, "county_feeds.csv"),
-        base.format,
-        (("county_feeds", "county_feeds.csv", FEED_FIELDS, "county_feed_rows"),),
+
+def read_reviewed(raw, county, contract, review):
+    """A county's original report read under its signed review (certified recaps included)."""
+    from election_pipeline.parsers.ms_reports import reviewed_file
+
+    return reviewed_file(raw, county, contract, review)
+
+
+def review_template(source, contract, county, file):
+    """The review an operator completes for ``file``: every field the review must state."""
+    return dict(
+        state=source.state,
+        county=county["key"],
+        election_date=source.election_date,
+        contest_id=contract["contest_id"],
+        raw_sha256=file_hash(Path(file)),
+        source_url=county.get("url"),
+        official_page_url=None,
+        observed_at=None,
+        reviewed_by=None,
+        countywide_report_confirmed=False,
+        report_generated_at=None,
+        report_date=None,
+        report_time_note=None,
+        certified=False,
+        certified_on=None,
+        counts={n: None for n in contract["candidates"]},
+        write_in_votes=None,
+        write_in_label=None,
+        reported_candidate_vote_total=None,
+        precincts_reporting=None,
+        precincts_total=None,
+        absentee_scope="unspecified",
+        affidavit_scope="unspecified",
     )
 
 
-def database_row(row, source, release):
-    from election_pipeline.database import number, timestamp
+def check_option(option, contract, accepted, allow_missing):
+    """Whether an operator may turn ``option`` on. House counts need a certified House count for
+    every county but those named in ``allow_missing``, and every district at least one."""
+    if option != "house":
+        raise ValueError(f"Mississippi has no option {option!r}")
+    keys = {c["key"] for c in contract["counties"]}
+    if not allow_missing <= keys:
+        raise ValueError("Name configured Mississippi counties to allow missing")
+    certified = {
+        key
+        for key, (_, record, parsed, _) in accepted.items()
+        if record.get("issue") == COUNTY_CERTIFIED and parsed.get("house")
+    }
+    missing = sorted(keys - certified - allow_missing)
+    if missing:
+        raise ValueError("These counties have no certified House count: " + ", ".join(missing))
+    districts = {contest for key in certified for contest in accepted[key][2]["house"]}
+    if districts != set(house_policy()["districts"]):
+        raise ValueError("Every House district needs at least one certified county")
 
-    if "collection_status" not in row:
-        return totals.database_row(row, source, release)
-    numeric = {"source_line", "precincts_reporting", "precincts_total", "write_in_votes"}
-    times = {"last_attempt_at", "last_success_at", "report_generated_at"}
-    return (release,) + tuple(
-        number(row[k])
-        if row[k] and k in numeric
-        else timestamp(row[k])
-        if row[k] and k in times
-        else row[k] or None
-        for k in FEED_FIELDS
-        if k not in {"state", "election_date"}
-    )
+
+# Per-county collection health, loaded into landing.unit_status beside the shared results.
+AUXILIARY = county_bundle.STATUS_AUXILIARY
 
 
 def parse(archive_path, source, settings, output, stats, reference=None):
+    from election_pipeline.states import state_adapter
+
     contract, manifest, accepted = read_bundle(archive_path, source)
     if not accepted:
         raise ValueError("No accepted county Senate counts are available")
-    rows, aggregate, health, issues = [], Counter(), [], {}
+    # House rows come only from certified county recaps, once the operator turns them on
+    # (`deploy ms-house --enable`, which records it in the bundle and checks coverage).
+    house_on = manifest.get("options", {}).get("house") is True
+    districts = house_policy()["districts"] if house_on else {}
+    rows, health, issues = [], [], {}
     for county in contract["counties"]:
         record = manifest["counties"][county["key"]]
         parsed = accepted[county["key"]][2] if county["key"] in accepted else {}
@@ -628,13 +593,16 @@ def parse(archive_path, source, settings, output, stats, reference=None):
                 "absentee_scope": record.get("review", {}).get(
                     "absentee_scope", county.get("absentee_scope", "unspecified")
                 ),
-                "affidavit_scope": record.get("review", {}).get(
+                "affidavit_scope": parsed.get("affidavit_scope")
+                or record.get("review", {}).get(
                     "affidavit_scope", county.get("affidavit_scope", "unspecified")
                 ),
                 "write_in_votes": parsed.get("write_in_votes"),
                 "write_in_label": parsed.get("write_in_label"),
                 "issue": (
-                    "manual_snapshot"
+                    "certified"
+                    if record.get("issue") == COUNTY_CERTIFIED
+                    else "manual_snapshot"
                     if record.get("issue") == "ManualSnapshot"
                     else "review_required"
                     if (record.get("issue") or "").startswith("ReviewRequired:")
@@ -644,16 +612,19 @@ def parse(archive_path, source, settings, output, stats, reference=None):
                 ),
             }
         )
-        if county.get("url") and record["status"] != "current":
+        if (
+            county.get("url")
+            and record["status"] != "current"
+            and record.get("issue") != COUNTY_CERTIFIED
+        ):
             issues[county["key"]] = record.get("issue") or record["status"]
         for name, value in parsed.get("counts", {}).items():
-            aggregate[name] += value
             rows.append(
                 {
                     "unit_type": "county",
                     "county": county["key"],
-                    "contest_id": "MS-SEN",
-                    "source_contest_id": "MS-SEN",
+                    "contest_id": "MS-US-SEN-2",
+                    "source_contest_id": "MS-US-SEN-2",
                     "source_candidate_id": name,
                     "choice": name,
                     "choice_party": contract["candidates"][name],
@@ -662,22 +633,41 @@ def parse(archive_path, source, settings, output, stats, reference=None):
                     "precincts_total": parsed["precincts_total"],
                 }
             )
-    for name, value in aggregate.items():
-        rows.append(
-            {
-                "unit_type": "state",
-                "county": "",
-                "contest_id": "MS-SEN",
-                "source_contest_id": "MS-SEN",
-                "source_candidate_id": name,
-                "choice": name,
-                "choice_party": contract["candidates"][name],
-                "total_votes": value,
-                "precincts_reporting": None,
-                "precincts_total": None,
-            }
-        )
-    totals.finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
+        if house_on and record.get("issue") == COUNTY_CERTIFIED:
+            for contest, votes in parsed.get("house", {}).items():
+                for name, value in votes.items():
+                    rows.append(
+                        {
+                            "unit_type": "county",
+                            "county": county["key"],
+                            "contest_id": contest,
+                            "source_contest_id": contest,
+                            "source_candidate_id": name,
+                            "choice": name,
+                            "choice_party": districts[contest][name],
+                            "total_votes": value,
+                            "precincts_reporting": None,
+                            "precincts_total": None,
+                        }
+                    )
+    # Statewide totals are the sum of accepted counties; the state publishes none.
+    adapter = state_adapter("MS")
+    races = adapter.races if house_on else adapter.base_races
+    finish(rows, source, settings, output, stats, reference=reference, races=races)
+    if house_on:
+        house = {r["contest_id"]: set() for r in rows if r["contest_id"] != "MS-US-SEN-2"}
+        for row in rows:
+            if row["contest_id"] in house:
+                house[row["contest_id"]].add(row["county"])
+        # A district is partial while a county mapped to it has no certified House count.
+        stats["house_coverage"] = {
+            contest: sorted(
+                key
+                for key, primary in house_policy()["primary_district"].items()
+                if primary == contest and key not in counties
+            )
+            for contest, counties in sorted(house.items())
+        }
     stats["reference_comparison"]["scope"] = (
         "Three named Senate candidates across accepted county snapshots only; "
         "not a complete statewide comparison and not a write-in comparison."
@@ -693,7 +683,7 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         counties_with_counts=len(accepted),
         county_feed_issues=issues,
         coverage_complete=len(accepted) == 82
-        and all(r["collection_status"] == "current" for r in health),
+        and all(r["collection_status"] == "current" or r["issue"] == "certified" for r in health),
         vote_basis="covered_counties_named_candidates",
         warnings=[
             f"Only {len(accepted)} of 82 counties have accepted counts; "
@@ -702,5 +692,131 @@ def parse(archive_path, source, settings, output, stats, reference=None):
             "write-in tallies and status are stored separately.",
             "All precincts reporting does not mean all absentee/affidavit ballots are counted.",
         ]
-        + (["Some configured county sources are stale or unavailable."] if issues else []),
+        + (["Some configured county sources are stale or unavailable."] if issues else [])
+        + (
+            [
+                "House districts are summed from certified county recaps only; "
+                "a district missing a county is partial."
+            ]
+            if house_on
+            else []
+        ),
     )
+
+
+# Certified results ---------------------------------------------------------------------
+
+# The Secretary of State's certified recap sheet (2024: 2024ElectionRecapSheets.csv): one
+# row per office, candidate and county, with the candidate's statewide total repeated on
+# each. Every county is present, so its Senate counts are the complete statewide result.
+RECAP = "certified-recap.csv"
+RECAP_HEADER = ["County", "Office", "Candidate", "Party", "County Total", "State Total"]
+RECAP_OFFICE = "United States-Senate"
+RECAP_PARTIES = party_names("MS")
+
+
+def parse_recap(archive_path, name, source, settings, output, stats, reference=None):
+    from election_pipeline.parsers import certified
+
+    contract = validate_source(source)
+    raw = certified.read(archive_path, name, settings)
+    with zipfile.ZipFile(archive_path) as archive:
+        # The manual import dates a certified file by its download.
+        downloaded = datetime(*archive.getinfo(name).date_time, tzinfo=timezone.utc)
+    reader = csv.reader(io.StringIO(raw.decode("utf-8-sig"), newline=""), strict=True)
+    if [" ".join(v.split()) for v in next(reader, [])] != RECAP_HEADER:
+        raise ValueError("Unexpected Mississippi recap header")
+    counties = {c["name"].upper(): c for c in contract["counties"]}
+    candidates = contract["candidates"]
+    counts, totals = {}, {}
+    for line, values in enumerate(reader, 2):
+        if line > settings.max_csv_rows + 1 or len(values) != len(RECAP_HEADER):
+            raise ValueError(f"Mississippi recap line {line}: field count or row limit")
+        place, office, choice, party, county_total, state_total = (
+            " ".join(v.split()) for v in values
+        )
+        if office != RECAP_OFFICE:
+            continue
+        county = counties.get(place.upper())
+        if (
+            county is None
+            or choice not in candidates
+            or (RECAP_PARTIES.get(party) != candidates[choice])
+        ):
+            raise ValueError(f"Mississippi recap line {line}: unexpected county or candidate")
+        if (county["key"], choice) in counts:
+            raise ValueError(f"Mississippi recap line {line}: duplicate county and candidate")
+        counts[county["key"], choice] = integer(county_total)
+        if totals.setdefault(choice, integer(state_total)) != integer(state_total):
+            raise ValueError(f"Mississippi recap: {choice} has more than one state total")
+    if len(counts) != len(counties) * len(candidates):
+        raise ValueError("Mississippi recap lacks a county or candidate for the Senate")
+    for choice, total in totals.items():
+        if sum(v for (_, c), v in counts.items() if c == choice) != total:
+            raise ValueError(f"Mississippi recap: {choice}'s counties do not add up")
+
+    def result(county, choice, votes):
+        return {
+            "unit_type": "county" if county else "state",
+            "county": county,
+            "contest_id": "MS-US-SEN-2",
+            "source_contest_id": "MS-US-SEN-2",
+            "source_candidate_id": choice,
+            "choice": choice,
+            "choice_party": candidates[choice],
+            "total_votes": votes,
+            "precincts_reporting": None,
+            "precincts_total": None,
+        }
+
+    rows = [result("", c, totals[c]) for c in candidates]
+    rows += [result(k, c, v) for (k, c), v in sorted(counts.items())]
+    # The state's recap is read for the Senate only; House districts are not taken from it.
+    from election_pipeline.states import state_adapter
+
+    finish(
+        rows,
+        source,
+        settings,
+        output,
+        stats,
+        reference=reference,
+        reconcile=True,
+        races=state_adapter("MS").base_races,
+    )
+    stamp = downloaded.isoformat()
+    health = [
+        {
+            **dict.fromkeys(FEED_FIELDS),
+            "source_line": line,
+            "election_date": source.election_date,
+            "state": "MS",
+            "county": county["key"],
+            "county_fips": county["fips"],
+            "collection_status": "current",
+            "raw_sha256": hashlib.sha256(raw).hexdigest(),
+            "last_attempt_at": stamp,
+            "last_success_at": stamp,
+            "absentee_scope": "included",
+            "affidavit_scope": "included",
+        }
+        for line, county in enumerate(contract["counties"], 2)
+    ]
+    with (output / "county_feeds.csv").open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, FEED_FIELDS)
+        writer.writeheader()
+        writer.writerows(health)
+    stats.update(
+        certified_format="ms_recap",
+        contest_total_reconciliation="passed",
+        county_feed_rows=82,
+        expected_counties=82,
+        configured_counties=82,
+        counties_with_counts=82,
+        county_feed_issues={},
+        coverage_complete=True,
+        vote_basis="reported_votes",
+    )
+
+
+CERTIFIED = {RECAP: parse_recap}

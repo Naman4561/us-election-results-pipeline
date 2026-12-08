@@ -1,82 +1,16 @@
-"""Run the suite in a newly created disposable PostgreSQL database."""
+"""Run the suite in a newly created disposable PostgreSQL database.
 
-import argparse
-import os
-import subprocess
+An alias, so the path production calls keeps working: the command is
+``election_pipeline.commands.check_pipeline`` (``election tools check-pipeline``).
+"""
+
 import sys
-import uuid
 from pathlib import Path
 
-from psycopg import sql
+# Runs from a checkout with nothing installed (the pre-commit hook, a release before its venv).
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from election_pipeline.database import connect, connection_settings
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pattern", default="test*.py", help="Run only matching test modules")
-    args = parser.parse_args()
-    root = Path(__file__).resolve().parents[1]
-    db = connection_settings(root / ".env")
-
-    name = "election_acceptance_" + uuid.uuid4().hex[:16] + "_test"
-
-    created = False
-    code = 1
-
-    try:
-        with connect({**db, "dbname": "postgres"}) as conn:
-            conn.execute(
-                sql.SQL("CREATE DATABASE {} TEMPLATE template0").format(sql.Identifier(name))
-            )
-            created = True
-
-        environment = {
-            **os.environ,
-            "ELECTION_TEST_DATABASE": name,
-        }
-
-        result = subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                "unittest",
-                "discover",
-                "-s",
-                "tests",
-                "--pattern",
-                args.pattern,
-                "-v",
-            ],
-            cwd=root,
-            env=environment,
-            check=False,
-        )
-
-        code = result.returncode
-
-    except Exception as error:
-        print(
-            str(error).replace(db["password"], "[redacted]"),
-            file=sys.stderr,
-        )
-
-    finally:
-        if created:
-            try:
-                with connect({**db, "dbname": "postgres"}) as conn:
-                    conn.execute(sql.SQL("DROP DATABASE {}").format(sql.Identifier(name)))
-
-            except Exception as error:
-                code = 1
-                print(
-                    f"Temporary DB {name} needs cleanup: "
-                    + str(error).replace(db["password"], "[redacted]"),
-                    file=sys.stderr,
-                )
-
-    return code
-
+from election_pipeline.commands.check_pipeline import main  # noqa: E402
 
 if __name__ == "__main__":
     raise SystemExit(main())

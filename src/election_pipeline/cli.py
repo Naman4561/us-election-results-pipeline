@@ -1,4 +1,4 @@
-"""Collect once; use an external scheduler for repeated five-minute runs."""
+"""Collect once; an external scheduler (the worker timer, every 15 minutes) repeats it."""
 
 from __future__ import annotations
 
@@ -13,16 +13,17 @@ from election_pipeline.pipeline import collect_source
 from election_pipeline.settings import load_config
 
 
-def main(argv: list[str] | None = None) -> int:
+def build_parser():
+    """The command's parser; the command reference is generated from it."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="command", required=True)
     listing = commands.add_parser(
         "list-sources", help="Display configured sources without fetching"
     )
-    listing.add_argument("--config", type=Path, default=Path("config/sources.toml"))
+    listing.add_argument("--config", type=Path, default=Path("config"))
     collecting = commands.add_parser("collect", help="Collect one source or all configured sources")
-    collecting.add_argument("--config", type=Path, default=Path("config/sources.toml"))
+    collecting.add_argument("--config", type=Path, default=Path("config"))
     collecting.add_argument("--data-dir", type=Path, default=Path("data"))
     selection = collecting.add_mutually_exclusive_group(required=True)
     selection.add_argument("--source", help="Source identifier in the TOML configuration")
@@ -41,7 +42,7 @@ def main(argv: list[str] | None = None) -> int:
     parsing.add_argument(
         "--config",
         type=Path,
-        default=Path("config/sources.toml"),
+        default=Path("config"),
     )
     parsing.add_argument(
         "--data-dir",
@@ -62,7 +63,7 @@ def main(argv: list[str] | None = None) -> int:
         "load",
         help="Load one verified parser output into PostgreSQL",
     )
-    loading.add_argument("--config", type=Path, default=Path("config/sources.toml"))
+    loading.add_argument("--config", type=Path, default=Path("config"))
     loading.add_argument("--data-dir", type=Path, default=Path("data"))
     loading.add_argument("--env-file", type=Path, default=Path(".env"))
     loading.add_argument("--source", required=True)
@@ -75,7 +76,7 @@ def main(argv: list[str] | None = None) -> int:
     running.add_argument(
         "--config",
         type=Path,
-        default=Path("config/sources.toml"),
+        default=Path("config"),
     )
     running.add_argument("--data-dir", type=Path, default=Path("data"))
     running.add_argument("--env-file", type=Path, default=Path(".env"))
@@ -102,19 +103,50 @@ def main(argv: list[str] | None = None) -> int:
         help="Also publish this replay",
     )
 
-    for name in ("import-county", "county-template"):
-        command = commands.add_parser(name)
-        command.add_argument("--config", type=Path, default=Path("config/sources.toml"))
+    for name, description in (
+        ("import-county", "Import a county's saved report into a county bundle"),
+        ("county-template", "Write a review template for a county's saved report"),
+    ):
+        command = commands.add_parser(name, help=description)
+        command.add_argument("--config", type=Path, default=Path("config"))
         command.add_argument("--source", required=True)
         command.add_argument("--county", required=True)
-        command.add_argument("--file", type=Path, required=True)
+        command.add_argument("--file", type=Path)
+        command.add_argument(
+            "--part",
+            action="append",
+            default=[],
+            metavar="ROLE=PATH",
+            help="A file of a county that posts several (instead of --file)",
+        )
         if name == "import-county":
             command.add_argument("--data-dir", type=Path, default=Path("data"))
             command.add_argument("--review-json", type=Path, required=True)
         else:
             command.add_argument("--output", type=Path, required=True)
 
-    args = parser.parse_args(argv)
+    convert = commands.add_parser(
+        "convert-import", help="Build a county bundle from the import zip a source holds"
+    )
+    convert.add_argument("--config", type=Path, default=Path("config"))
+    convert.add_argument("--source", required=True)
+    convert.add_argument("--data-dir", type=Path, default=Path("data"))
+    convert.add_argument("--raw-sha256", help="The zip's hash, for a source with no state")
+
+    house = commands.add_parser("ms-house", help="Turn Mississippi's House districts on or off")
+    house.add_argument("--config", type=Path, default=Path("config"))
+    house.add_argument("--source", required=True)
+    house.add_argument("--data-dir", type=Path, default=Path("data"))
+    switch = house.add_mutually_exclusive_group(required=True)
+    switch.add_argument("--enable", action="store_true")
+    switch.add_argument("--disable", action="store_true")
+    house.add_argument("--allow-missing", action="append", default=[], metavar="COUNTY")
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
     try:
         settings, sources = load_config(args.config)
         if args.command == "list-sources":
@@ -135,17 +167,36 @@ def main(argv: list[str] | None = None) -> int:
         if args.command in ("import-county", "county-template"):
             from election_pipeline.county_import import import_county, write_template
 
+            if bool(args.part) == bool(args.file):
+                raise ValueError(
+                    "Give the county's file (--file), or one --part for each of its files"
+                )
+            files = dict(part.split("=", 1) for part in args.part) if args.part else args.file
             if args.command == "county-template":
-                result = write_template(sources[args.source], args.county, args.file, args.output)
+                result = write_template(sources[args.source], args.county, files, args.output)
             else:
                 result = import_county(
                     sources[args.source],
                     settings,
                     args.data_dir,
                     args.county,
-                    args.file,
+                    files,
                     args.review_json,
                 )
+            print(json.dumps(result, sort_keys=True))
+            return 0
+        if args.command == "convert-import":
+            from election_pipeline.county_import import convert_import
+
+            result = convert_import(sources[args.source], settings, args.data_dir, args.raw_sha256)
+            print(json.dumps(result, sort_keys=True))
+            return 0
+        if args.command == "ms-house":
+            from election_pipeline.county_import import set_house
+
+            result = set_house(
+                sources[args.source], settings, args.data_dir, args.enable, args.allow_missing
+            )
             print(json.dumps(result, sort_keys=True))
             return 0
         if args.command == "run":

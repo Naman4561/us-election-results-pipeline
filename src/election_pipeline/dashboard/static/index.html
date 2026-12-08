@@ -5,11 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Unofficial 2026 election returns from official state sources."
+      content="2026 election returns from official state sources: unofficial until each state certifies, then its official results."
     />
     <title>2026 Election Results</title>
-    <link rel="stylesheet" href="/app.css?v=mississippi1" />
-    <script type="module" src="/app.js?v=mississippi1"></script>
+    <link rel="stylesheet" href="/app.css?v=official1" />
+    <script type="module" src="/app.js?v=official1"></script>
   </head>
   <body>
     <header>
@@ -100,6 +100,15 @@
                   <rect width="2" height="8" fill="#b9c4d3" />
                 </pattern>
                 <pattern
+                  id="awaiting-certified"
+                  patternUnits="userSpaceOnUse"
+                  width="6"
+                  height="6"
+                >
+                  <rect width="6" height="6" fill="#e9edf3" />
+                  <circle cx="3" cy="3" r="1.2" fill="#8a9bb2" />
+                </pattern>
+                <pattern
                   id="tie"
                   patternUnits="userSpaceOnUse"
                   width="6"
@@ -139,9 +148,13 @@
             ><span><i class="blank"></i>Awaiting votes</span
             ><span><i class="no-election"></i>No election</span
             ><span><i class="uncovered"></i>Outside coverage</span
+            ><span
+              ><i class="awaiting-certified"></i>Awaiting certified
+              results</span
             ><span><i class="tie"></i>Tie / party unknown</span
             ><span><i class="unavailable"></i>Data unavailable</span
-            ><span><i class="partial"></i>Partial county coverage</span>
+            ><span><i class="partial"></i>Partial county coverage</span
+            ><span><i class="unopposed"></i>Unopposed seat</span>
           </div>
           <div class="map-footer">
             <span id="coverage-label"></span
@@ -159,8 +172,9 @@
           <p id="result-scope" class="eyebrow">OUR COVERAGE</p>
           <h2 id="result-title">U.S. Senate</h2>
           <p id="result-subtitle">United States</p>
+          <p id="result-runoff" class="runoff" hidden></p>
           <div id="result-content" aria-live="polite"></div>
-          <div class="results-note">
+          <div id="results-note" class="results-note">
             Reported candidate votes are not ballot turnout. These are
             unofficial returns; no projections or race calls.
           </div>

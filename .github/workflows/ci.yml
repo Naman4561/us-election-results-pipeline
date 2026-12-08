@@ -5,29 +5,96 @@ permissions:
   contents: read
 
 jobs:
+  # Production runs Linux: its suite is split into four parts that run at once, and
+  # "test (ubuntu-latest)" below is the one job scripts/ship_release.sh waits for. It passes
+  # only when the lint job and every part did (a part that never ran counts as failed).
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -c constraints.txt -r requirements-dev.txt
+      - run: python -m ruff check .
+      - run: python -m ruff format --check .
+
+  unit:
+    name: unit-${{ matrix.shard }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -c constraints.txt -e ".[postgres,transform,dashboard,deployment]" -r requirements-dev.txt
+      - name: Unit tests
+        shell: bash
+        run: |
+          set -o pipefail
+          python scripts/check_pipeline.py --without-database --shard ${{ matrix.shard }}/4 2>&1 | tee unittest.log
+      # Job logs need a GitHub login; annotations are public, so failures are readable
+      # from the checks API too.
+      - name: Annotate test failures
+        if: failure()
+        shell: bash
+        run: |
+          [ -f unittest.log ] || exit 0
+          { grep -E "^(FAIL|ERROR):" unittest.log | cut -c1-200 | sort -u | head -80
+            echo "-----"
+            grep -E -A25 "^(FAIL|ERROR):" unittest.log | head -100; } | tr -d '\r' \
+            | python -c "import sys; t = sys.stdin.read().replace('%', '%25').replace('\n', '%0A'); print('::error title=Unit test failures::' + (t or 'none parsed; see the log'))"
+
+  ubuntu:
+    name: test (ubuntu-latest)
+    needs: [lint, unit]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "lint: ${{ needs.lint.result }}, unit tests: ${{ needs.unit.result }}"
+          [ "${{ needs.lint.result }}" = success ] && [ "${{ needs.unit.result }}" = success ]
+
   test:
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.12"
       - run: python -m pip install -c constraints.txt -e ".[postgres,transform,dashboard,deployment]" -r requirements-dev.txt
       - run: python -m ruff check .
       - run: python -m ruff format --check .
-      - run: python -m unittest discover -s tests -v
+      - name: Unit tests
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m unittest discover -s tests -v --durations 15 2>&1 | tee unittest.log
+      - name: Annotate test failures
+        if: failure()
+        shell: bash
+        run: |
+          [ -f unittest.log ] || exit 0
+          { grep -E "^(FAIL|ERROR):" unittest.log | cut -c1-200 | sort -u | head -80
+            echo "-----"
+            grep -E -A25 "^(FAIL|ERROR):" unittest.log | head -100; } | tr -d '\r' \
+            | python -c "import sys; t = sys.stdin.read().replace('%', '%25').replace('\n', '%0A'); print('::error title=Unit test failures::' + (t or 'none parsed; see the log'))"
 
   dashboard:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.12"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: "24"
           cache: npm
@@ -36,7 +103,14 @@ jobs:
       - run: npm run format:check
       - run: npm test
 
+  # The unit-test jobs run everything else; this runs only the database tests, split in
+  # three. scripts/ship_release.sh waits for all three by name.
   postgres:
+    name: postgres-${{ matrix.shard }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -56,9 +130,20 @@ jobs:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ci-disposable-password
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.12"
       - run: python -m pip install -c constraints.txt -e ".[postgres,transform,dashboard,deployment]" -r requirements-dev.txt
-      - run: python scripts/check_pipeline.py
+      - name: Database tests
+        shell: bash
+        run: |
+          set -o pipefail
+          python scripts/check_pipeline.py --database-only --shard ${{ matrix.shard }}/3 2>&1 | tee unittest.log
+      - name: Annotate test failures
+        if: failure()
+        shell: bash
+        run: |
+          [ -f unittest.log ] || exit 0
+          grep -E -A25 "^(FAIL|ERROR):" unittest.log | head -150 | tr -d '\r' \
+            | python -c "import sys; t = sys.stdin.read().replace('%', '%25').replace('\n', '%0A'); print('::error title=Database test failures::' + (t or 'none parsed; see the log'))"

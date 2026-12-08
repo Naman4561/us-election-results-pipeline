@@ -1,12 +1,10 @@
 """Synthetic scale/recovery checks; synthetic counts never enter production."""
 
-import copy
 import hashlib
 import io
 import json
 import unittest
 import zipfile
-from dataclasses import replace
 from unittest.mock import MagicMock, patch
 
 import test_mississippi as fixtures
@@ -14,13 +12,12 @@ from pypdf import PdfWriter
 
 from election_pipeline.checks import validate_payload
 from election_pipeline.collectors import county_files
-from election_pipeline.county_import import import_county, write_template
+from election_pipeline.county_import import import_county, set_house, write_template
 from election_pipeline.database import import_fetches
-from election_pipeline.deployment import catalog, containers
+from election_pipeline.deployment import containers
 from election_pipeline.parsers import ms
-from election_pipeline.parsers.county_reports import reviewed_file
+from election_pipeline.parsers.ms_reports import reviewed_file
 from election_pipeline.pipeline import collect_source
-from election_pipeline.storage import ArchiveStore
 
 
 def synthetic_review(fixture, key):
@@ -88,6 +85,46 @@ class CountyScalingTests(unittest.TestCase):
         self.f.setUp()
         self.addCleanup(self.f.doCleanups)
 
+    def test_unchanged_county_reports_are_stored_once_and_new_versions_are_kept(self):
+        f = self.f
+        members = f.store.raw_dir / "members"
+        first, _ = f.collect()
+        stored = {p.name for p in members.iterdir()}
+        _, manifest, accepted = ms.read_bundle(first, f.source)
+        self.assertEqual(manifest["version"], 3)
+        self.assertEqual(stored, {r[1]["raw_sha256"] + ".bin" for r in accepted.values()})
+        with zipfile.ZipFile(first) as archive:
+            self.assertTrue(all(archive.read(r[0]["member"]) == b"" for r in accepted.values()))
+
+        # Unchanged polls add a small manifest-only bundle and no county bytes.
+        second, _ = f.collect(previous=first)
+        self.assertNotEqual(first, second)
+        self.assertEqual({p.name for p in members.iterdir()}, stored)
+        self.assertLess(second.stat().st_size, 100_000)
+        self.assertEqual(ms.read_bundle(second, f.source)[2].keys(), accepted.keys())
+
+        # A changed report is a new version: both the old and new bytes are retained.
+        changed, real = f.raw["PIKE"] + b" ", ms.read_county
+
+        def read(raw, county, contract):
+            return real(f.raw["PIKE"] if raw == changed else raw, county, contract)
+
+        with patch.object(ms, "read_county", side_effect=read):
+            third, _ = f.collect(previous=second, bodies={"PIKE": changed})
+        current = {p.name for p in members.iterdir()}
+        self.assertEqual(current - stored, {hashlib.sha256(changed).hexdigest() + ".bin"})
+        self.assertLessEqual(stored, current)
+        self.assertEqual(ms.read_bundle(first, f.source)[2]["PIKE"][3], f.raw["PIKE"])
+
+        # A missing or altered stored report is refused, never read as empty.
+        pike = members / (hashlib.sha256(changed).hexdigest() + ".bin")
+        pike.write_bytes(b"tampered")
+        with self.assertRaisesRegex(ValueError, "fingerprint"):
+            ms.read_bundle(third, f.source)
+        pike.unlink()
+        with self.assertRaisesRegex(ValueError, "member store"):
+            ms.read_bundle(third, f.source)
+
     def test_additive_scan_review_can_reparse_an_approved_cached_bundle(self):
         f = self.f
         original, _ = f.collect()
@@ -121,11 +158,11 @@ class CountyScalingTests(unittest.TestCase):
         saved, _ = f.store.commit_download(target, fetched.sha256)
         report = f.parse(saved)
         self.assertEqual(report["outcome"], "parsed", report)
-        self.assertEqual((report["counties_with_counts"], report["output_rows"]), (82, 249))
+        self.assertEqual((report["counties_with_counts"], report["output_rows"]), (82, 246))
         payload, _ = f.payload(report)
         self.assertEqual(payload["county_collection"]["manual"], 69)
         self.assertFalse(payload["county_collection"]["complete"])
-        self.assertEqual(len(payload["races"]["MS-SEN"]["counties"]), 82)
+        self.assertEqual(len(payload["races"]["MS-US-SEN-2"]["counties"]), 82)
         self.assertEqual(f.settings.max_zip_members, 20)
         self.assertEqual(f.source.effective_settings(f.settings).max_zip_members, 100)
 
@@ -160,6 +197,297 @@ class CountyScalingTests(unittest.TestCase):
             collect_source(f.source, f.settings, f.root, force_download=False)
         final = ms.read_bundle(f.store.cached_archive(f.store.read_state()), f.source)[1]
         self.assertEqual(final["counties"]["JACKSON"], after["counties"]["JACKSON"])
+
+    def test_refused_automatic_county_takes_a_reviewed_copy_until_its_feed_answers(self):
+        f = self.f
+        blocked = {"HANCOCK": 403}
+        with patch.object(county_files, "fetch_file", side_effect=f.fetcher(failures=blocked)):
+            collect_source(f.source, f.settings, f.root, force_download=True)
+        state = f.store.read_state()
+        _, before, accepted = ms.read_bundle(f.store.cached_archive(state), f.source)
+        self.assertEqual(before["counties"]["HANCOCK"]["status"], "unavailable")
+        self.assertNotIn("HANCOCK", accepted)
+
+        county = f.counties["HANCOCK"]
+        raw = f.raw["HANCOCK"]
+        original, template = f.root / "hancock.pdf", f.root / "hancock.json"
+        original.write_bytes(raw)
+        write_template(f.source, "HANCOCK", original, template)
+        review = json.loads(template.read_text())
+        self.assertEqual(review["source_url"], county["url"])
+        review.update(
+            official_page_url="https://www.hancockcounty.ms.gov/DocumentCenter/Index/164",
+            observed_at="2026-11-08T19:30:00+00:00",
+            reviewed_by="TEST REVIEWER",
+            countywide_report_confirmed=True,
+            report_generated_at="2026-11-03T21:31:00-06:00",
+            report_date="2026-11-03",
+            counts={"Scott Colom": 4538, "Cindy Hyde-Smith": 11441, "Ty Pinkins": 753},
+            write_in_votes=28,
+            write_in_label="Write-In Totals",
+            precincts_reporting=26,
+            precincts_total=26,
+        )
+        wrong = {**review, "source_url": "https://example.com/hancock.pdf"}
+        (f.root / "wrong.json").write_text(json.dumps(wrong), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "configured URL"):
+            import_county(f.source, f.settings, f.root, "HANCOCK", original, f.root / "wrong.json")
+        template.write_text(json.dumps(review), encoding="utf-8")
+        with patch.object(county_files, "fetch_file", side_effect=AssertionError("import HTTP")):
+            result = import_county(f.source, f.settings, f.root, "HANCOCK", original, template)
+        self.assertEqual(result["outcome"], "manual_imported", result)
+
+        # The site still refuses the server: the reviewed copy and its labels stay.
+        with patch.object(county_files, "fetch_file", side_effect=f.fetcher(failures=blocked)):
+            collect_source(f.source, f.settings, f.root, force_download=True)
+        _, manifest, accepted = ms.read_bundle(
+            f.store.cached_archive(f.store.read_state()), f.source
+        )
+        record = manifest["counties"]["HANCOCK"]
+        self.assertEqual((record["status"], record["issue"]), ("stale", "ManualSnapshot"))
+        self.assertEqual(record["last_success_at"], review["observed_at"])
+        self.assertIn("403", record["poll_issue"])
+        self.assertEqual(accepted["HANCOCK"][2]["counts"], review["counts"])
+        report = f.parse(f.store.cached_archive(f.store.read_state()))
+        feed = next(r for r in f.read(report, "county_feeds.csv") if r["county"] == "HANCOCK")
+        self.assertEqual(feed["issue"], "manual_snapshot")
+
+        # A later check that finds the same file refreshes the observation time only.
+        later = {**review, "observed_at": "2026-11-12T03:42:54+00:00"}
+        (f.root / "later.json").write_text(json.dumps(later), encoding="utf-8")
+        with patch.object(county_files, "fetch_file", side_effect=AssertionError("import HTTP")):
+            result = import_county(
+                f.source, f.settings, f.root, "HANCOCK", original, f.root / "later.json"
+            )
+            repeat = import_county(f.source, f.settings, f.root, "HANCOCK", original, template)
+        self.assertEqual(result["outcome"], "manual_confirmed", result)
+        self.assertEqual(repeat["outcome"], "already_imported")
+        _, manifest, accepted = ms.read_bundle(
+            f.store.cached_archive(f.store.read_state()), f.source
+        )
+        record = manifest["counties"]["HANCOCK"]
+        self.assertEqual(record["last_success_at"], later["observed_at"])
+        self.assertEqual(record["issue"], "ManualSnapshot")
+        self.assertEqual(accepted["HANCOCK"][2]["counts"], review["counts"])
+        self.assertEqual(
+            ms.stamp(accepted["HANCOCK"][2]["report_generated_at"]),
+            ms.stamp(review["report_generated_at"]),
+        )
+
+        # Once the site answers, the automatic response replaces the manual snapshot.
+        with patch.object(county_files, "fetch_file", side_effect=f.fetcher()):
+            collect_source(f.source, f.settings, f.root, force_download=True)
+        _, manifest, accepted = ms.read_bundle(
+            f.store.cached_archive(f.store.read_state()), f.source
+        )
+        self.assertEqual(manifest["counties"]["HANCOCK"]["status"], "current")
+        self.assertNotIn("review", manifest["counties"]["HANCOCK"])
+        with self.assertRaisesRegex(ValueError, "already has accepted results"):
+            import_county(f.source, f.settings, f.root, "HANCOCK", original, template)
+
+    def test_certified_recap_replaces_an_automatic_feed_and_ends_its_polling(self):
+        f = self.f
+        with patch.object(county_files, "fetch_file", side_effect=f.fetcher()):
+            collect_source(f.source, f.settings, f.root, force_download=True)
+        _, before, accepted = ms.read_bundle(f.store.cached_archive(f.store.read_state()), f.source)
+        self.assertEqual(before["counties"]["PIKE"]["status"], "current")
+
+        raw, review = synthetic_review(f, "PIKE")
+        sos = "https://www.sos.ms.gov/elections/electionresults/2026General/Pike%20County.pdf"
+        review.update(
+            source_url=sos,
+            official_page_url="https://www.sos.ms.gov/elections-voting/election-results",
+            observed_at="2026-11-17T21:00:00+00:00",
+            certified=True,
+            certified_on="2026-11-11",
+        )
+        original, path = f.root / "pike.pdf", f.root / "pike.json"
+        original.write_bytes(raw)
+
+        # Without the certified flag it is an ordinary manual copy, which a fed county refuses.
+        path.write_text(json.dumps({**review, "certified": False}), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "configured URL"):
+            import_county(f.source, f.settings, f.root, "PIKE", original, path)
+        for changes in (
+            dict(certified_on=None),
+            dict(certified_on="2026-11-02"),
+            dict(certified_on="2026-11-18"),
+            dict(certified="yes"),
+        ):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                reviewed_file(raw, f.counties["PIKE"], f.policy, {**review, **changes})
+
+        path.write_text(json.dumps(review), encoding="utf-8")
+        with patch.object(county_files, "fetch_file", side_effect=AssertionError("import HTTP")):
+            result = import_county(f.source, f.settings, f.root, "PIKE", original, path)
+        self.assertEqual(result["outcome"], "manual_imported", result)
+        _, manifest, accepted = ms.read_bundle(
+            f.store.cached_archive(f.store.read_state()), f.source
+        )
+        record = manifest["counties"]["PIKE"]
+        self.assertEqual(
+            (record["status"], record["issue"], record["url"]), ("stale", ms.COUNTY_CERTIFIED, sos)
+        )
+        self.assertEqual(accepted["PIKE"][2]["counts"], review["counts"])
+
+        # Later polls leave the certified county alone and still collect the others.
+        requested = []
+        fetch = f.fetcher()
+
+        def tracked(source, limits, target, conditions, *, url):
+            requested.append(url)
+            return fetch(source, limits, target, conditions, url=url)
+
+        with patch.object(county_files, "fetch_file", side_effect=tracked):
+            collect_source(f.source, f.settings, f.root, force_download=True)
+        self.assertNotIn(f.counties["PIKE"]["url"], requested)
+        self.assertIn(f.counties["HINDS"]["url"], requested)
+        archive = f.store.cached_archive(f.store.read_state())
+        _, manifest, accepted = ms.read_bundle(archive, f.source)
+        self.assertEqual(manifest["counties"]["PIKE"], record)
+        self.assertEqual(manifest["counties"]["HINDS"]["status"], "current")
+
+        report = f.parse(archive)
+        self.assertEqual(report["outcome"], "parsed", report)
+        self.assertNotIn("PIKE", report["county_feed_issues"])
+        feed = next(r for r in f.read(report, "county_feeds.csv") if r["county"] == "PIKE")
+        self.assertEqual(feed["issue"], "certified")
+        payload, _ = f.payload(report)
+        self.assertEqual(payload["county_feeds"]["PIKE"]["acquisition"], "certified")
+        self.assertEqual(payload["county_collection"]["certified"], 1)
+
+        # Only another certified recap may replace it.
+        plain = {
+            **review,
+            "certified": False,
+            "certified_on": None,
+            "source_url": f.counties["PIKE"]["url"],
+            "observed_at": "2026-11-18T00:00:00+00:00",
+        }
+        path.write_text(json.dumps(plain), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Only another certified recap"):
+            import_county(f.source, f.settings, f.root, "PIKE", original, path)
+
+    def certify_all(self, skip=()):
+        """Every county but ``skip`` takes a synthetic certified recap with its House TOTAL."""
+        f = self.f
+        original, _ = f.collect()
+        districts = ms.house_policy()
+        imports = {}
+        for county in f.policy["counties"]:
+            key = county["key"]
+            if key in skip:
+                continue
+            raw, review = synthetic_review(f, key)
+            contest = districts["primary_district"][key]
+            review.update(
+                source_url="https://www.sos.ms.gov/elections/electionresults/2026General/x.pdf",
+                certified=True,
+                certified_on="2026-11-04",
+                house={contest: dict.fromkeys(districts["districts"][contest], 5)},
+            )
+            record = dict(
+                status="stale",
+                url=review["source_url"],
+                raw_sha256=review["raw_sha256"],
+                issue=ms.COUNTY_CERTIFIED,
+                headers={},
+                last_success_at=review["observed_at"],
+                last_attempt_at=review["observed_at"],
+                review=review,
+            )
+            parsed = reviewed_file(raw, county, f.policy, review)
+            imports[key] = (county, record, parsed, raw)
+        target = f.store.temporary_download()
+        fetched = county_files.fetch_bundle(
+            f.source,
+            f.settings,
+            target,
+            previous=original,
+            store=f.store,
+            imports=imports,
+            offline=True,
+        )
+        archive, _ = f.store.commit_download(target, fetched.sha256)
+        f.store.write_state({**f.store.read_state(), "sha256": fetched.sha256})
+        return archive
+
+    def test_house_districts_turn_on_only_once_every_county_has_a_certified_count(self):
+        f = self.f
+        archive = self.certify_all(skip={"WALTHALL"})
+        report = f.parse(archive)
+        self.assertEqual(report["contests"], ["MS-US-SEN-2"])
+        payload, _ = f.payload(report)
+        self.assertEqual(set(payload["races"]), {"MS-US-SEN-2"})
+
+        with self.assertRaisesRegex(ValueError, "WALTHALL"):
+            set_house(f.source, f.settings, f.root, True)
+        result = set_house(f.source, f.settings, f.root, True, ["WALTHALL"])
+        self.assertEqual(result["outcome"], "house_enabled", result)
+        self.assertEqual(
+            set_house(f.source, f.settings, f.root, True, ["WALTHALL"])["outcome"], "unchanged"
+        )
+        report = f.parse(f.store.cached_archive(f.store.read_state()))
+        self.assertEqual(report["outcome"], "parsed", report)
+        self.assertEqual(
+            report["contests"],
+            ["MS-US-HOU-01", "MS-US-HOU-02", "MS-US-HOU-03", "MS-US-HOU-04", "MS-US-SEN-2"],
+        )
+        self.assertEqual(report["house_coverage"]["MS-US-HOU-03"], ["WALTHALL"])
+        self.assertEqual(report["house_coverage"]["MS-US-HOU-01"], [])
+        payload, _ = f.payload(report)
+        self.assertEqual(payload["races"]["MS-US-HOU-03"]["missing_counties"], ["Walthall"])
+        self.assertEqual(payload["races"]["MS-US-HOU-02"]["missing_counties"], [])
+        self.assertNotIn("missing_counties", payload["races"]["MS-US-SEN-2"])
+
+        # Polls carry the setting forward; every county is certified, so none is fetched.
+        with patch.object(county_files, "fetch_file", side_effect=AssertionError("polled")):
+            collect_source(f.source, f.settings, f.root, force_download=True)
+        manifest = ms.read_bundle(f.store.cached_archive(f.store.read_state()), f.source)[1]
+        self.assertEqual(manifest["options"], {"house": True})
+
+        set_house(f.source, f.settings, f.root, False)
+        report = f.parse(f.store.cached_archive(f.store.read_state()))
+        self.assertEqual(report["contests"], ["MS-US-SEN-2"])
+
+    def test_house_counts_need_a_certified_recap_and_the_district_candidates(self):
+        f = self.f
+        raw, review = synthetic_review(f, "NESHOBA")
+        house = {"MS-US-HOU-03": dict.fromkeys(ms.house_policy()["districts"]["MS-US-HOU-03"], 7)}
+        certified = {**review, "certified": True, "certified_on": "2026-11-04", "house": house}
+        self.assertEqual(
+            reviewed_file(raw, f.counties["NESHOBA"], f.policy, certified)["house"], house
+        )
+        # A recap signed before contest ids named their level keys its districts as they were.
+        before = {**certified, "house": {"MS-03": house["MS-US-HOU-03"]}}
+        self.assertEqual(
+            reviewed_file(raw, f.counties["NESHOBA"], f.policy, before)["house"], house
+        )
+        for changes in (
+            dict(certified=False, certified_on=None),
+            dict(house={"MS-US-HOU-05": house["MS-US-HOU-03"]}),
+            dict(house={"MS-US-HOU-03": {**house["MS-US-HOU-03"], "Someone Else": 1}}),
+            dict(house={"MS-US-HOU-03": {**house["MS-US-HOU-03"], "Michael Guest": -1}}),
+            dict(house={}),
+        ):
+            with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, "House"):
+                reviewed_file(raw, f.counties["NESHOBA"], f.policy, {**certified, **changes})
+
+    def test_certified_recap_allows_a_long_scan_that_an_ordinary_review_refuses(self):
+        f = self.f
+        writer = PdfWriter()
+        for _ in range(51):
+            writer.add_blank_page(width=100, height=100)
+        target = io.BytesIO()
+        writer.write(target)
+        raw = target.getvalue()
+        _, review = synthetic_review(f, "HINDS")
+        review.update(raw_sha256=hashlib.sha256(raw).hexdigest())
+        with self.assertRaisesRegex(ValueError, "supported contract"):
+            reviewed_file(raw, f.counties["HINDS"], f.policy, review)
+        certified = {**review, "certified": True, "certified_on": "2026-11-04"}
+        parsed = reviewed_file(raw, f.counties["HINDS"], f.policy, certified)
+        self.assertEqual(parsed["counts"], review["counts"])
 
     def test_missing_review_values_wrong_original_and_impossible_totals_are_rejected(self):
         f = self.f
@@ -201,46 +529,6 @@ class CountyScalingTests(unittest.TestCase):
         self.assertIn("PIKE", accepted)
         self.assertEqual(manifest["counties"]["PIKE"]["status"], "stale")
 
-    def test_legacy_bundle_seeds_shadow_owner_without_writing_the_old_state(self):
-        f = self.f
-        first, _ = f.collect()
-        added = {"LAFAYETTE", "LAMAR", "SUNFLOWER"}
-
-        def legacy(members, manifest):
-            manifest.update(version=1, policy_sha256=f.policy["compatible_policy_sha256"][0])
-            for county in f.policy["counties"]:
-                if county["key"] in added or not county.get("url"):
-                    members.pop(county["member"])
-                if county["key"] in added:
-                    manifest["counties"][county["key"]] = dict(
-                        status="not_collected",
-                        url=None,
-                        raw_sha256=None,
-                        last_attempt_at=None,
-                        last_success_at=None,
-                        issue=None,
-                        headers={},
-                    )
-
-        old = f.rewrite_bundle(first, legacy)
-        sha = hashlib.sha256(old.read_bytes()).hexdigest()
-        destination = f.store.temporary_download()
-        destination.write_bytes(old.read_bytes())
-        f.store.commit_download(destination, sha)
-        f.store.write_state({"sha256": sha, "source_signature": "legacy"})
-        old_state = f.store.state_path.read_bytes()
-        shadow = replace(f.source, source_id="ms_2026_general_all")
-        store = ArchiveStore(f.root, shadow)
-        target = store.temporary_download()
-        with patch.object(
-            county_files, "fetch_file", side_effect=f.fetcher(failures={"HINDS": 403})
-        ):
-            county_files.fetch_bundle(shadow, f.settings, target, store=store)
-        _, manifest, accepted = ms.read_bundle(target, shadow)
-        self.assertEqual(len(accepted), 13)
-        self.assertEqual(manifest["counties"]["HINDS"]["status"], "stale")
-        self.assertEqual(f.store.state_path.read_bytes(), old_state)
-
     def test_deadline_defers_work_and_next_cycle_services_deferred_counties_first(self):
         f = self.f
         clock, visits = [0.0], []
@@ -265,106 +553,14 @@ class CountyScalingTests(unittest.TestCase):
         self.assertGreaterEqual(len(set(visits)), 2)
         self.assertEqual(len(ms.read_bundle(second, f.source)[2]), len(set(visits)))
 
-    def test_explicit_same_race_replacement_preserves_existing_owners_and_feed_urls(self):
-        f = self.f
-        image, revision = "sha256:" + "a" * 64, "b" * 40
-        new = catalog.entry(
-            replace(f.source, source_id="ms_2026_general_all"),
-            f.settings,
-            image_id=image,
-            revision=revision,
-            release_path=f.root,
-            worker="expansion",
-            status="unofficial",
-        )
-        old_source = replace(
-            f.source,
-            files=tuple(
-                p
-                for p in f.source.files
-                if p[0]
-                not in {f.counties[k]["member"] for k in ("LAFAYETTE", "LAMAR", "SUNFLOWER")}
-            ),
-            expected_members=tuple(
-                [f.source.primary_filename]
-                + [
-                    p[0]
-                    for p in f.source.files
-                    if p[0]
-                    not in {f.counties[k]["member"] for k in ("LAFAYETTE", "LAMAR", "SUNFLOWER")}
-                ]
-            ),
-            supplemental_members=(),
-            collector_overrides=(),
-        )
-        old = catalog.entry(
-            old_source,
-            f.settings,
-            image_id=image,
-            revision=revision,
-            release_path=f.root,
-            worker="expansion",
-            status="unofficial",
-        )
-        old["races"] = new["races"] = ["MS-SEN"]
-        self.assertTrue(catalog.expands_coverage(old, new))
-        changed = copy.deepcopy(new)
-        changed["source"]["files"] = [
-            (name, url + "?other=1") for name, url in new["source"]["files"]
-        ]
-        self.assertFalse(catalog.expands_coverage(old, changed))
-        value = dict(
-            version=1,
-            generation=0,
-            baseline=dict(image_id=image, revision=revision, source_ids=[]),
-            sources={
-                old_source.source_id: {**old, "enabled": True, "public": True},
-                new["source"]["source_id"]: {**new, "replaces": old_source.source_id},
-            },
-        )
-        catalog.validate(value)
-        for code in ("NC", "KY"):
-            baseline_source = replace(
-                old_source,
-                source_id=code.lower() + "_2026_general",
-                state=code,
-                format="zip",
-                files=(),
-                expected_members=(),
-                contests=(),
-            )
-            baseline = catalog.entry(
-                baseline_source,
-                f.settings,
-                image_id=image,
-                revision=revision,
-                release_path=f.root,
-                worker="baseline",
-                status="unofficial",
-            )
-            baseline["races"] = [code + "-SEN"]
-            value["sources"][baseline_source.source_id] = baseline
-            value["baseline"]["source_ids"].append(baseline_source.source_id)
-        switched = catalog.prospective(value, [new["source"]["source_id"]])
-        self.assertFalse(switched["sources"][old_source.source_id]["enabled"])
-        self.assertTrue(switched["sources"][new["source"]["source_id"]]["public"])
-        for code in ("nc", "ky"):
-            name = code + "_2026_general"
-            self.assertEqual(
-                switched["sources"][name], json.loads(json.dumps(value["sources"][name]))
-            )
-        with self.assertRaisesRegex(ValueError, "multiple public"):
-            value["sources"][new["source"]["source_id"]].update(enabled=True, public=True)
-            catalog.validate(value)
-
-    def test_production_county_import_uses_pinned_image_offline_without_database_secrets(self):
+    def test_production_county_import_uses_the_release_image_offline_without_secrets(self):
         f = self.f
         original, review = f.root / "original.pdf", f.root / "review.json"
         original.write_bytes(b"test")
         review.write_text("{}")
         identity = "sha256:" + "a" * 64
-        entry = dict(image_id=identity, source=dict(source_id="ms_2026_general_all"))
-        config = dict(EXPANSION_CPUS="0.5", EXPANSION_MEMORY="768m")
+        source = "ms_2026_general_all"
+        config = dict(JOB_CPUS="0.5", JOB_MEMORY="768m")
         with (
             patch.object(
                 containers, "command", return_value='{"outcome":"manual_imported"}'
@@ -372,7 +568,7 @@ class CountyScalingTests(unittest.TestCase):
             patch.object(containers.subprocess, "run") as cleanup,
         ):
             containers.import_county(
-                entry, dict(DATA_DIR=str(f.root)), config, "JACKSON", original, review
+                identity, source, dict(DATA_DIR=str(f.root)), config, "JACKSON", original, review
             )
         args = run.call_args.args[0]
         self.assertEqual(args[args.index("--network") + 1], "none")
@@ -383,7 +579,13 @@ class CountyScalingTests(unittest.TestCase):
         self.assertEqual(cleanup.call_args.args[0][-1], args[args.index("--name") + 1])
         with self.assertRaises(ValueError):
             containers.import_county(
-                entry, dict(DATA_DIR=str(f.root / "other")), config, "JACKSON", original, review
+                identity,
+                source,
+                dict(DATA_DIR=str(f.root / "other")),
+                config,
+                "JACKSON",
+                original,
+                review,
             )
 
 

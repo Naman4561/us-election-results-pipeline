@@ -2,20 +2,24 @@
 
 import re
 import zipfile
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
-from election_pipeline.parsers.html import Tree
+from election_pipeline.htmltree import Tree
+from election_pipeline.parsers.readers import formatted_count, party, row
+from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.scope import verify_scope
-from election_pipeline.parsers.structured import formatted_count, party, row
-from election_pipeline.parsers.totals import database_row, finish, load_contract  # noqa: F401
 from election_pipeline.states import state_adapter
+
+# The Secretary of State prints Central time. The reporting window starts after DST
+# ended on November 1, 2026, so it is CST throughout.
+CENTRAL = timezone(timedelta(hours=-6))
 
 
 def race_name(name):
     if name in {"United States Senate", "Governor / Lt. Governor"}:
-        return {"United States Senate": "KS-SEN", "Governor / Lt. Governor": "KS-GOV"}[name]
+        return {"United States Senate": "KS-US-SEN-2", "Governor / Lt. Governor": "KS-ST-GOV"}[name]
     match = re.fullmatch(r"United States House of Representatives (\d+)", name)
-    return f"KS-{int(match[1]):02}" if match else None
+    return f"KS-US-HOU-{int(match[1]):02}" if match else None
 
 
 def candidate(raw):
@@ -141,8 +145,12 @@ def parse(archive_path, source, settings, output, stats, reference=None):
                 )
             if found != set(official):
                 raise ValueError("Missing Kansas county candidate")
-        if not counties or (race in {"KS-SEN", "KS-GOV"} and len(counties) != 105):
+        if not counties or (race in {"KS-US-SEN-2", "KS-ST-GOV"} and len(counties) != 105):
             raise ValueError("Kansas map must identify all 105 counties, including unreported ones")
         verify_scope("KS", race, list(official), counties)
-    finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
-    stats.update(source_update_text=timestamps[0].text, contest_total_reconciliation="passed")
+    finish(rows, source, settings, output, stats, reference=reference)
+    stats.update(
+        source_update_text=timestamps[0].text,
+        source_generated_at=updated.replace(tzinfo=CENTRAL).isoformat(),
+        contest_total_reconciliation="passed",
+    )

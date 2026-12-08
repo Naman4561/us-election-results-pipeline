@@ -1,0 +1,377 @@
+{
+ "state": "CA",
+ "provenance": "Candidate names as published by the results API (it gives no IDs). Reviewed from the official captures recorded in tests/fixtures/nine_states/provenance.json (November 6, 2026 UTC).",
+ "races": {
+  "CA-ST-GOV": {
+   "candidates": [
+    "Xavier Becerra",
+    "Steve Hilton"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-01": {
+   "candidates": [
+    "Mike McGuire",
+    "James Gallagher"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-02": {
+   "candidates": [
+    "Jared Huffman",
+    "Robin Littau"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-03": {
+   "candidates": [
+    "Ami Bera",
+    "Robb Tucker"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-04": {
+   "candidates": [
+    "Eric Jones",
+    "Mike Thompson"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-05": {
+   "candidates": [
+    "Michael Masuda",
+    "Tom McClintock"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-06": {
+   "candidates": [
+    "Richard Pan",
+    "Kevin Kiley"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-07": {
+   "candidates": [
+    "Doris Matsui",
+    "Mai Vang"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-08": {
+   "candidates": [
+    "John Garamendi",
+    "Rudy Recile"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-09": {
+   "candidates": [
+    "Josh Harder",
+    "John McBride"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-10": {
+   "candidates": [
+    "Mark DeSaulnier",
+    "Jeff Frese"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-11": {
+   "candidates": [
+    "Connie Chan",
+    "Scott Wiener"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-12": {
+   "candidates": [
+    "Jamie Joyce",
+    "Lateefah Simon"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-13": {
+   "candidates": [
+    "Adam Gray",
+    "Kevin Lincoln"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-14": {
+   "candidates": [
+    "Melissa Hernandez",
+    "Aisha Wahab"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-15": {
+   "candidates": [
+    "Kevin Mullin",
+    "Charles Hoelter"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-16": {
+   "candidates": [
+    "Sam Liccardo",
+    "Peter Sundin Soulé"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-17": {
+   "candidates": [
+    "Ro Khanna",
+    "Ritesh Tandon"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-18": {
+   "candidates": [
+    "Zoe Lofgren",
+    "Shane Lewis"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-19": {
+   "candidates": [
+    "Jimmy Panetta",
+    "Peter Coe Verbica"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-20": {
+   "candidates": [
+    "Sandra Van Scotter",
+    "Vince Fong"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-21": {
+   "candidates": [
+    "Jim Costa",
+    "Kyle Kirkland"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-22": {
+   "candidates": [
+    "Randy Villegas",
+    "David G. Valadao"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-23": {
+   "candidates": [
+    "Tessa Lynn Hodge",
+    "Jay Obernolte"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-24": {
+   "candidates": [
+    "Salud Carbajal",
+    "Bob Smith"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-25": {
+   "candidates": [
+    "Raul Ruiz",
+    "Joe Males"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-26": {
+   "candidates": [
+    "Jacqui Irwin",
+    "Sam Gallucci"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-27": {
+   "candidates": [
+    "George Whitesides",
+    "Jason Gibbs"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-28": {
+   "candidates": [
+    "Judy Chu",
+    "April A. Verlato"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-29": {
+   "candidates": [
+    "Angélica María Dueñas",
+    "Luz Maria Rivas"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-30": {
+   "candidates": [
+    "Laura Friedman",
+    "Scott Alan Meyers"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-31": {
+   "candidates": [
+    "Gil Cisneros",
+    "Eric Ching"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-32": {
+   "candidates": [
+    "Brad Sherman",
+    "Larry Thompson"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-33": {
+   "candidates": [
+    "Pete Aguilar",
+    "Stephanie M. Vargas"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-34": {
+   "candidates": [
+    "Jimmy Gomez",
+    "Angela Gonzales-Torres"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-35": {
+   "candidates": [
+    "Norma J. Torres",
+    "Mike Cargile"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-36": {
+   "candidates": [
+    "Ted W. Lieu",
+    "Houston Brignano"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-37": {
+   "candidates": [
+    "Sydney Kamlager-Dove",
+    "Samantha Mota"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-38": {
+   "candidates": [
+    "Hilda Solis",
+    "Pedro Antonio Casas"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-39": {
+   "candidates": [
+    "Mark Takano",
+    "Steve Manos"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-40": {
+   "candidates": [
+    "Ken Calvert",
+    "Young Kim"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-41": {
+   "candidates": [
+    "Linda Sánchez",
+    "Mitch Clemmons"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-42": {
+   "candidates": [
+    "Robert Garcia",
+    "Brian Burley"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-43": {
+   "candidates": [
+    "Maxine Waters",
+    "Cristian Morales"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-44": {
+   "candidates": [
+    "Nanette Diaz Barragan",
+    "Genevieve Angel"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-45": {
+   "candidates": [
+    "Derek Tran",
+    "Chuong V. Vo"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-46": {
+   "candidates": [
+    "Lou Correa",
+    "David Pan"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-47": {
+   "candidates": [
+    "Dave Min",
+    "Jenny Rae Le Roux"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-48": {
+   "candidates": [
+    "Marni von Wilpert",
+    "Jim Desmond"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-49": {
+   "candidates": [
+    "Mike Levin",
+    "Armen Kurdian"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-50": {
+   "candidates": [
+    "Scott Peters",
+    "Steve Cohen"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-51": {
+   "candidates": [
+    "Sara Jacobs",
+    "Ricardo Cabrera"
+   ],
+   "counties": []
+  },
+  "CA-US-HOU-52": {
+   "candidates": [
+    "Juan Vargas",
+    "Jeff Belle"
+   ],
+   "counties": []
+  }
+ }
+}

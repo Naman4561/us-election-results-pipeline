@@ -1,0 +1,507 @@
+{
+ "state": "FL",
+ "provenance": "Reviewed from the official captures recorded in tests/fixtures/new_states/provenance.json (November 6, 2026 UTC).",
+ "races": {
+  "FL-US-HOU-01": {
+   "candidates": [
+    "DEM|Valimont|Gay|",
+    "NPA|Davis|Tyler|L.",
+    "REP|Patronis|Jimmy|"
+   ],
+   "counties": [
+    "ESCAMBIA",
+    "OKALOOSA",
+    "SANTA ROSA",
+    "WALTON"
+   ]
+  },
+  "FL-US-HOU-02": {
+   "candidates": [
+    "DEM|Green|Amanda|Marie",
+    "REP|Rogers|Austin|"
+   ],
+   "counties": [
+    "BAY",
+    "CALHOUN",
+    "FRANKLIN",
+    "GADSDEN",
+    "GULF",
+    "HOLMES",
+    "JACKSON",
+    "JEFFERSON",
+    "LAFAYETTE",
+    "LEON",
+    "LIBERTY",
+    "MADISON",
+    "TAYLOR",
+    "WAKULLA",
+    "WALTON",
+    "WASHINGTON"
+   ]
+  },
+  "FL-US-HOU-03": {
+   "candidates": [
+    "DEM|Harp|Seth|",
+    "NPA|Klein|Mike|",
+    "REP|Cammack|Kat|"
+   ],
+   "counties": [
+    "ALACHUA",
+    "BAKER",
+    "BRADFORD",
+    "COLUMBIA",
+    "DIXIE",
+    "GILCHRIST",
+    "HAMILTON",
+    "LAFAYETTE",
+    "LEVY",
+    "MARION",
+    "SUWANNEE",
+    "UNION"
+   ]
+  },
+  "FL-US-HOU-04": {
+   "candidates": [
+    "DEM|Holloway|LaShonda|L.J.",
+    "FFP|Sell|Mike|",
+    "NPA|Schaefer|Todd|",
+    "REP|Bean|Aaron|"
+   ],
+   "counties": [
+    "CLAY",
+    "DUVAL",
+    "NASSAU"
+   ]
+  },
+  "FL-US-HOU-05": {
+   "candidates": [
+    "DEM|Grage|Rachel|",
+    "REP|Rutherford|John|H.",
+    "WRI|Upham|William|Lintag"
+   ],
+   "counties": [
+    "DUVAL",
+    "ST. JOHNS"
+   ]
+  },
+  "FL-US-HOU-06": {
+   "candidates": [
+    "DEM|Yonce|Eric|",
+    "LPF|Parrott|Andrew|",
+    "REP|Fine|Randy|",
+    "WRI|Pavlik|Alec|"
+   ],
+   "counties": [
+    "FLAGLER",
+    "LAKE",
+    "MARION",
+    "PUTNAM",
+    "ST. JOHNS",
+    "VOLUSIA"
+   ]
+  },
+  "FL-US-HOU-07": {
+   "candidates": [
+    "DEM|Dalton|Bale|",
+    "LPF|Dennison|Christopher|",
+    "REP|Elijah|Ryan|"
+   ],
+   "counties": [
+    "SEMINOLE",
+    "VOLUSIA"
+   ]
+  },
+  "FL-US-HOU-08": {
+   "candidates": [
+    "DEM|Jenkins|Jennifer|",
+    "REP|Haridopolos|Mike|"
+   ],
+   "counties": [
+    "BREVARD",
+    "ORANGE"
+   ]
+  },
+  "FL-US-HOU-09": {
+   "candidates": [
+    "DEM|Soto|Darren|",
+    "REP|Green|Dan|"
+   ],
+   "counties": [
+    "GLADES",
+    "HIGHLANDS",
+    "INDIAN RIVER",
+    "OKEECHOBEE",
+    "ORANGE",
+    "OSCEOLA",
+    "POLK"
+   ]
+  },
+  "FL-US-HOU-11": {
+   "candidates": [
+    "DEM|Pericola|James|",
+    "LPF|Groves|Ralph|",
+    "REP|Strada|Joe|"
+   ],
+   "counties": [
+    "LAKE",
+    "ORANGE",
+    "SUMTER"
+   ]
+  },
+  "FL-US-HOU-12": {
+   "candidates": [
+    "DEM|Overman|Kimberly|",
+    "NPA|Scrivener|Branden|",
+    "REP|Bilirakis|Gus|Michael"
+   ],
+   "counties": [
+    "HILLSBOROUGH",
+    "PASCO"
+   ]
+  },
+  "FL-US-HOU-13": {
+   "candidates": [
+    "DEM|Gray|Leela|",
+    "NPA|D'Arrigo|Tony|",
+    "REP|Luna|Anna|Paulina"
+   ],
+   "counties": [
+    "PASCO",
+    "PINELLAS"
+   ]
+  },
+  "FL-US-HOU-14": {
+   "candidates": [
+    "DEM|Castor|Kathy|",
+    "LPF|Lambert|Brian|",
+    "REP|Beltran|Mike|",
+    "WRI|Hernandez|Salomon|",
+    "WRI|Varian|Keith|"
+   ],
+   "counties": [
+    "HILLSBOROUGH"
+   ]
+  },
+  "FL-US-HOU-15": {
+   "candidates": [
+    "DEM|People|Robert|",
+    "REP|Lee|Laurel|",
+    "WRI|Boone|Angie|"
+   ],
+   "counties": [
+    "CITRUS",
+    "HERNANDO",
+    "HILLSBOROUGH",
+    "PASCO"
+   ]
+  },
+  "FL-US-HOU-16": {
+   "candidates": [
+    "DEM|Kirschner|Kelly|",
+    "NPA|Davis|Mark|",
+    "REP|Gruters|Sydney|"
+   ],
+   "counties": [
+    "DESOTO",
+    "HARDEE",
+    "MANATEE",
+    "PINELLAS",
+    "POLK",
+    "SARASOTA"
+   ]
+  },
+  "FL-US-HOU-17": {
+   "candidates": [
+    "DEM|Montavon|Matthew|",
+    "NPA|Quirk|Michael|J.",
+    "REP|Steube|Greg|"
+   ],
+   "counties": [
+    "CHARLOTTE",
+    "LEE",
+    "SARASOTA"
+   ]
+  },
+  "FL-US-HOU-18": {
+   "candidates": [
+    "DEM|Gibson|Curtis|",
+    "NPA|Simmons|Deva|",
+    "REP|Franklin|Scott|"
+   ],
+   "counties": [
+    "OSCEOLA",
+    "POLK"
+   ]
+  },
+  "FL-US-HOU-19": {
+   "candidates": [
+    "DEM|Arias|Victor|",
+    "NPA|Haskin|Seth|",
+    "REP|Schwartzel|Jim|",
+    "WRI|Zakhvatayev|Alexandra|"
+   ],
+   "counties": [
+    "COLLIER",
+    "LEE"
+   ]
+  },
+  "FL-US-HOU-20": {
+   "candidates": [
+    "DEM|Wasserman Schultz|Debbie|",
+    "IND|Maxime|Kedner|",
+    "REP|Andersen|Brent|"
+   ],
+   "counties": [
+    "BROWARD"
+   ]
+  },
+  "FL-US-HOU-21": {
+   "candidates": [
+    "DEM|Martin|James|T.",
+    "NPA|Cooke|Alexander|",
+    "REP|Mast|Brian|",
+    "WRI|Fabrikant|David|"
+   ],
+   "counties": [
+    "MARTIN",
+    "PALM BEACH",
+    "ST. LUCIE"
+   ]
+  },
+  "FL-US-HOU-22": {
+   "candidates": [
+    "DEM|Dandiya|Pia|",
+    "REP|Askar|Casey|"
+   ],
+   "counties": [
+    "BROWARD",
+    "COLLIER",
+    "HENDRY",
+    "PALM BEACH"
+   ]
+  },
+  "FL-US-HOU-23": {
+   "candidates": [
+    "DEM|Frankel|Lois|",
+    "REP|Adeimy|Deborah|"
+   ],
+   "counties": [
+    "PALM BEACH"
+   ]
+  },
+  "FL-US-HOU-24": {
+   "candidates": [
+    "DEM|Gilbert|Oliver|G.",
+    "REP|Brown|Te|Mayonna",
+    "WRI|Gonzalez|Patricia|"
+   ],
+   "counties": [
+    "BROWARD",
+    "MIAMI-DADE"
+   ]
+  },
+  "FL-US-HOU-25": {
+   "candidates": [
+    "DEM|Moskowitz|Jared|",
+    "LPF|Jassenoff|Peter|",
+    "REP|Singer|Scott|",
+    "WRI|Hamilton|Michaelangelo|"
+   ],
+   "counties": [
+    "BROWARD",
+    "MIAMI-DADE",
+    "PALM BEACH"
+   ]
+  },
+  "FL-US-HOU-26": {
+   "candidates": [
+    "DEM|Locklin|Nicole|",
+    "NPA|Meidinger Hosey|Deborah|Ann",
+    "REP|Diaz-Balart|Mario|"
+   ],
+   "counties": [
+    "BROWARD",
+    "MIAMI-DADE"
+   ]
+  },
+  "FL-US-HOU-27": {
+   "candidates": [
+    "DEM|Rodriguez|Eliott|",
+    "REP|Salazar|Maria|Elvira"
+   ],
+   "counties": [
+    "MIAMI-DADE"
+   ]
+  },
+  "FL-US-HOU-28": {
+   "candidates": [
+    "DEM|Ehr|Phil|Felipe",
+    "NPA|Rojas|Eddy|",
+    "REP|Gimenez|Carlos|A."
+   ],
+   "counties": [
+    "MIAMI-DADE",
+    "MONROE"
+   ]
+  },
+  "FL-ST-GOV": {
+   "candidates": [
+    "DEM|Graham|Jolly|/",
+    "LPF|Skelly|Jewett|/",
+    "NPA|Coto|Burkett|/",
+    "NPA|Rodriguez|Russo|/",
+    "NPA|Rojas|Dimanche|/",
+    "NPA|Santana|Datto|/",
+    "NPA|Van Vactor|Abrams|/",
+    "REP|Avila|Donalds|/",
+    "WRI|Alaways|Morris|/",
+    "WRI|Nokovich|Anderson|/"
+   ],
+   "counties": [
+    "ALACHUA",
+    "BAKER",
+    "BAY",
+    "BRADFORD",
+    "BREVARD",
+    "BROWARD",
+    "CALHOUN",
+    "CHARLOTTE",
+    "CITRUS",
+    "CLAY",
+    "COLLIER",
+    "COLUMBIA",
+    "DESOTO",
+    "DIXIE",
+    "DUVAL",
+    "ESCAMBIA",
+    "FLAGLER",
+    "FRANKLIN",
+    "GADSDEN",
+    "GILCHRIST",
+    "GLADES",
+    "GULF",
+    "HAMILTON",
+    "HARDEE",
+    "HENDRY",
+    "HERNANDO",
+    "HIGHLANDS",
+    "HILLSBOROUGH",
+    "HOLMES",
+    "INDIAN RIVER",
+    "JACKSON",
+    "JEFFERSON",
+    "LAFAYETTE",
+    "LAKE",
+    "LEE",
+    "LEON",
+    "LEVY",
+    "LIBERTY",
+    "MADISON",
+    "MANATEE",
+    "MARION",
+    "MARTIN",
+    "MIAMI-DADE",
+    "MONROE",
+    "NASSAU",
+    "OKALOOSA",
+    "OKEECHOBEE",
+    "ORANGE",
+    "OSCEOLA",
+    "PALM BEACH",
+    "PASCO",
+    "PINELLAS",
+    "POLK",
+    "PUTNAM",
+    "SANTA ROSA",
+    "SARASOTA",
+    "SEMINOLE",
+    "ST. JOHNS",
+    "ST. LUCIE",
+    "SUMTER",
+    "SUWANNEE",
+    "TAYLOR",
+    "UNION",
+    "VOLUSIA",
+    "WAKULLA",
+    "WALTON",
+    "WASHINGTON"
+   ]
+  },
+  "FL-US-SEN-3": {
+   "candidates": [
+    "DEM|Nixon|Angie|",
+    "NPA|Gillespie|Neil|J.",
+    "REP|Moody|Ashley|"
+   ],
+   "counties": [
+    "ALACHUA",
+    "BAKER",
+    "BAY",
+    "BRADFORD",
+    "BREVARD",
+    "BROWARD",
+    "CALHOUN",
+    "CHARLOTTE",
+    "CITRUS",
+    "CLAY",
+    "COLLIER",
+    "COLUMBIA",
+    "DESOTO",
+    "DIXIE",
+    "DUVAL",
+    "ESCAMBIA",
+    "FLAGLER",
+    "FRANKLIN",
+    "GADSDEN",
+    "GILCHRIST",
+    "GLADES",
+    "GULF",
+    "HAMILTON",
+    "HARDEE",
+    "HENDRY",
+    "HERNANDO",
+    "HIGHLANDS",
+    "HILLSBOROUGH",
+    "HOLMES",
+    "INDIAN RIVER",
+    "JACKSON",
+    "JEFFERSON",
+    "LAFAYETTE",
+    "LAKE",
+    "LEE",
+    "LEON",
+    "LEVY",
+    "LIBERTY",
+    "MADISON",
+    "MANATEE",
+    "MARION",
+    "MARTIN",
+    "MIAMI-DADE",
+    "MONROE",
+    "NASSAU",
+    "OKALOOSA",
+    "OKEECHOBEE",
+    "ORANGE",
+    "OSCEOLA",
+    "PALM BEACH",
+    "PASCO",
+    "PINELLAS",
+    "POLK",
+    "PUTNAM",
+    "SANTA ROSA",
+    "SARASOTA",
+    "SEMINOLE",
+    "ST. JOHNS",
+    "ST. LUCIE",
+    "SUMTER",
+    "SUWANNEE",
+    "TAYLOR",
+    "UNION",
+    "VOLUSIA",
+    "WAKULLA",
+    "WALTON",
+    "WASHINGTON"
+   ]
+  }
+ }
+}

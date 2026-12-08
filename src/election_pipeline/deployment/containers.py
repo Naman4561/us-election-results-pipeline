@@ -1,8 +1,10 @@
-"""Run only newly owned containers; never recreate the production Compose project."""
+"""Containers this deployment owns: jobs, imports and dashboards from the release image.
+
+The Compose project (PostgreSQL and Caddy) is never recreated from here.
+"""
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import re
@@ -11,7 +13,7 @@ import uuid
 from pathlib import Path
 
 from election_pipeline.deployment.catalog import IMAGE
-from election_pipeline.pipeline import collector_code_hash
+from election_pipeline.identity import collector_code_hash
 
 
 def command(args, *, timeout=30, env=None, input=None):
@@ -49,39 +51,24 @@ def verify_release(path, image):
 
 
 def package_hash(path):
-    package = Path(path) / "src/election_pipeline"
-    # Releases before the roster move fingerprinted Python files only.
-    include_resources = (package / "resources/rosters_2026").is_dir()
-    return collector_code_hash(package, include_resources=include_resources)
+    return collector_code_hash(Path(path) / "src/election_pipeline", Path(path) / "config")
 
 
-def release_hash(path):
-    """Fingerprint tracked files; Caddyfile is intentionally mutable runtime routing."""
-    path = Path(path)
-    tracked = command(["git", "-C", str(path), "ls-files", "-z"]).split("\0")
-    digest = hashlib.sha256()
-    for name in sorted(name for name in tracked if name and name != "deploy/Caddyfile"):
-        file = path / name
-        if file.is_symlink():
-            raise ValueError("Registered releases must not contain symlinks")
-        digest.update(name.encode() + b"\0" + file.read_bytes() + b"\0")
-    return digest.hexdigest()
-
-
-def limits(config):
-    cpus, memory = config.get("EXPANSION_CPUS", ""), config.get("EXPANSION_MEMORY", "")
+def limits(config, cpus=None):
+    """Resource limits for a job, or with ``cpus`` another container's CPU budget."""
+    cpus, memory = cpus or config.get("JOB_CPUS", ""), config.get("JOB_MEMORY", "")
     if not re.fullmatch(r"(?:[0-9]+(?:\.[0-9]+)?)", cpus) or not 0 < float(cpus) <= 8:
-        raise ValueError("Set EXPANSION_CPUS to a measured CPU budget between 0 and 8")
+        raise ValueError("Set JOB_CPUS to a measured CPU budget between 0 and 8")
     if not re.fullmatch(r"[1-9][0-9]*[mg]", memory, re.I):
-        raise ValueError("Set EXPANSION_MEMORY after checking host headroom, e.g. 768m")
+        raise ValueError("Set JOB_MEMORY after checking host headroom, e.g. 768m")
     return ["--cpus", cpus, "--memory", memory, "--memory-swap", memory, "--pids-limit", "256"]
 
 
-def base_args(name, image, config, *, network=True):
-    if not name.startswith("election-expansion-") or not IMAGE.fullmatch(image):
-        raise ValueError(
-            "Only uniquely named expansion containers and immutable images are allowed"
-        )
+def base_args(name, image, config, *, network=True, cpus=None):
+    if not re.fullmatch(r"election-(?:job|import|dashboard)-[0-9a-f]{32}", name) or not (
+        IMAGE.fullmatch(image)
+    ):
+        raise ValueError("Only uniquely named owned containers and immutable images are allowed")
     return [
         "docker",
         "run",
@@ -101,7 +88,7 @@ def base_args(name, image, config, *, network=True):
         "max-size=10m",
         "--log-opt",
         "max-file=2",
-        *limits(config),
+        *limits(config, cpus),
         "--network",
         config.get("DOCKER_NETWORK", "election-production_default") if network else "none",
     ]
@@ -118,86 +105,103 @@ def database_env(prod, *, reader=False):
     }
 
 
-def run_job(entry, prod, config, arguments, *, timeout=240):
-    name = "election-expansion-job-" + uuid.uuid4().hex
+def ipv6_network(config):
+    """The extra network that gives a job IPv6 (``JOB_IPV6_NETWORK``), or None if unset.
+    The jobs' own network carries the database and stays IPv4-only, so nothing else
+    running changes."""
+    network = config.get("JOB_IPV6_NETWORK", "")
+    if network and not re.fullmatch(r"[a-z0-9][a-z0-9_.-]{0,62}", network):
+        raise ValueError("JOB_IPV6_NETWORK must be a Docker network name")
+    return network or None
+
+
+class JobTimeout(RuntimeError):
+    """A job ran past its timeout and its container was removed."""
+
+
+def run_job(image, prod, config, arguments, *, timeout=240, ipv6=False):
+    """``ipv6``: also join the IPv6 network, for a source that prefers IPv6."""
+    name = "election-job-" + uuid.uuid4().hex
     env = {**database_env(prod), "HOME": "/tmp"}
+    extra = ipv6_network(config) if ipv6 else None
     args = [
-        *base_args(name, entry["image_id"], config),
+        *base_args(name, image, config),
+        *(["--network", extra] if extra else []),
         "--rm",
         "--mount",
         f"type=bind,src={prod['DATA_DIR']},dst=/app/data",
         *[part for key in env for part in ("--env", key)],
-        entry["image_id"],
+        image,
         "python",
         *arguments,
     ]
     try:
         return command(args, timeout=timeout, env={**os.environ, **env})
     except subprocess.TimeoutExpired as error:
-        raise RuntimeError(
-            f"Expansion job exceeded its timeout; forced removal requested for {name}"
+        raise JobTimeout(
+            f"Job exceeded its timeout; forced removal requested for {name}"
         ) from error
     finally:
         # Killing a Docker client does not kill its container. Touch only this owned UUID.
         subprocess.run(["docker", "rm", "-f", name], capture_output=True, timeout=20, check=False)
 
 
-def import_county(entry, prod, config, county, report, review):
-    """An offline import needs the data mount, but no database credentials or network."""
+def data_path(prod, original):
+    """A file within DATA_DIR, as the container sees it."""
     root = Path(prod["DATA_DIR"]).resolve()
-    paths = []
-    for original in (report, review):
-        path = Path(original).resolve(strict=True)
-        if not path.is_file():
-            raise ValueError("County input must be a file within DATA_DIR")
-        paths.append("/app/data/" + path.relative_to(root).as_posix())
-    name = "election-expansion-import-" + uuid.uuid4().hex
+    path = Path(original).resolve(strict=True)
+    if not path.is_file():
+        raise ValueError("County input must be a file within DATA_DIR")
+    return "/app/data/" + path.relative_to(root).as_posix()
+
+
+def import_county(image, source_id, prod, config, county, report, review):
+    """An offline import needs the data mount, but no database credentials or network.
+    ``report`` is a file, or {role: file} for a county that posts several."""
+    files = (
+        ["--file", data_path(prod, report)]
+        if not isinstance(report, dict)
+        else [
+            part
+            for role, path in sorted(report.items())
+            for part in ("--part", f"{role}={data_path(prod, path)}")
+        ]
+    )
+    return offline_command(
+        image,
+        prod,
+        config,
+        [
+            "import-county",
+            "--source",
+            source_id,
+            "--county",
+            county,
+            *files,
+            "--review-json",
+            data_path(prod, review),
+        ],
+    )
+
+
+def offline_command(image, prod, config, arguments):
+    """Run a pipeline command on the data mount, with no database credentials or network."""
+    root = Path(prod["DATA_DIR"]).resolve()
+    name = "election-import-" + uuid.uuid4().hex
     args = [
-        *base_args(name, entry["image_id"], config, network=False),
+        *base_args(name, image, config, network=False),
         "--rm",
         "--mount",
         f"type=bind,src={root},dst=/app/data",
-        entry["image_id"],
+        image,
         "python",
         "-m",
         "election_pipeline",
-        "import-county",
-        "--source",
-        entry["source"]["source_id"],
-        "--county",
-        county,
+        *arguments,
         "--data-dir",
         "/app/data",
-        "--file",
-        paths[0],
-        "--review-json",
-        paths[1],
     ]
     try:
         return command(args, timeout=120)
     finally:
         subprocess.run(["docker", "rm", "-f", name], capture_output=True, timeout=20, check=False)
-
-
-def metadata(image, source_id):
-    return json.loads(
-        command(
-            [
-                "docker",
-                "run",
-                "--rm",
-                "--network",
-                "none",
-                "--read-only",
-                "--cap-drop",
-                "ALL",
-                "--security-opt",
-                "no-new-privileges",
-                image,
-                "python",
-                "scripts/release_metadata.py",
-                "--source",
-                source_id,
-            ]
-        )
-    )

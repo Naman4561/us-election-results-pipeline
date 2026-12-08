@@ -1,0 +1,11 @@
+[Unit]
+Description=Poll every enabled election results source every fifteen minutes
+
+[Timer]
+OnCalendar=*:0/15:30
+Persistent=true
+RandomizedDelaySec=5
+Unit=election-worker.service
+
+[Install]
+WantedBy=timers.target

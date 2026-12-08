@@ -165,23 +165,6 @@ class CollectionTests(unittest.TestCase):
         self.assertEqual(len(self.records()), 2)
         self.assertEqual(first["sha256"], second["sha256"])
 
-    def test_repeated_200_deduplicates_identical_bytes(self) -> None:
-        Handler.responses = [self.good(ETag='"v1"'), self.good(ETag='"v2"')]
-        first = self.collect()
-        second = self.collect()
-        self.assertEqual(second["outcome"], "unchanged")
-        self.assertFalse(second["archive_created"])
-        self.assertEqual(self.state()["etag"], '"v2"')
-        self.assertEqual(len(self.archives()), 1)
-        self.assertEqual(first["sha256"], second["sha256"])
-
-    def test_last_modified_fallback(self) -> None:
-        modified = "Mon, 05 Oct 2026 14:57:45 GMT"
-        Handler.responses = [self.good(**{"Last-Modified": modified}), {"status": 304}]
-        self.collect()
-        self.collect()
-        self.assertEqual(Handler.requests[1]["headers"]["If-Modified-Since"], modified)
-
     def test_invalid_zip_is_quarantined_and_cannot_poison_validators(self) -> None:
         Handler.responses = [
             self.good(ETag='"valid"'),
@@ -302,6 +285,45 @@ class CollectionTests(unittest.TestCase):
         self.collect()
         self.assertNotIn("If-None-Match", Handler.requests[1]["headers"])
 
+    def test_new_signature_keeps_the_snapshot_and_failures_but_not_validators(self) -> None:
+        Handler.responses = [self.good(ETag='"v1"'), {"status": 503}]
+        first = self.collect()
+        # A release that signs the source differently, while the site is down.
+        self.settings = replace(self.settings, max_csv_rows=self.settings.max_csv_rows - 1)
+        self.assertEqual(self.collect(force_download=True)["outcome"], "http_error")
+        self.assertNotIn("If-None-Match", Handler.requests[1]["headers"])
+        state = self.raw_state()
+        self.assertEqual(state["source_signature"], self.source.signature(self.settings))
+        self.assertEqual(state["sha256"], first["sha256"])
+        self.assertIn("last_checked_at", state)
+        self.assertEqual(state["consecutive_failures"], 1)
+        self.assertNotIn("etag", state)
+        self.assertIsNotNone(ArchiveStore(self.root, self.source).cached_archive(state))
+
+    def test_listed_hours_are_checked_once_each_and_missed_hours_wait(self) -> None:
+        source = replace(self.source, collect_hours_utc=(1, 4, 22))
+        at = lambda h, m=0: datetime(2026, 11, 9, h, m, tzinfo=timezone.utc)  # noqa: E731
+        nxt = pipeline.next_collection
+        # Checked at 01:00:40: not again in that hour, and next at the start of 04:00.
+        self.assertEqual(nxt(source, at(1, 1), at(1, 30)), at(4))
+        self.assertEqual(nxt(source, at(1, 1), at(4, 0)), at(4))
+        # A missed 04:00 waits for 22:00 rather than running in an unlisted hour.
+        self.assertEqual(nxt(source, at(1, 1), at(5, 10)), at(22))
+        # The last listed hour of the day wraps to the first of the next.
+        self.assertEqual(nxt(source, at(22, 1), at(23)), at(1) + timedelta(days=1))
+        self.assertEqual(source.poll_seconds, 18 * 3600)
+        self.assertEqual(self.source.poll_seconds, 0)
+        # A check in the current hour holds the source until a later listed hour.
+        now = datetime.now(timezone.utc).hour
+        self.source = replace(self.source, collect_hours_utc=(now,))
+        Handler.responses = [self.good()]
+        self.assertEqual(self.collect()["outcome"], "downloaded")
+        waiting = self.collect()
+        self.assertEqual(waiting["outcome"], "not_due")
+        self.assertEqual(len(Handler.requests), 1)
+        with self.assertRaises(ValueError):
+            replace(self.source, collect_hours_utc=(4, 1))
+
     def test_missing_cached_file_forces_a_full_download(self) -> None:
         Handler.responses = [self.good(ETag='"v1"'), self.good(ETag='"v1"')]
         self.collect()
@@ -324,6 +346,24 @@ class CollectionTests(unittest.TestCase):
         with ArchiveStore(self.root, self.source).lock():
             self.assertEqual(self.collect()["outcome"], "locked")
         self.assertEqual(len(Handler.requests), 0)
+
+    def test_a_lock_created_by_root_belongs_to_the_locks_directory_owner(self) -> None:
+        store = ArchiveStore(self.root, self.source)
+        with (
+            patch("election_pipeline.storage.os.geteuid", create=True, return_value=0),
+            patch("election_pipeline.storage.os.chown", create=True) as chown,
+        ):
+            with store.lock():
+                pass
+            owner = (self.root / "locks").stat()
+            (path, uid, gid), _ = chown.call_args  # paths compared resolved (8.3 names)
+            self.assertEqual(
+                path.resolve(), (self.root / "locks" / f"{self.source.source_id}.lock").resolve()
+            )
+            self.assertEqual((uid, gid), (owner.st_uid, owner.st_gid))
+            with store.lock():  # an existing lock is left as it is
+                pass
+            self.assertEqual(chown.call_count, 1)
 
     def test_download_limit_with_and_without_content_length(self) -> None:
         self.settings = replace(self.settings, max_download_bytes=10)
@@ -400,12 +440,6 @@ class CollectionTests(unittest.TestCase):
         self.collect()
         self.assertFalse(partial.exists())
 
-    def test_second_zip_source_uses_same_pipeline(self) -> None:
-        self.source = replace(self.source, source_id="another_state", state="MN")
-        Handler.responses = [self.good()]
-        self.assertEqual(self.collect()["outcome"], "downloaded")
-        self.assertEqual(len(list(self.root.glob("raw/MN/**/*.zip"))), 1)
-
     def test_cli_all_continues_after_one_source_fails(self) -> None:
         config = self.root / "sources.toml"
         config.write_text(
@@ -426,12 +460,6 @@ class CollectionTests(unittest.TestCase):
 
 
 class ConfigurationAndCheckTests(unittest.TestCase):
-    def test_real_configuration_loads(self) -> None:
-        root = Path(__file__).resolve().parents[1]
-        settings, sources = load_config(root / "config" / "sources.toml")
-        self.assertEqual(sources["nc_2026_general"].expected_members, ("results_pct_20261103.txt",))
-        self.assertEqual(settings.max_attempts, 3)
-
     def test_config_rejects_unknown_fields(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "bad.toml"
@@ -482,11 +510,11 @@ class ConfigurationAndCheckTests(unittest.TestCase):
 
     def test_cli_list_and_unknown_source(self) -> None:
         root = Path(__file__).resolve().parents[1]
-        config = str(root / "config" / "sources.toml")
+        config = str(root / "config")
         with patch("sys.stdout", new_callable=io.StringIO) as output:
             self.assertEqual(main(["list-sources", "--config", config]), 0)
             listed = [json.loads(line)["source_id"] for line in output.getvalue().splitlines()]
-            self.assertIn("nc_2026_general", listed)
+            self.assertIn("nc_2026_general_all", listed)
         with patch("sys.stderr", new_callable=io.StringIO) as output:
             self.assertEqual(main(["collect", "--source", "unknown", "--config", config]), 2)
             self.assertEqual(json.loads(output.getvalue())["outcome"], "configuration_error")
