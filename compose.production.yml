@@ -28,7 +28,7 @@ services:
   db:
     # Pinned to what production runs (17.11, Nov 3, 2026), so a rebuild or a restore gets
     # the same server; Dependabot proposes updates.
-    image: postgres:17.11@sha256:3b0cda93be7c8dba2ed484d19393d93845dc3dafb88973e248ba8e6d99d784e1
+    image: postgres:19.0@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-election_pipeline}
