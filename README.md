@@ -82,6 +82,7 @@ defines the terms.
 | [docs/architecture/](docs/architecture/README.md) | How data moves from official files to the dashboard |
 | [docs/states.md](docs/states.md) | Each state's source, races, county detail, vote methods and known limits |
 | [docs/state-status.md](docs/state-status.md) | Where each state's results stand |
+| [docs/where-to-change.md](docs/where-to-change.md) | Which file a common edit starts in |
 | [docs/adding-a-state.md](docs/adding-a-state.md) | Adding a state: definition file, parser, roster, map |
 | [docs/deployment.md](docs/deployment.md) | How production is laid out, with [releasing](docs/releasing.md), [sources](docs/sources.md) and [certified results](docs/certification.md) |
 | [docs/manual-results.md](docs/manual-results.md) | Importing official files saved by hand |

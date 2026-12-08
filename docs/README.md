@@ -8,6 +8,7 @@ what each command does; the runbooks are for operating it.
 
 | Page | Covers |
 | --- | --- |
+| [Where to change what](where-to-change.md) | The file each common edit starts in |
 | [Glossary](glossary.md) | The terms the documentation and the code use |
 | [Architecture overview](architecture/README.md) | The four stages from official file to dashboard, and the design rules |
 | [Data collection](architecture/data-collection.md) | Source platforms, the bounded collector, county bundles, what is stored |
