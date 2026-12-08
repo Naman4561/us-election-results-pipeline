@@ -1,5 +1,4 @@
 .venv/
-.venv-analysis/
 __pycache__/
 *.py[cod]
 *.egg-info/
@@ -24,6 +23,3 @@ node_modules/
 # Patches are exchanged outside the repository.
 /*.patch
 /*.mbox
-analysis/dbt/target/
-analysis/dbt/logs/
-analysis/dbt/dbt_packages/

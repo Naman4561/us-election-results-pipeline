@@ -43,7 +43,6 @@ on one host with PostgreSQL, Docker and systemd timers, with backups to S3 and a
 | `tests/` | Unit, database and dashboard tests, with captured official files as fixtures |
 | `docs/` | Documentation ([index](docs/README.md)) |
 | `map-sources/` | The archived Census responses the state maps are built from |
-| `analysis/` | Analysis notebooks (marimo) |
 
 ## Getting started
 
