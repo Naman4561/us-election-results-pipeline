@@ -47,6 +47,17 @@ async function loadPage(t, payload) {
       headers: { get: () => null },
     };
   };
+  // The page reads today's date; hold it before the December 12 runoffs so they read as pending.
+  const Real = w.Date;
+  const pinned = new Real("2026-12-01T17:00:00Z").getTime();
+  w.Date = class extends Real {
+    constructor(...args) {
+      super(...(args.length ? args : [pinned]));
+    }
+    static now() {
+      return pinned;
+    }
+  };
   w.eval(fs.readFileSync(base + "app.js", "utf8"));
   const settle = () => new Promise((r) => setTimeout(r, 25));
   await settle();
