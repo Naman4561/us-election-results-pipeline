@@ -425,7 +425,7 @@ function louisiana(payload, day) {
       races[id].variant.date = day;
     }
 }
-test("the national map opens on the runoff from its election day", async (t) => {
+test("each seat opens on its current race: a held runoff, else its regular race", async (t) => {
   const payload = demoPayload();
   louisiana(payload, "2000-01-01"); // already held
   const { d, click, settle } = await loadPage(t, payload);
@@ -437,17 +437,33 @@ test("the national map opens on the runoff from its election day", async (t) => 
     ).textContent;
   const status = (id) =>
     d.querySelector(`path[data-id="${id}"]`).dataset.status;
-  assert.equal(selected(), "Runoff");
-  assert.notEqual(status("LA-US-HOU-05"), "not_in_tab");
+  // A seat's two races are told apart by their totals, in the district's tooltip.
+  const total = (id) =>
+    payload.national.states.LA.races[id].stats.total_votes.total;
+  const votes = (id) => `${total(id).toLocaleString("en-US")} votes`;
+  const tip = (id) =>
+    d.querySelector(`path[data-id="${id}"] title`).textContent;
+  const shows = (seat, race) => tip(seat).includes(votes(race));
+  // The districts with a held runoff open on it; every other seat on its regular race.
+  assert.equal(selected(), "General");
+  assert(shows("LA-US-HOU-05", "LA-US-HOU-05-R"));
+  assert(shows("LA-US-HOU-06", "LA-US-HOU-06-R"));
+  assert(shows("LA-US-HOU-01", "LA-US-HOU-01"));
+  assert.notEqual(status("LA-US-HOU-01"), "not_in_tab");
+  // The Runoff tab draws only the runoffs.
+  click('.election-tabs [data-tab="Runoff"]');
+  await settle();
   assert.equal(status("LA-US-HOU-01"), "not_in_tab");
-  // Choosing the general election sticks: a refresh does not take it back to the runoff.
+  // Choosing the general election sticks: every seat shows its regular race, and a refresh
+  // does not take it back to the runoff.
   click('.election-tabs [data-tab=""]');
   await settle();
   assert.equal(selected(), "General");
-  assert.equal(status("LA-US-HOU-01") === "not_in_tab", false);
+  assert(shows("LA-US-HOU-05", "LA-US-HOU-05"));
   click("#refresh");
   await settle();
   assert.equal(selected(), "General");
+  assert(shows("LA-US-HOU-05", "LA-US-HOU-05"));
   // Another office starts from its own default again.
   click('[data-office="senate"]');
   await settle();
@@ -466,6 +482,28 @@ test("before the runoff is held the page opens on the regular election", async (
     (b) => b.getAttribute("aria-selected") === "true",
   ).textContent;
   assert.equal(selected, "General");
+});
+test("a state opens each of its seats on its current race", async (t) => {
+  const payload = demoPayload();
+  louisiana(payload, "2000-01-01"); // already held
+  const { d, click, settle } = await loadPage(t, payload);
+  click('[data-office="house"]');
+  await settle();
+  click('path[data-id="LA-US-HOU-01"]');
+  await settle();
+  const races = payload.states.LA.races;
+  const tip = (id) =>
+    d.querySelector(`path[data-id="${id}"] title`).textContent;
+  const votes = (id) =>
+    `${races[id].stats.total_votes.total.toLocaleString("en-US")} votes`;
+  assert(tip("LA-US-HOU-05").includes(votes("LA-US-HOU-05-R")));
+  assert(tip("LA-US-HOU-01").includes(votes("LA-US-HOU-01")));
+  // Opening a district shows the race its colour came from.
+  click('path[data-id="LA-US-HOU-05"]');
+  await settle();
+  const top = races["LA-US-HOU-05-R"].stats.total_votes.candidates[0].votes;
+  const shown = d.querySelector("#result-content").textContent;
+  assert(shown.includes(top.toLocaleString("en-US")), shown);
 });
 test("a state's election tabs switch its map", async (t) => {
   const payload = demoPayload();

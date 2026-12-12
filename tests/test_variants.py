@@ -116,7 +116,7 @@ class VariantPayloadTests(unittest.TestCase):
         louisiana = STATES["LA"]
         geography, rows = self.rows(louisiana, louisiana.races)
         races = make_payload(geography, {}, rows, rows, state="LA")["races"]
-        # The page opens on the runoff from that day, and shows "Runoff pending" until it.
+        # Those seats open on the runoff from that day, and show "Runoff pending" until it.
         for seat in ("LA-US-HOU-05", "LA-US-HOU-06"):
             self.assertEqual(races[f"{seat}-R"]["variant"]["tab"], "Runoff")
             self.assertEqual(races[f"{seat}-R"]["variant"]["date"], "2026-12-12")

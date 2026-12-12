@@ -76,8 +76,8 @@ const view = {
   tab: null,
   method: "total_votes",
 };
-// Whether a tab was chosen (or came in the address): until one is, the page opens on a
-// runoff from the day it is held (see defaultTab).
+// Whether a tab was chosen (or came in the address): until one is, each seat shows its current
+// race: its runoff from the day it is held, else its regular race (see currentRace).
 let tabChosen = false;
 // The selected round tab of each ranked-choice race (see roundTabs).
 const roundTab = {};
@@ -204,14 +204,31 @@ function electionTabs(only) {
     }
   return { base, labels: [...labels].sort() };
 }
-// The race of a seat under the chosen tab: the seat's own with none chosen, null when the
+// The race a seat shows while no tab is chosen: its runoff from the day it is held (the count
+// that is news then), else its regular race. Choosing the regular election's tab shows the
+// regular race of every seat.
+function currentRace(code, seat) {
+  if (tabChosen) return seat;
+  const held = (data.coverage[code] || []).find((id) => {
+    const v = variantOf(code, id);
+    return (
+      id !== seat &&
+      seatOf(code, id) === seat &&
+      v?.tab === "Runoff" &&
+      v.date &&
+      v.date <= today()
+    );
+  });
+  return held || seat;
+}
+// The race of a seat under the chosen tab: its current race with none chosen, null when the
 // seat holds no election of that kind.
 function raceInTab(code, seat) {
   const own = variantOf(code, seat);
   // A special-only seat is its state's one election of the office, so the default view shows
   // it as well as its own tab; any other tab holds none there.
   if (own?.only) return !view.tab || view.tab === own.tab ? seat : null;
-  if (!view.tab) return seat;
+  if (!view.tab) return currentRace(code, seat);
   return (
     (data.coverage[code] || []).find(
       (id) =>
@@ -233,7 +250,8 @@ function raceFor(code) {
         ? seatOf(code, view.race)
         : seatsFor(code)[0]
       : statewideSeat(code, view.office);
-  const chosen = view.race || (view.tab ? raceInTab(code, seat) : null);
+  const chosen =
+    view.race || (view.tab || !tabChosen ? raceInTab(code, seat) : null);
   return chosen &&
     seatOf(code, chosen) === seat &&
     data.coverage[code]?.includes(chosen)
@@ -408,7 +426,7 @@ function activateFeature(f) {
     );
   } else if (view.office === "house") {
     if (seatsFor(view.scope).includes(f.id)) {
-      view.race = f.id;
+      view.race = raceInTab(view.scope, f.id) || f.id;
       view.county = null;
       writeLocation();
       render();
@@ -1081,20 +1099,6 @@ function electionTabBar(only) {
   }
   return tabs;
 }
-// Until a tab is chosen, the page opens on a runoff from the day it is held: the count that is
-// news then. (Before that day, or once a tab is chosen, the regular election is shown.)
-function defaultTab(only) {
-  if (tabChosen || view.tab || !electionTabs(only).labels.includes("Runoff"))
-    return;
-  const days = [];
-  for (const code of only ? [only] : Object.keys(data.coverage))
-    for (const id of data.coverage[code] || []) {
-      const v = variantOf(code, id);
-      if (inOffice(seatOf(code, id)) && v?.tab === "Runoff" && v.date)
-        days.push(v.date);
-    }
-  if (days.length && days.sort()[0] <= today()) view.tab = "Runoff";
-}
 // The round tabs of a ranked-choice race: each round of the tabulation, then the
 // precinct first choices. The choice is kept per race while the page is open.
 function roundTabs(race, ranked, tab) {
@@ -1357,7 +1361,6 @@ function render() {
   const only = view.scope === "US" ? undefined : view.scope;
   if (view.tab && !electionTabs(only).labels.includes(view.tab))
     view.tab = null;
-  defaultTab(only);
   drawMap();
   renderControls();
   renderMetadata();

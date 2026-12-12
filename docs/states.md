@@ -109,7 +109,7 @@ leaves it out rather than estimate it. A missing count is unknown, never zero.
 - **Louisiana:** parish counts must add up to the statewide totals, so a collection that straddles an
   update fails and is retried. House races without a majority go to the December 12 runoff, which the
   portal keeps as an election of its own; the bundle holds both, the 5th and 6th districts show General
-  and Runoff tabs (`LA-US-HOU-05-R`, `-06-R`), and the runoff reads zero until it is held. The
+  and Runoff tabs (`LA-US-HOU-05-R`, `-06-R`), and the runoff reads zero until it is held; from that day the page opens each of those seats on its runoff, and every other seat on its regular race. The
   November election's `ResultsOfficial` flag makes the publication official; the runoff's says whether
   its races are certified, and until then the publication is official except them, recorded on every
   collection (`source_feed`; see [certified results](certification.md#a-feed-that-holds-races-back-itself)).
