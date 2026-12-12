@@ -38,7 +38,7 @@ expected_members = [
   "parish-la-05-r.json",
   "parish-la-06-r.json",
 ]
-min_interval_seconds = 600
+min_interval_seconds = 300         # December 12 runoff night: every 5 minutes (the worker's tick); back to 600 after
 
 [source.files]
 "dates.json" = "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=ElectionDates.htm"

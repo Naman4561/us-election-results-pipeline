@@ -34,7 +34,7 @@ two things, both are listed.
 | --- | --- |
 | **Code release** | An immutable checkout of one commit plus the Docker image built from it. Production runs one at a time; `current` names it. [More](releasing.md) |
 | **Catalog** | Production's record of the current and previous code release, the dashboards and each source's flags (`enabled`, `public`, `status`, `paused`, `final`). [More](deployment.md) |
-| **Worker, cycle** | The job that runs every 15 minutes and collects each enabled source that is due, each in its own container from the release image. |
+| **Worker, cycle** | The job that runs every 5 minutes and collects each enabled source that is due, each in its own container from the release image. |
 | **Paused, final** | A paused source is not collected and its last publication stays public (how a certified state is left). Final marks its results complete until the state certifies them. |
 | **Candidate** | A new publication or dashboard that has been built and is being checked before it goes live. |
 | **Reproduction** | The nightly check that re-creates every live publication from its raw snapshot with the current code and compares it with what is published. [More](releasing.md#reproducing-publications) |
