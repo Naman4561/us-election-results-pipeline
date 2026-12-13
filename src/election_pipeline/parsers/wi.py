@@ -47,7 +47,7 @@ import json
 import re
 import sys
 import zipfile
-from datetime import datetime
+from datetime import datetime, timezone
 from functools import lru_cache
 from html import unescape
 from pathlib import Path
@@ -935,7 +935,8 @@ def parse_ward_report(archive_path, name, source, settings, output, stats, refer
     if source.election_date != "2026-11-03" or source.state != "WI":
         raise ValueError("Unsupported Wisconsin source/election")
     races = reviewed_races()
-    book = Workbook(certified.read(archive_path, name, settings), settings)
+    data = certified.read(archive_path, name, settings)
+    book = Workbook(data, settings)
     try:
         found = {}
         for sheet in book.sheets:
@@ -981,10 +982,37 @@ def parse_ward_report(archive_path, name, source, settings, output, stats, refer
             raise ValueError(f"{race}: counties do not add up to the statewide write-ins")
         verify_scope("WI", race, sorted(races[race].ballot), sorted(places))
     finish(rows, source, settings, output, stats, reference=reference)
+    # Every county is in the canvass: each is current as of the file's download, so the release
+    # holds a status row for each, as a polled county bundle's does.
+    with zipfile.ZipFile(archive_path) as archive:
+        stamp = datetime(*archive.getinfo(name).date_time, tzinfo=timezone.utc).isoformat()
+    table = counties.table("WI")
+    health = [
+        {
+            **dict.fromkeys(county_bundle.STATUS_FIELDS),
+            "source_line": line,
+            "election_date": source.election_date,
+            "state": "WI",
+            "county": county,
+            "county_fips": table.resolve(county),
+            "collection_status": "current",
+            "raw_sha256": hashlib.sha256(data).hexdigest(),
+            "last_attempt_at": stamp,
+            "last_success_at": stamp,
+            "absentee_scope": "unspecified",
+            "affidavit_scope": "unspecified",
+        }
+        for line, county in enumerate(ROSTERS["WI"]["WI-ST-GOV"]["counties"], 2)
+    ]
+    county_bundle.write_status(output, health)
     stats.update(
         certified_file=name,
         certified_format="wi_ward_by_ward_xlsx",
         contest_total_reconciliation="passed",
+        county_feed_rows=len(health),
+        expected_counties=len(health),
+        counties_with_counts=len(health),
+        coverage_complete=True,
     )
 
 

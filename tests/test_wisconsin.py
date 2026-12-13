@@ -15,6 +15,8 @@ import unittest
 import zipfile
 from pathlib import Path
 
+from loading import copies
+
 from election_pipeline.dashboard.server import STATIC, make_payload
 from election_pipeline.manual import import_file
 from election_pipeline.parsers import wi
@@ -22,6 +24,7 @@ from election_pipeline.parsers.scope import verify_scope
 from election_pipeline.parsing import parse_source
 from election_pipeline.settings import load_config
 from election_pipeline.states import STATES
+from election_pipeline.storage import ArchiveStore
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests/fixtures/wisconsin"
@@ -148,6 +151,10 @@ class WisconsinTests(unittest.TestCase):
         }
         self.assertEqual(len(counties), 72)
         self.assertIn("Eau Claire", counties)  # the workbook prints EAU CLAIRE
+        # What the loader would write: every county current, so the release can publish.
+        store = ArchiveStore(self.root, source)
+        loaded = copies(source, self.settings, store, report["output_dir"], 99)
+        self.assertEqual(len(loaded[("landing", "unit_status")]), 72)
 
     def test_collected_counties_add_up_to_the_statewide_votes(self):
         receipt, report = self.imported((FIXTURE / "results.zip").read_bytes())
