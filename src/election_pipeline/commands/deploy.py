@@ -20,6 +20,7 @@ from election_pipeline.deployment import (
     golive,
     lifecycle,
     production,
+    reclassify,
     releases,
     rename,
     reproduction,
@@ -137,6 +138,15 @@ def build_parser():
         "--leave-unadopted",
         action="store_true",
         help="Retire even though snapshots that could be adopted are left in the old id",
+    )
+    relabeller = sub.add_parser(
+        "reclassify-publications",
+        help="Relabel a source's earlier test publications as unofficial "
+        "(a dry run unless --apply)",
+    )
+    relabeller.add_argument("--source", required=True)
+    relabeller.add_argument(
+        "--apply", action="store_true", help="Relabel them; without this, nothing changes"
     )
     certify = sub.add_parser("certify", help="Publish a source's certified results")
     certify.add_argument("--source", required=True)
@@ -407,6 +417,13 @@ def do_retire_source(ctx):
         return retire.plan(conn, a.old, a.new, configured, known, data, a.changed_only)
 
 
+def do_reclassify_publications(ctx):
+    if ctx.args.apply:
+        return reclassify.apply(ctx.writer(), ctx.args.source)
+    with connect(ctx.writer()) as conn:
+        return reclassify.plan(conn, ctx.args.source)
+
+
 def do_edit_catalog(ctx):
     operations = json.loads(ctx.args.plan.read_text(encoding="utf-8"))
     return catalog_edits.edit_catalog(ctx.path, operations, apply=ctx.args.apply)
@@ -540,6 +557,7 @@ HANDLERS = {
     "rename-source": do_rename_source,
     "adopt-history": do_adopt_history,
     "retire-source": do_retire_source,
+    "reclassify-publications": do_reclassify_publications,
     "edit-catalog": do_edit_catalog,
     "mark-unofficial": do_mark_unofficial,
     "certify": do_certify,

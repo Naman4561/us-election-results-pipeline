@@ -419,6 +419,12 @@ class DispatchTests(unittest.TestCase):
             patch.object(
                 deploy.retire, "restore", autospec=True, return_value=dict(OK)
             ) as retire_restore,
+            patch.object(
+                deploy.reclassify, "plan", autospec=True, return_value=dict(OK)
+            ) as reclassify_plan,
+            patch.object(
+                deploy.reclassify, "apply", autospec=True, return_value=dict(OK)
+            ) as reclassify_apply,
         ):
             data = self.prod["DATA_DIR"]
             self.assertEqual(self.run_main("rename-source", "--from", "o", "--to", "n"), (0, OK))
@@ -453,6 +459,12 @@ class DispatchTests(unittest.TestCase):
             code, result = self.run_main("retire-source", "--from", "o")
             self.assertEqual(code, 1)
             self.assertIn("--into", result["error"])
+
+            self.run_main("reclassify-publications", "--source", "o")
+            self.assertEqual(reclassify_plan.call_args.args[1:], ("o",))
+            reclassify_apply.assert_not_called()
+            self.run_main("reclassify-publications", "--source", "o", "--apply")
+            reclassify_apply.assert_called_once_with({"db": 1}, "o")
 
     def test_a_failure_is_reported_as_json_with_secrets_redacted_and_exit_1(self):
         with patch.object(

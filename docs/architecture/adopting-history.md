@@ -57,3 +57,16 @@ unless `--leave-unadopted` says they are meant to stay (snapshots no reader take
 `--changed-only` if the adoption used it. Nothing else is removed: snapshots, publications, fetch
 records, adopted history and files on disk stay, and the nightly reproduction stops listing the id
 as not configured. Removing its data from the disk is a separate step, not yet automated.
+
+## Test publications of an unofficial source
+
+A source brought up as `test` keeps the publications it made then as `test` after `deploy
+mark-unofficial` moves it (that command only changes what it publishes from then on).
+`deploy reclassify-publications --source ID` is a dry run: it counts the source's `test`
+publications and lists any that cannot move. `--apply` relabels them `unofficial` in one
+transaction. Nothing else about a publication changes. A publication that already has an
+`unofficial` twin (same source, release and transform) is left as `test`, because the table holds
+one row per source, release, transform and status; its id is in `left_as_test`. It refuses a
+source whose live publication is still a test one: move the source with `mark-unofficial` first.
+The result of `--apply` lists the ids it changed, which are the only `test` rows to put back if it
+ever has to be undone.
