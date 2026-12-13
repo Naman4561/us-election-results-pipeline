@@ -44,7 +44,7 @@ resource budgets, never passwords:
 | `JOB_PARALLEL` | `1` | Jobs at once (1–4), each with those limits |
 | `JOB_IPV6_NETWORK` | unset | A Docker network with IPv6 that a job also joins when its source sets `prefer_ipv6`; the jobs' own network stays IPv4-only |
 | `JOB_TIMEOUT` | `240` | Seconds before one job is stopped |
-| `CYCLE_SECONDS` | `600` | One worker cycle's budget. The timer fires every 5 minutes and skips ticks while a cycle runs. A job starts only if its whole `JOB_TIMEOUT` fits before the deadline (otherwise it waits for the next cycle, which is not a failure), so keep this above `JOB_TIMEOUT` |
+| `CYCLE_SECONDS` | `600` | One worker cycle's budget. The timer fires every 15 minutes and skips ticks while a cycle runs. A job starts only if its whole `JOB_TIMEOUT` fits before the deadline (otherwise it waits for the next cycle, which is not a failure), so keep this above `JOB_TIMEOUT` |
 
 Raise `JOB_PARALLEL` only after measuring headroom: PostgreSQL and the dashboard share the host.
 

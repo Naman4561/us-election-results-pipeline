@@ -18,7 +18,7 @@ read it, and who is on the ballot.
    `total_votes`, House seats sorted and unique, flags that cannot go together). A vote
    method not in `landing.result_methods`' check needs a migration that adds it.
 2. **Describe the source** in the same file's `[source]`: URL, format, expected bundle
-   members, and `min_interval_seconds = 600` (checked about every 10 minutes: the worker ticks every 5 minutes, and a source runs on the first tick after its interval). A
+   members, and `min_interval_seconds = 600` (every 15 minutes; the worker's cycle). A
    manual source says `mode = "manual"` under `[acquisition]` (with `max_age_seconds`, and
    `final` once its issuer posts nothing more); its URL is the page an operator saves
    files from, and nothing polls it. A change to any definition file (a new state, a

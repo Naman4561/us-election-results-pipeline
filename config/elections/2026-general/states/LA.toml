@@ -38,7 +38,7 @@ expected_members = [
   "parish-la-05-r.json",
   "parish-la-06-r.json",
 ]
-min_interval_seconds = 30          # December 12 runoff night: due at every worker tick. A source is stamped when its check runs, up to ~3 minutes into a cycle (this one runs last), so a longer interval can miss the next tick. Back to 600 after
+min_interval_seconds = 600
 
 [source.files]
 "dates.json" = "https://voterportal.sos.la.gov/ElectionResults/ElectionResults/Data?blob=ElectionDates.htm"

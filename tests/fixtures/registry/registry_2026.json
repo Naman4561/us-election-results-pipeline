@@ -2970,7 +2970,7 @@
    ],
    "expected_columns": [],
    "dataset": "election_results",
-   "min_interval_seconds": 30,
+   "min_interval_seconds": 600,
    "allow_missing": false,
    "files": [
     [
