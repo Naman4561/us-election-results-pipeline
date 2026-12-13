@@ -108,6 +108,47 @@ class WisconsinTests(unittest.TestCase):
         for name, raw in members().items():
             self.assertEqual(hashlib.sha256(raw).hexdigest(), ledger["members"][name])
 
+    def test_the_certified_ward_by_ward_report_is_read_to_the_canvass_totals(self):
+        """The Elections Commission's canvass workbook, imported as the certified file."""
+        raw = (
+            ROOT
+            / "tests/fixtures/wisconsin_canvass"
+            / "November-3-2026-General-Election-Ward-by-Ward-Report.xlsx"
+        ).read_bytes()
+        _, sources = load_config(ROOT / "config")
+        source = sources["wi_2026_general"]
+        path = self.root / "inbox" / wi.WARD_REPORT
+        path.parent.mkdir(exist_ok=True)
+        path.write_bytes(raw)
+        receipt = import_file(
+            source,
+            self.settings,
+            self.root,
+            path,
+            DOWNLOADED,
+            hashlib.sha256(raw).hexdigest(),
+            certified=wi.WARD_REPORT,
+        )
+        report = parse_source(source, self.settings, self.root, sha256=receipt["sha256"])
+        self.assertEqual(report["outcome"], "parsed", report)
+        self.assertEqual(report["certified_format"], "wi_ward_by_ward_xlsx")
+        votes = {}
+        for found in self.read(report, "contest_results.csv"):
+            votes[found["contest_id"], found["choice"]] = int(found["total_votes"])
+        # The Office Totals rows of the workbook: the Governor, and a House district.
+        self.assertEqual(votes["WI-ST-GOV", "Tom Tiffany / David Varnam"], 1227984)
+        self.assertEqual(votes["WI-ST-GOV", "David Crowley / Sarah Godlewski"], 1441175)
+        self.assertEqual(votes["WI-ST-GOV", "Write-in"], 4650)  # 505 named, 4,145 scattering
+        self.assertEqual(votes["WI-US-HOU-06", "Glenn Grothman"], 172232)
+        self.assertEqual(votes["WI-US-HOU-06", "Brad Smith"], 141399)
+        counties = {
+            r["county"]
+            for r in self.read(report, "county_results.csv")
+            if r["contest_id"] == "WI-ST-GOV"
+        }
+        self.assertEqual(len(counties), 72)
+        self.assertIn("Eau Claire", counties)  # the workbook prints EAU CLAIRE
+
     def test_collected_counties_add_up_to_the_statewide_votes(self):
         receipt, report = self.imported((FIXTURE / "results.zip").read_bytes())
         self.assertEqual(report["outcome"], "parsed", report)

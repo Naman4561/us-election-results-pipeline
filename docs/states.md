@@ -158,7 +158,7 @@ leaves it out rather than estimate it. A missing count is unknown, never zero.
   layouts that recur, each checked against the totals it prints; any other report is transcribed into a
   signed review. Each county must report the Governor and exactly its House districts. Statewide votes
   are the collected counties' sums: the dashboard shows "N of 72 counties collected" and no statewide
-  lead until every county is in.
+  lead until every county is in. Once the Commission certifies, its Ward by Ward Report workbook is imported as `certified-ward-by-ward.xlsx` (`deploy certify --certified-file`): its Governor and House sheets must add up row by row, county by county and to the Office Totals.
 - **New Jersey:** no statewide results before certification, so each county clerk's results are
   collected (Clarity summaries, ES&S summary reports, county pages; a few saved by hand).
   `tables/nj-contests.json` maps each county's contest titles to races and lists every ballot
