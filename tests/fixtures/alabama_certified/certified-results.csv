@@ -1,0 +1,649 @@
+contest_id,county,source_contest_id,source_candidate_id,choice,party,votes
+AL-ST-GOV,,AL-ST-GOV,Doug Jones,Doug Jones,DEM,806868
+AL-ST-GOV,,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,872910
+AL-ST-GOV,,AL-ST-GOV,write-in,Write-in,,5924
+AL-ST-GOV,Autauga,AL-ST-GOV,Doug Jones,Doug Jones,DEM,7973
+AL-ST-GOV,Autauga,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,12202
+AL-ST-GOV,Autauga,AL-ST-GOV,write-in,Write-in,,75
+AL-ST-GOV,Baldwin,AL-ST-GOV,Doug Jones,Doug Jones,DEM,26199
+AL-ST-GOV,Baldwin,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,59534
+AL-ST-GOV,Baldwin,AL-ST-GOV,write-in,Write-in,,290
+AL-ST-GOV,Barbour,AL-ST-GOV,Doug Jones,Doug Jones,DEM,3891
+AL-ST-GOV,Barbour,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,3584
+AL-ST-GOV,Barbour,AL-ST-GOV,write-in,Write-in,,12
+AL-ST-GOV,Bibb,AL-ST-GOV,Doug Jones,Doug Jones,DEM,1787
+AL-ST-GOV,Bibb,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,4359
+AL-ST-GOV,Bibb,AL-ST-GOV,write-in,Write-in,,33
+AL-ST-GOV,Blount,AL-ST-GOV,Doug Jones,Doug Jones,DEM,3492
+AL-ST-GOV,Blount,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,14313
+AL-ST-GOV,Blount,AL-ST-GOV,write-in,Write-in,,69
+AL-ST-GOV,Bullock,AL-ST-GOV,Doug Jones,Doug Jones,DEM,2881
+AL-ST-GOV,Bullock,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,786
+AL-ST-GOV,Bullock,AL-ST-GOV,write-in,Write-in,,5
+AL-ST-GOV,Butler,AL-ST-GOV,Doug Jones,Doug Jones,DEM,3249
+AL-ST-GOV,Butler,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,3502
+AL-ST-GOV,Butler,AL-ST-GOV,write-in,Write-in,,13
+AL-ST-GOV,Calhoun,AL-ST-GOV,Doug Jones,Doug Jones,DEM,13427
+AL-ST-GOV,Calhoun,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,19029
+AL-ST-GOV,Calhoun,AL-ST-GOV,write-in,Write-in,,141
+AL-ST-GOV,Chambers,AL-ST-GOV,Doug Jones,Doug Jones,DEM,5031
+AL-ST-GOV,Chambers,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,5307
+AL-ST-GOV,Chambers,AL-ST-GOV,write-in,Write-in,,34
+AL-ST-GOV,Cherokee,AL-ST-GOV,Doug Jones,Doug Jones,DEM,1776
+AL-ST-GOV,Cherokee,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,6710
+AL-ST-GOV,Cherokee,AL-ST-GOV,write-in,Write-in,,64
+AL-ST-GOV,Chilton,AL-ST-GOV,Doug Jones,Doug Jones,DEM,3191
+AL-ST-GOV,Chilton,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,9798
+AL-ST-GOV,Chilton,AL-ST-GOV,write-in,Write-in,,50
+AL-ST-GOV,Choctaw,AL-ST-GOV,Doug Jones,Doug Jones,DEM,2485
+AL-ST-GOV,Choctaw,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,2903
+AL-ST-GOV,Choctaw,AL-ST-GOV,write-in,Write-in,,7
+AL-ST-GOV,Clarke,AL-ST-GOV,Doug Jones,Doug Jones,DEM,5024
+AL-ST-GOV,Clarke,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,4484
+AL-ST-GOV,Clarke,AL-ST-GOV,write-in,Write-in,,31
+AL-ST-GOV,Clay,AL-ST-GOV,Doug Jones,Doug Jones,DEM,1024
+AL-ST-GOV,Clay,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,3506
+AL-ST-GOV,Clay,AL-ST-GOV,write-in,Write-in,,13
+AL-ST-GOV,Cleburne,AL-ST-GOV,Doug Jones,Doug Jones,DEM,717
+AL-ST-GOV,Cleburne,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,3734
+AL-ST-GOV,Cleburne,AL-ST-GOV,write-in,Write-in,,10
+AL-ST-GOV,Coffee,AL-ST-GOV,Doug Jones,Doug Jones,DEM,5004
+AL-ST-GOV,Coffee,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,11338
+AL-ST-GOV,Coffee,AL-ST-GOV,write-in,Write-in,,48
+AL-ST-GOV,Colbert,AL-ST-GOV,Doug Jones,Doug Jones,DEM,7653
+AL-ST-GOV,Colbert,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,10819
+AL-ST-GOV,Colbert,AL-ST-GOV,write-in,Write-in,,76
+AL-ST-GOV,Conecuh,AL-ST-GOV,Doug Jones,Doug Jones,DEM,2510
+AL-ST-GOV,Conecuh,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,2381
+AL-ST-GOV,Conecuh,AL-ST-GOV,write-in,Write-in,,4
+AL-ST-GOV,Coosa,AL-ST-GOV,Doug Jones,Doug Jones,DEM,1466
+AL-ST-GOV,Coosa,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,2343
+AL-ST-GOV,Coosa,AL-ST-GOV,write-in,Write-in,,18
+AL-ST-GOV,Covington,AL-ST-GOV,Doug Jones,Doug Jones,DEM,2447
+AL-ST-GOV,Covington,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,8696
+AL-ST-GOV,Covington,AL-ST-GOV,write-in,Write-in,,37
+AL-ST-GOV,Crenshaw,AL-ST-GOV,Doug Jones,Doug Jones,DEM,1510
+AL-ST-GOV,Crenshaw,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,3220
+AL-ST-GOV,Crenshaw,AL-ST-GOV,write-in,Write-in,,7
+AL-ST-GOV,Cullman,AL-ST-GOV,Doug Jones,Doug Jones,DEM,5049
+AL-ST-GOV,Cullman,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,22005
+AL-ST-GOV,Cullman,AL-ST-GOV,write-in,Write-in,,151
+AL-ST-GOV,Dale,AL-ST-GOV,Doug Jones,Doug Jones,DEM,4535
+AL-ST-GOV,Dale,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,9096
+AL-ST-GOV,Dale,AL-ST-GOV,write-in,Write-in,,34
+AL-ST-GOV,Dallas,AL-ST-GOV,Doug Jones,Doug Jones,DEM,10101
+AL-ST-GOV,Dallas,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,3525
+AL-ST-GOV,Dallas,AL-ST-GOV,write-in,Write-in,,12
+AL-ST-GOV,DeKalb,AL-ST-GOV,Doug Jones,Doug Jones,DEM,5073
+AL-ST-GOV,DeKalb,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,13964
+AL-ST-GOV,DeKalb,AL-ST-GOV,write-in,Write-in,,87
+AL-ST-GOV,Elmore,AL-ST-GOV,Doug Jones,Doug Jones,DEM,10623
+AL-ST-GOV,Elmore,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,20163
+AL-ST-GOV,Elmore,AL-ST-GOV,write-in,Write-in,,98
+AL-ST-GOV,Escambia,AL-ST-GOV,Doug Jones,Doug Jones,DEM,3575
+AL-ST-GOV,Escambia,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,6145
+AL-ST-GOV,Escambia,AL-ST-GOV,write-in,Write-in,,17
+AL-ST-GOV,Etowah,AL-ST-GOV,Doug Jones,Doug Jones,DEM,11280
+AL-ST-GOV,Etowah,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,19641
+AL-ST-GOV,Etowah,AL-ST-GOV,write-in,Write-in,,179
+AL-ST-GOV,Fayette,AL-ST-GOV,Doug Jones,Doug Jones,DEM,1308
+AL-ST-GOV,Fayette,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,4620
+AL-ST-GOV,Fayette,AL-ST-GOV,write-in,Write-in,,19
+AL-ST-GOV,Franklin,AL-ST-GOV,Doug Jones,Doug Jones,DEM,2365
+AL-ST-GOV,Franklin,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,5597
+AL-ST-GOV,Franklin,AL-ST-GOV,write-in,Write-in,,41
+AL-ST-GOV,Geneva,AL-ST-GOV,Doug Jones,Doug Jones,DEM,1672
+AL-ST-GOV,Geneva,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,7304
+AL-ST-GOV,Geneva,AL-ST-GOV,write-in,Write-in,,39
+AL-ST-GOV,Greene,AL-ST-GOV,Doug Jones,Doug Jones,DEM,3033
+AL-ST-GOV,Greene,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,561
+AL-ST-GOV,Greene,AL-ST-GOV,write-in,Write-in,,5
+AL-ST-GOV,Hale,AL-ST-GOV,Doug Jones,Doug Jones,DEM,3866
+AL-ST-GOV,Hale,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,2227
+AL-ST-GOV,Hale,AL-ST-GOV,write-in,Write-in,,17
+AL-ST-GOV,Henry,AL-ST-GOV,Doug Jones,Doug Jones,DEM,2224
+AL-ST-GOV,Henry,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,4567
+AL-ST-GOV,Henry,AL-ST-GOV,write-in,Write-in,,16
+AL-ST-GOV,Houston,AL-ST-GOV,Doug Jones,Doug Jones,DEM,11814
+AL-ST-GOV,Houston,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,20396
+AL-ST-GOV,Houston,AL-ST-GOV,write-in,Write-in,,83
+AL-ST-GOV,Jackson,AL-ST-GOV,Doug Jones,Doug Jones,DEM,3781
+AL-ST-GOV,Jackson,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,10536
+AL-ST-GOV,Jackson,AL-ST-GOV,write-in,Write-in,,74
+AL-ST-GOV,Jefferson,AL-ST-GOV,Doug Jones,Doug Jones,DEM,166806
+AL-ST-GOV,Jefferson,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,77231
+AL-ST-GOV,Jefferson,AL-ST-GOV,write-in,Write-in,,683
+AL-ST-GOV,Lamar,AL-ST-GOV,Doug Jones,Doug Jones,DEM,842
+AL-ST-GOV,Lamar,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,3679
+AL-ST-GOV,Lamar,AL-ST-GOV,write-in,Write-in,,12
+AL-ST-GOV,Lauderdale,AL-ST-GOV,Doug Jones,Doug Jones,DEM,11410
+AL-ST-GOV,Lauderdale,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,18431
+AL-ST-GOV,Lauderdale,AL-ST-GOV,write-in,Write-in,,119
+AL-ST-GOV,Lawrence,AL-ST-GOV,Doug Jones,Doug Jones,DEM,3251
+AL-ST-GOV,Lawrence,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,6860
+AL-ST-GOV,Lawrence,AL-ST-GOV,write-in,Write-in,,31
+AL-ST-GOV,Lee,AL-ST-GOV,Doug Jones,Doug Jones,DEM,26308
+AL-ST-GOV,Lee,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,28017
+AL-ST-GOV,Lee,AL-ST-GOV,write-in,Write-in,,207
+AL-ST-GOV,Limestone,AL-ST-GOV,Doug Jones,Doug Jones,DEM,16964
+AL-ST-GOV,Limestone,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,22923
+AL-ST-GOV,Limestone,AL-ST-GOV,write-in,Write-in,,166
+AL-ST-GOV,Lowndes,AL-ST-GOV,Doug Jones,Doug Jones,DEM,3669
+AL-ST-GOV,Lowndes,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,1172
+AL-ST-GOV,Lowndes,AL-ST-GOV,write-in,Write-in,,4
+AL-ST-GOV,Macon,AL-ST-GOV,Doug Jones,Doug Jones,DEM,5487
+AL-ST-GOV,Macon,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,1106
+AL-ST-GOV,Macon,AL-ST-GOV,write-in,Write-in,,9
+AL-ST-GOV,Madison,AL-ST-GOV,Doug Jones,Doug Jones,DEM,92997
+AL-ST-GOV,Madison,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,66882
+AL-ST-GOV,Madison,AL-ST-GOV,write-in,Write-in,,634
+AL-ST-GOV,Marengo,AL-ST-GOV,Doug Jones,Doug Jones,DEM,4561
+AL-ST-GOV,Marengo,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,3365
+AL-ST-GOV,Marengo,AL-ST-GOV,write-in,Write-in,,16
+AL-ST-GOV,Marion,AL-ST-GOV,Doug Jones,Doug Jones,DEM,1459
+AL-ST-GOV,Marion,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,6700
+AL-ST-GOV,Marion,AL-ST-GOV,write-in,Write-in,,40
+AL-ST-GOV,Marshall,AL-ST-GOV,Doug Jones,Doug Jones,DEM,7138
+AL-ST-GOV,Marshall,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,19634
+AL-ST-GOV,Marshall,AL-ST-GOV,write-in,Write-in,,154
+AL-ST-GOV,Mobile,AL-ST-GOV,Doug Jones,Doug Jones,DEM,69994
+AL-ST-GOV,Mobile,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,57879
+AL-ST-GOV,Mobile,AL-ST-GOV,write-in,Write-in,,329
+AL-ST-GOV,Monroe,AL-ST-GOV,Doug Jones,Doug Jones,DEM,3465
+AL-ST-GOV,Monroe,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,4009
+AL-ST-GOV,Monroe,AL-ST-GOV,write-in,Write-in,,21
+AL-ST-GOV,Montgomery,AL-ST-GOV,Doug Jones,Doug Jones,DEM,60193
+AL-ST-GOV,Montgomery,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,19868
+AL-ST-GOV,Montgomery,AL-ST-GOV,write-in,Write-in,,165
+AL-ST-GOV,Morgan,AL-ST-GOV,Doug Jones,Doug Jones,DEM,13736
+AL-ST-GOV,Morgan,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,23065
+AL-ST-GOV,Morgan,AL-ST-GOV,write-in,Write-in,,204
+AL-ST-GOV,Perry,AL-ST-GOV,Doug Jones,Doug Jones,DEM,3191
+AL-ST-GOV,Perry,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,915
+AL-ST-GOV,Perry,AL-ST-GOV,write-in,Write-in,,4
+AL-ST-GOV,Pickens,AL-ST-GOV,Doug Jones,Doug Jones,DEM,3210
+AL-ST-GOV,Pickens,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,3716
+AL-ST-GOV,Pickens,AL-ST-GOV,write-in,Write-in,,28
+AL-ST-GOV,Pike,AL-ST-GOV,Doug Jones,Doug Jones,DEM,4920
+AL-ST-GOV,Pike,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,5287
+AL-ST-GOV,Pike,AL-ST-GOV,write-in,Write-in,,25
+AL-ST-GOV,Randolph,AL-ST-GOV,Doug Jones,Doug Jones,DEM,1900
+AL-ST-GOV,Randolph,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,5299
+AL-ST-GOV,Randolph,AL-ST-GOV,write-in,Write-in,,21
+AL-ST-GOV,Russell,AL-ST-GOV,Doug Jones,Doug Jones,DEM,9123
+AL-ST-GOV,Russell,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,5773
+AL-ST-GOV,Russell,AL-ST-GOV,write-in,Write-in,,33
+AL-ST-GOV,Shelby,AL-ST-GOV,Doug Jones,Doug Jones,DEM,37633
+AL-ST-GOV,Shelby,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,48647
+AL-ST-GOV,Shelby,AL-ST-GOV,write-in,Write-in,,369
+AL-ST-GOV,St. Clair,AL-ST-GOV,Doug Jones,Doug Jones,DEM,9421
+AL-ST-GOV,St. Clair,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,21769
+AL-ST-GOV,St. Clair,AL-ST-GOV,write-in,Write-in,,118
+AL-ST-GOV,Sumter,AL-ST-GOV,Doug Jones,Doug Jones,DEM,3437
+AL-ST-GOV,Sumter,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,1003
+AL-ST-GOV,Sumter,AL-ST-GOV,write-in,Write-in,,6
+AL-ST-GOV,Talladega,AL-ST-GOV,Doug Jones,Doug Jones,DEM,11518
+AL-ST-GOV,Talladega,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,12844
+AL-ST-GOV,Talladega,AL-ST-GOV,write-in,Write-in,,92
+AL-ST-GOV,Tallapoosa,AL-ST-GOV,Doug Jones,Doug Jones,DEM,5029
+AL-ST-GOV,Tallapoosa,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,9639
+AL-ST-GOV,Tallapoosa,AL-ST-GOV,write-in,Write-in,,52
+AL-ST-GOV,Tuscaloosa,AL-ST-GOV,Doug Jones,Doug Jones,DEM,34702
+AL-ST-GOV,Tuscaloosa,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,28836
+AL-ST-GOV,Tuscaloosa,AL-ST-GOV,write-in,Write-in,,273
+AL-ST-GOV,Walker,AL-ST-GOV,Doug Jones,Doug Jones,DEM,4763
+AL-ST-GOV,Walker,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,13957
+AL-ST-GOV,Walker,AL-ST-GOV,write-in,Write-in,,110
+AL-ST-GOV,Washington,AL-ST-GOV,Doug Jones,Doug Jones,DEM,1952
+AL-ST-GOV,Washington,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,4305
+AL-ST-GOV,Washington,AL-ST-GOV,write-in,Write-in,,16
+AL-ST-GOV,Wilcox,AL-ST-GOV,Doug Jones,Doug Jones,DEM,3582
+AL-ST-GOV,Wilcox,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,1454
+AL-ST-GOV,Wilcox,AL-ST-GOV,write-in,Write-in,,48
+AL-ST-GOV,Winston,AL-ST-GOV,Doug Jones,Doug Jones,DEM,1171
+AL-ST-GOV,Winston,AL-ST-GOV,Tommy Tuberville,Tommy Tuberville,REP,5750
+AL-ST-GOV,Winston,AL-ST-GOV,write-in,Write-in,,26
+AL-US-SEN-2,,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,759018
+AL-US-SEN-2,,AL-US-SEN-2,Barry Moore,Barry Moore,REP,918207
+AL-US-SEN-2,,AL-US-SEN-2,write-in,Write-in,,2042
+AL-US-SEN-2,Autauga,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,7466
+AL-US-SEN-2,Autauga,AL-US-SEN-2,Barry Moore,Barry Moore,REP,12727
+AL-US-SEN-2,Autauga,AL-US-SEN-2,write-in,Write-in,,24
+AL-US-SEN-2,Baldwin,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,23934
+AL-US-SEN-2,Baldwin,AL-US-SEN-2,Barry Moore,Barry Moore,REP,61975
+AL-US-SEN-2,Baldwin,AL-US-SEN-2,write-in,Write-in,,81
+AL-US-SEN-2,Barbour,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,3735
+AL-US-SEN-2,Barbour,AL-US-SEN-2,Barry Moore,Barry Moore,REP,3718
+AL-US-SEN-2,Barbour,AL-US-SEN-2,write-in,Write-in,,8
+AL-US-SEN-2,Bibb,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,1662
+AL-US-SEN-2,Bibb,AL-US-SEN-2,Barry Moore,Barry Moore,REP,4490
+AL-US-SEN-2,Bibb,AL-US-SEN-2,write-in,Write-in,,5
+AL-US-SEN-2,Blount,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,3097
+AL-US-SEN-2,Blount,AL-US-SEN-2,Barry Moore,Barry Moore,REP,14710
+AL-US-SEN-2,Blount,AL-US-SEN-2,write-in,Write-in,,29
+AL-US-SEN-2,Bullock,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,2782
+AL-US-SEN-2,Bullock,AL-US-SEN-2,Barry Moore,Barry Moore,REP,844
+AL-US-SEN-2,Bullock,AL-US-SEN-2,write-in,Write-in,,0
+AL-US-SEN-2,Butler,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,3119
+AL-US-SEN-2,Butler,AL-US-SEN-2,Barry Moore,Barry Moore,REP,3616
+AL-US-SEN-2,Butler,AL-US-SEN-2,write-in,Write-in,,6
+AL-US-SEN-2,Calhoun,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,12518
+AL-US-SEN-2,Calhoun,AL-US-SEN-2,Barry Moore,Barry Moore,REP,19919
+AL-US-SEN-2,Calhoun,AL-US-SEN-2,write-in,Write-in,,33
+AL-US-SEN-2,Chambers,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,4835
+AL-US-SEN-2,Chambers,AL-US-SEN-2,Barry Moore,Barry Moore,REP,5485
+AL-US-SEN-2,Chambers,AL-US-SEN-2,write-in,Write-in,,11
+AL-US-SEN-2,Cherokee,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,1420
+AL-US-SEN-2,Cherokee,AL-US-SEN-2,Barry Moore,Barry Moore,REP,7037
+AL-US-SEN-2,Cherokee,AL-US-SEN-2,write-in,Write-in,,8
+AL-US-SEN-2,Chilton,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,2896
+AL-US-SEN-2,Chilton,AL-US-SEN-2,Barry Moore,Barry Moore,REP,10113
+AL-US-SEN-2,Chilton,AL-US-SEN-2,write-in,Write-in,,13
+AL-US-SEN-2,Choctaw,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,2374
+AL-US-SEN-2,Choctaw,AL-US-SEN-2,Barry Moore,Barry Moore,REP,2928
+AL-US-SEN-2,Choctaw,AL-US-SEN-2,write-in,Write-in,,2
+AL-US-SEN-2,Clarke,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,4854
+AL-US-SEN-2,Clarke,AL-US-SEN-2,Barry Moore,Barry Moore,REP,4643
+AL-US-SEN-2,Clarke,AL-US-SEN-2,write-in,Write-in,,6
+AL-US-SEN-2,Clay,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,922
+AL-US-SEN-2,Clay,AL-US-SEN-2,Barry Moore,Barry Moore,REP,3602
+AL-US-SEN-2,Clay,AL-US-SEN-2,write-in,Write-in,,5
+AL-US-SEN-2,Cleburne,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,585
+AL-US-SEN-2,Cleburne,AL-US-SEN-2,Barry Moore,Barry Moore,REP,3846
+AL-US-SEN-2,Cleburne,AL-US-SEN-2,write-in,Write-in,,5
+AL-US-SEN-2,Coffee,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,4655
+AL-US-SEN-2,Coffee,AL-US-SEN-2,Barry Moore,Barry Moore,REP,11701
+AL-US-SEN-2,Coffee,AL-US-SEN-2,write-in,Write-in,,18
+AL-US-SEN-2,Colbert,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,6950
+AL-US-SEN-2,Colbert,AL-US-SEN-2,Barry Moore,Barry Moore,REP,11516
+AL-US-SEN-2,Colbert,AL-US-SEN-2,write-in,Write-in,,10
+AL-US-SEN-2,Conecuh,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,2396
+AL-US-SEN-2,Conecuh,AL-US-SEN-2,Barry Moore,Barry Moore,REP,2440
+AL-US-SEN-2,Conecuh,AL-US-SEN-2,write-in,Write-in,,2
+AL-US-SEN-2,Coosa,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,1400
+AL-US-SEN-2,Coosa,AL-US-SEN-2,Barry Moore,Barry Moore,REP,2420
+AL-US-SEN-2,Coosa,AL-US-SEN-2,write-in,Write-in,,2
+AL-US-SEN-2,Covington,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,2173
+AL-US-SEN-2,Covington,AL-US-SEN-2,Barry Moore,Barry Moore,REP,8988
+AL-US-SEN-2,Covington,AL-US-SEN-2,write-in,Write-in,,9
+AL-US-SEN-2,Crenshaw,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,1373
+AL-US-SEN-2,Crenshaw,AL-US-SEN-2,Barry Moore,Barry Moore,REP,3357
+AL-US-SEN-2,Crenshaw,AL-US-SEN-2,write-in,Write-in,,1
+AL-US-SEN-2,Cullman,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,4273
+AL-US-SEN-2,Cullman,AL-US-SEN-2,Barry Moore,Barry Moore,REP,22809
+AL-US-SEN-2,Cullman,AL-US-SEN-2,write-in,Write-in,,35
+AL-US-SEN-2,Dale,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,4282
+AL-US-SEN-2,Dale,AL-US-SEN-2,Barry Moore,Barry Moore,REP,9367
+AL-US-SEN-2,Dale,AL-US-SEN-2,write-in,Write-in,,19
+AL-US-SEN-2,Dallas,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,9821
+AL-US-SEN-2,Dallas,AL-US-SEN-2,Barry Moore,Barry Moore,REP,3718
+AL-US-SEN-2,Dallas,AL-US-SEN-2,write-in,Write-in,,15
+AL-US-SEN-2,DeKalb,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,4522
+AL-US-SEN-2,DeKalb,AL-US-SEN-2,Barry Moore,Barry Moore,REP,14497
+AL-US-SEN-2,DeKalb,AL-US-SEN-2,write-in,Write-in,,28
+AL-US-SEN-2,Elmore,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,9851
+AL-US-SEN-2,Elmore,AL-US-SEN-2,Barry Moore,Barry Moore,REP,20957
+AL-US-SEN-2,Elmore,AL-US-SEN-2,write-in,Write-in,,34
+AL-US-SEN-2,Escambia,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,3356
+AL-US-SEN-2,Escambia,AL-US-SEN-2,Barry Moore,Barry Moore,REP,6360
+AL-US-SEN-2,Escambia,AL-US-SEN-2,write-in,Write-in,,7
+AL-US-SEN-2,Etowah,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,9943
+AL-US-SEN-2,Etowah,AL-US-SEN-2,Barry Moore,Barry Moore,REP,20934
+AL-US-SEN-2,Etowah,AL-US-SEN-2,write-in,Write-in,,67
+AL-US-SEN-2,Fayette,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,1107
+AL-US-SEN-2,Fayette,AL-US-SEN-2,Barry Moore,Barry Moore,REP,4791
+AL-US-SEN-2,Fayette,AL-US-SEN-2,write-in,Write-in,,6
+AL-US-SEN-2,Franklin,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,2002
+AL-US-SEN-2,Franklin,AL-US-SEN-2,Barry Moore,Barry Moore,REP,5967
+AL-US-SEN-2,Franklin,AL-US-SEN-2,write-in,Write-in,,7
+AL-US-SEN-2,Geneva,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,1435
+AL-US-SEN-2,Geneva,AL-US-SEN-2,Barry Moore,Barry Moore,REP,7562
+AL-US-SEN-2,Geneva,AL-US-SEN-2,write-in,Write-in,,9
+AL-US-SEN-2,Greene,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,2958
+AL-US-SEN-2,Greene,AL-US-SEN-2,Barry Moore,Barry Moore,REP,583
+AL-US-SEN-2,Greene,AL-US-SEN-2,write-in,Write-in,,5
+AL-US-SEN-2,Hale,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,3711
+AL-US-SEN-2,Hale,AL-US-SEN-2,Barry Moore,Barry Moore,REP,2311
+AL-US-SEN-2,Hale,AL-US-SEN-2,write-in,Write-in,,8
+AL-US-SEN-2,Henry,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,2059
+AL-US-SEN-2,Henry,AL-US-SEN-2,Barry Moore,Barry Moore,REP,4745
+AL-US-SEN-2,Henry,AL-US-SEN-2,write-in,Write-in,,6
+AL-US-SEN-2,Houston,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,11122
+AL-US-SEN-2,Houston,AL-US-SEN-2,Barry Moore,Barry Moore,REP,21076
+AL-US-SEN-2,Houston,AL-US-SEN-2,write-in,Write-in,,36
+AL-US-SEN-2,Jackson,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,3236
+AL-US-SEN-2,Jackson,AL-US-SEN-2,Barry Moore,Barry Moore,REP,11049
+AL-US-SEN-2,Jackson,AL-US-SEN-2,write-in,Write-in,,13
+AL-US-SEN-2,Jefferson,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,159436
+AL-US-SEN-2,Jefferson,AL-US-SEN-2,Barry Moore,Barry Moore,REP,83624
+AL-US-SEN-2,Jefferson,AL-US-SEN-2,write-in,Write-in,,389
+AL-US-SEN-2,Lamar,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,746
+AL-US-SEN-2,Lamar,AL-US-SEN-2,Barry Moore,Barry Moore,REP,3763
+AL-US-SEN-2,Lamar,AL-US-SEN-2,write-in,Write-in,,5
+AL-US-SEN-2,Lauderdale,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,10250
+AL-US-SEN-2,Lauderdale,AL-US-SEN-2,Barry Moore,Barry Moore,REP,19568
+AL-US-SEN-2,Lauderdale,AL-US-SEN-2,write-in,Write-in,,28
+AL-US-SEN-2,Lawrence,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,2908
+AL-US-SEN-2,Lawrence,AL-US-SEN-2,Barry Moore,Barry Moore,REP,7178
+AL-US-SEN-2,Lawrence,AL-US-SEN-2,write-in,Write-in,,5
+AL-US-SEN-2,Lee,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,24621
+AL-US-SEN-2,Lee,AL-US-SEN-2,Barry Moore,Barry Moore,REP,29523
+AL-US-SEN-2,Lee,AL-US-SEN-2,write-in,Write-in,,76
+AL-US-SEN-2,Limestone,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,15703
+AL-US-SEN-2,Limestone,AL-US-SEN-2,Barry Moore,Barry Moore,REP,24208
+AL-US-SEN-2,Limestone,AL-US-SEN-2,write-in,Write-in,,40
+AL-US-SEN-2,Lowndes,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,3487
+AL-US-SEN-2,Lowndes,AL-US-SEN-2,Barry Moore,Barry Moore,REP,1286
+AL-US-SEN-2,Lowndes,AL-US-SEN-2,write-in,Write-in,,2
+AL-US-SEN-2,Macon,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,5360
+AL-US-SEN-2,Macon,AL-US-SEN-2,Barry Moore,Barry Moore,REP,1184
+AL-US-SEN-2,Macon,AL-US-SEN-2,write-in,Write-in,,8
+AL-US-SEN-2,Madison,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,87854
+AL-US-SEN-2,Madison,AL-US-SEN-2,Barry Moore,Barry Moore,REP,71817
+AL-US-SEN-2,Madison,AL-US-SEN-2,write-in,Write-in,,210
+AL-US-SEN-2,Marengo,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,4401
+AL-US-SEN-2,Marengo,AL-US-SEN-2,Barry Moore,Barry Moore,REP,3480
+AL-US-SEN-2,Marengo,AL-US-SEN-2,write-in,Write-in,,10
+AL-US-SEN-2,Marion,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,1222
+AL-US-SEN-2,Marion,AL-US-SEN-2,Barry Moore,Barry Moore,REP,6948
+AL-US-SEN-2,Marion,AL-US-SEN-2,write-in,Write-in,,6
+AL-US-SEN-2,Marshall,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,6248
+AL-US-SEN-2,Marshall,AL-US-SEN-2,Barry Moore,Barry Moore,REP,20565
+AL-US-SEN-2,Marshall,AL-US-SEN-2,write-in,Write-in,,36
+AL-US-SEN-2,Mobile,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,66659
+AL-US-SEN-2,Mobile,AL-US-SEN-2,Barry Moore,Barry Moore,REP,61160
+AL-US-SEN-2,Mobile,AL-US-SEN-2,write-in,Write-in,,113
+AL-US-SEN-2,Monroe,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,3328
+AL-US-SEN-2,Monroe,AL-US-SEN-2,Barry Moore,Barry Moore,REP,4134
+AL-US-SEN-2,Monroe,AL-US-SEN-2,write-in,Write-in,,6
+AL-US-SEN-2,Montgomery,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,58449
+AL-US-SEN-2,Montgomery,AL-US-SEN-2,Barry Moore,Barry Moore,REP,21341
+AL-US-SEN-2,Montgomery,AL-US-SEN-2,write-in,Write-in,,86
+AL-US-SEN-2,Morgan,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,12438
+AL-US-SEN-2,Morgan,AL-US-SEN-2,Barry Moore,Barry Moore,REP,24391
+AL-US-SEN-2,Morgan,AL-US-SEN-2,write-in,Write-in,,44
+AL-US-SEN-2,Perry,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,3102
+AL-US-SEN-2,Perry,AL-US-SEN-2,Barry Moore,Barry Moore,REP,947
+AL-US-SEN-2,Perry,AL-US-SEN-2,write-in,Write-in,,2
+AL-US-SEN-2,Pickens,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,3047
+AL-US-SEN-2,Pickens,AL-US-SEN-2,Barry Moore,Barry Moore,REP,3832
+AL-US-SEN-2,Pickens,AL-US-SEN-2,write-in,Write-in,,6
+AL-US-SEN-2,Pike,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,4677
+AL-US-SEN-2,Pike,AL-US-SEN-2,Barry Moore,Barry Moore,REP,5506
+AL-US-SEN-2,Pike,AL-US-SEN-2,write-in,Write-in,,8
+AL-US-SEN-2,Randolph,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,1745
+AL-US-SEN-2,Randolph,AL-US-SEN-2,Barry Moore,Barry Moore,REP,5442
+AL-US-SEN-2,Randolph,AL-US-SEN-2,write-in,Write-in,,3
+AL-US-SEN-2,Russell,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,8960
+AL-US-SEN-2,Russell,AL-US-SEN-2,Barry Moore,Barry Moore,REP,5932
+AL-US-SEN-2,Russell,AL-US-SEN-2,write-in,Write-in,,15
+AL-US-SEN-2,Shelby,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,34724
+AL-US-SEN-2,Shelby,AL-US-SEN-2,Barry Moore,Barry Moore,REP,51520
+AL-US-SEN-2,Shelby,AL-US-SEN-2,write-in,Write-in,,114
+AL-US-SEN-2,St. Clair,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,8622
+AL-US-SEN-2,St. Clair,AL-US-SEN-2,Barry Moore,Barry Moore,REP,22550
+AL-US-SEN-2,St. Clair,AL-US-SEN-2,write-in,Write-in,,50
+AL-US-SEN-2,Sumter,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,3396
+AL-US-SEN-2,Sumter,AL-US-SEN-2,Barry Moore,Barry Moore,REP,1028
+AL-US-SEN-2,Sumter,AL-US-SEN-2,write-in,Write-in,,2
+AL-US-SEN-2,Talladega,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,11042
+AL-US-SEN-2,Talladega,AL-US-SEN-2,Barry Moore,Barry Moore,REP,13318
+AL-US-SEN-2,Talladega,AL-US-SEN-2,write-in,Write-in,,22
+AL-US-SEN-2,Tallapoosa,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,4744
+AL-US-SEN-2,Tallapoosa,AL-US-SEN-2,Barry Moore,Barry Moore,REP,9933
+AL-US-SEN-2,Tallapoosa,AL-US-SEN-2,write-in,Write-in,,14
+AL-US-SEN-2,Tuscaloosa,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,32939
+AL-US-SEN-2,Tuscaloosa,AL-US-SEN-2,Barry Moore,Barry Moore,REP,30519
+AL-US-SEN-2,Tuscaloosa,AL-US-SEN-2,write-in,Write-in,,95
+AL-US-SEN-2,Walker,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,3961
+AL-US-SEN-2,Walker,AL-US-SEN-2,Barry Moore,Barry Moore,REP,14690
+AL-US-SEN-2,Walker,AL-US-SEN-2,write-in,Write-in,,15
+AL-US-SEN-2,Washington,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,1721
+AL-US-SEN-2,Washington,AL-US-SEN-2,Barry Moore,Barry Moore,REP,4513
+AL-US-SEN-2,Washington,AL-US-SEN-2,write-in,Write-in,,5
+AL-US-SEN-2,Wilcox,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,3452
+AL-US-SEN-2,Wilcox,AL-US-SEN-2,Barry Moore,Barry Moore,REP,1531
+AL-US-SEN-2,Wilcox,AL-US-SEN-2,write-in,Write-in,,45
+AL-US-SEN-2,Winston,AL-US-SEN-2,Everett Wess,Everett Wess,DEM,952
+AL-US-SEN-2,Winston,AL-US-SEN-2,Barry Moore,Barry Moore,REP,5975
+AL-US-SEN-2,Winston,AL-US-SEN-2,write-in,Write-in,,9
+AL-US-HOU-01,,AL-US-HOU-01,Clyde Jones,Clyde Jones,DEM,95812
+AL-US-HOU-01,,AL-US-HOU-01,Jerry Carl,Jerry Carl,REP,137578
+AL-US-HOU-01,,AL-US-HOU-01,write-in,Write-in,,191
+AL-US-HOU-01,Baldwin,AL-US-HOU-01,Clyde Jones,Clyde Jones,DEM,23962
+AL-US-HOU-01,Baldwin,AL-US-HOU-01,Jerry Carl,Jerry Carl,REP,61887
+AL-US-HOU-01,Baldwin,AL-US-HOU-01,write-in,Write-in,,81
+AL-US-HOU-01,Covington,AL-US-HOU-01,Clyde Jones,Clyde Jones,DEM,2068
+AL-US-HOU-01,Covington,AL-US-HOU-01,Jerry Carl,Jerry Carl,REP,7890
+AL-US-HOU-01,Covington,AL-US-HOU-01,write-in,Write-in,,9
+AL-US-HOU-01,Escambia,AL-US-HOU-01,Clyde Jones,Clyde Jones,DEM,3336
+AL-US-HOU-01,Escambia,AL-US-HOU-01,Jerry Carl,Jerry Carl,REP,6381
+AL-US-HOU-01,Escambia,AL-US-HOU-01,write-in,Write-in,,8
+AL-US-HOU-01,Mobile,AL-US-HOU-01,Clyde Jones,Clyde Jones,DEM,66446
+AL-US-HOU-01,Mobile,AL-US-HOU-01,Jerry Carl,Jerry Carl,REP,61420
+AL-US-HOU-01,Mobile,AL-US-HOU-01,write-in,Write-in,,93
+AL-US-HOU-02,,AL-US-HOU-02,Shomari C. Figures,Shomari C. Figures,DEM,124822
+AL-US-HOU-02,,AL-US-HOU-02,Rhett Marques,Rhett Marques,REP,107209
+AL-US-HOU-02,,AL-US-HOU-02,write-in,Write-in,,339
+AL-US-HOU-02,Barbour,AL-US-HOU-02,Shomari C. Figures,Shomari C. Figures,DEM,3896
+AL-US-HOU-02,Barbour,AL-US-HOU-02,Rhett Marques,Rhett Marques,REP,3566
+AL-US-HOU-02,Barbour,AL-US-HOU-02,write-in,Write-in,,11
+AL-US-HOU-02,Bullock,AL-US-HOU-02,Shomari C. Figures,Shomari C. Figures,DEM,2883
+AL-US-HOU-02,Bullock,AL-US-HOU-02,Rhett Marques,Rhett Marques,REP,772
+AL-US-HOU-02,Bullock,AL-US-HOU-02,write-in,Write-in,,3
+AL-US-HOU-02,Butler,AL-US-HOU-02,Shomari C. Figures,Shomari C. Figures,DEM,3261
+AL-US-HOU-02,Butler,AL-US-HOU-02,Rhett Marques,Rhett Marques,REP,3475
+AL-US-HOU-02,Butler,AL-US-HOU-02,write-in,Write-in,,6
+AL-US-HOU-02,Coffee,AL-US-HOU-02,Shomari C. Figures,Shomari C. Figures,DEM,4913
+AL-US-HOU-02,Coffee,AL-US-HOU-02,Rhett Marques,Rhett Marques,REP,11424
+AL-US-HOU-02,Coffee,AL-US-HOU-02,write-in,Write-in,,42
+AL-US-HOU-02,Covington,AL-US-HOU-02,Shomari C. Figures,Shomari C. Figures,DEM,135
+AL-US-HOU-02,Covington,AL-US-HOU-02,Rhett Marques,Rhett Marques,REP,994
+AL-US-HOU-02,Covington,AL-US-HOU-02,write-in,Write-in,,2
+AL-US-HOU-02,Crenshaw,AL-US-HOU-02,Shomari C. Figures,Shomari C. Figures,DEM,1547
+AL-US-HOU-02,Crenshaw,AL-US-HOU-02,Rhett Marques,Rhett Marques,REP,3181
+AL-US-HOU-02,Crenshaw,AL-US-HOU-02,write-in,Write-in,,6
+AL-US-HOU-02,Dale,AL-US-HOU-02,Shomari C. Figures,Shomari C. Figures,DEM,4494
+AL-US-HOU-02,Dale,AL-US-HOU-02,Rhett Marques,Rhett Marques,REP,9112
+AL-US-HOU-02,Dale,AL-US-HOU-02,write-in,Write-in,,43
+AL-US-HOU-02,Elmore,AL-US-HOU-02,Shomari C. Figures,Shomari C. Figures,DEM,4995
+AL-US-HOU-02,Elmore,AL-US-HOU-02,Rhett Marques,Rhett Marques,REP,8867
+AL-US-HOU-02,Elmore,AL-US-HOU-02,write-in,Write-in,,24
+AL-US-HOU-02,Geneva,AL-US-HOU-02,Shomari C. Figures,Shomari C. Figures,DEM,1631
+AL-US-HOU-02,Geneva,AL-US-HOU-02,Rhett Marques,Rhett Marques,REP,7324
+AL-US-HOU-02,Geneva,AL-US-HOU-02,write-in,Write-in,,24
+AL-US-HOU-02,Henry,AL-US-HOU-02,Shomari C. Figures,Shomari C. Figures,DEM,2156
+AL-US-HOU-02,Henry,AL-US-HOU-02,Rhett Marques,Rhett Marques,REP,4631
+AL-US-HOU-02,Henry,AL-US-HOU-02,write-in,Write-in,,11
+AL-US-HOU-02,Houston,AL-US-HOU-02,Shomari C. Figures,Shomari C. Figures,DEM,11587
+AL-US-HOU-02,Houston,AL-US-HOU-02,Rhett Marques,Rhett Marques,REP,20595
+AL-US-HOU-02,Houston,AL-US-HOU-02,write-in,Write-in,,55
+AL-US-HOU-02,Lowndes,AL-US-HOU-02,Shomari C. Figures,Shomari C. Figures,DEM,3640
+AL-US-HOU-02,Lowndes,AL-US-HOU-02,Rhett Marques,Rhett Marques,REP,1184
+AL-US-HOU-02,Lowndes,AL-US-HOU-02,write-in,Write-in,,3
+AL-US-HOU-02,Macon,AL-US-HOU-02,Shomari C. Figures,Shomari C. Figures,DEM,5500
+AL-US-HOU-02,Macon,AL-US-HOU-02,Rhett Marques,Rhett Marques,REP,1078
+AL-US-HOU-02,Macon,AL-US-HOU-02,write-in,Write-in,,9
+AL-US-HOU-02,Montgomery,AL-US-HOU-02,Shomari C. Figures,Shomari C. Figures,DEM,60153
+AL-US-HOU-02,Montgomery,AL-US-HOU-02,Rhett Marques,Rhett Marques,REP,19935
+AL-US-HOU-02,Montgomery,AL-US-HOU-02,write-in,Write-in,,73
+AL-US-HOU-02,Pike,AL-US-HOU-02,Shomari C. Figures,Shomari C. Figures,DEM,4920
+AL-US-HOU-02,Pike,AL-US-HOU-02,Rhett Marques,Rhett Marques,REP,5282
+AL-US-HOU-02,Pike,AL-US-HOU-02,write-in,Write-in,,11
+AL-US-HOU-02,Russell,AL-US-HOU-02,Shomari C. Figures,Shomari C. Figures,DEM,9111
+AL-US-HOU-02,Russell,AL-US-HOU-02,Rhett Marques,Rhett Marques,REP,5789
+AL-US-HOU-02,Russell,AL-US-HOU-02,write-in,Write-in,,16
+AL-US-HOU-03,,AL-US-HOU-03,Lee McInnis,Lee McInnis,DEM,80124
+AL-US-HOU-03,,AL-US-HOU-03,Mike Rogers,Mike Rogers,REP,141964
+AL-US-HOU-03,,AL-US-HOU-03,write-in,Write-in,,306
+AL-US-HOU-03,Calhoun,AL-US-HOU-03,Lee McInnis,Lee McInnis,DEM,12314
+AL-US-HOU-03,Calhoun,AL-US-HOU-03,Mike Rogers,Mike Rogers,REP,20121
+AL-US-HOU-03,Calhoun,AL-US-HOU-03,write-in,Write-in,,54
+AL-US-HOU-03,Chambers,AL-US-HOU-03,Lee McInnis,Lee McInnis,DEM,4795
+AL-US-HOU-03,Chambers,AL-US-HOU-03,Mike Rogers,Mike Rogers,REP,5536
+AL-US-HOU-03,Chambers,AL-US-HOU-03,write-in,Write-in,,20
+AL-US-HOU-03,Cherokee,AL-US-HOU-03,Lee McInnis,Lee McInnis,DEM,1384
+AL-US-HOU-03,Cherokee,AL-US-HOU-03,Mike Rogers,Mike Rogers,REP,7103
+AL-US-HOU-03,Cherokee,AL-US-HOU-03,write-in,Write-in,,13
+AL-US-HOU-03,Clay,AL-US-HOU-03,Lee McInnis,Lee McInnis,DEM,896
+AL-US-HOU-03,Clay,AL-US-HOU-03,Mike Rogers,Mike Rogers,REP,3638
+AL-US-HOU-03,Clay,AL-US-HOU-03,write-in,Write-in,,5
+AL-US-HOU-03,Cleburne,AL-US-HOU-03,Lee McInnis,Lee McInnis,DEM,556
+AL-US-HOU-03,Cleburne,AL-US-HOU-03,Mike Rogers,Mike Rogers,REP,3891
+AL-US-HOU-03,Cleburne,AL-US-HOU-03,write-in,Write-in,,6
+AL-US-HOU-03,Etowah,AL-US-HOU-03,Lee McInnis,Lee McInnis,DEM,9808
+AL-US-HOU-03,Etowah,AL-US-HOU-03,Mike Rogers,Mike Rogers,REP,21101
+AL-US-HOU-03,Etowah,AL-US-HOU-03,write-in,Write-in,,36
+AL-US-HOU-03,Lee,AL-US-HOU-03,Lee McInnis,Lee McInnis,DEM,24565
+AL-US-HOU-03,Lee,AL-US-HOU-03,Mike Rogers,Mike Rogers,REP,29618
+AL-US-HOU-03,Lee,AL-US-HOU-03,write-in,Write-in,,87
+AL-US-HOU-03,Randolph,AL-US-HOU-03,Lee McInnis,Lee McInnis,DEM,1745
+AL-US-HOU-03,Randolph,AL-US-HOU-03,Mike Rogers,Mike Rogers,REP,5452
+AL-US-HOU-03,Randolph,AL-US-HOU-03,write-in,Write-in,,6
+AL-US-HOU-03,St. Clair,AL-US-HOU-03,Lee McInnis,Lee McInnis,DEM,8504
+AL-US-HOU-03,St. Clair,AL-US-HOU-03,Mike Rogers,Mike Rogers,REP,22695
+AL-US-HOU-03,St. Clair,AL-US-HOU-03,write-in,Write-in,,37
+AL-US-HOU-03,Talladega,AL-US-HOU-03,Lee McInnis,Lee McInnis,DEM,10841
+AL-US-HOU-03,Talladega,AL-US-HOU-03,Mike Rogers,Mike Rogers,REP,12860
+AL-US-HOU-03,Talladega,AL-US-HOU-03,write-in,Write-in,,19
+AL-US-HOU-03,Tallapoosa,AL-US-HOU-03,Lee McInnis,Lee McInnis,DEM,4716
+AL-US-HOU-03,Tallapoosa,AL-US-HOU-03,Mike Rogers,Mike Rogers,REP,9949
+AL-US-HOU-03,Tallapoosa,AL-US-HOU-03,write-in,Write-in,,23
+AL-US-HOU-04,,AL-US-HOU-04,Amanda N. Pusczek,Amanda N. Pusczek,DEM,53740
+AL-US-HOU-04,,AL-US-HOU-04,Robert B. Aderholt,Robert B. Aderholt,REP,160203
+AL-US-HOU-04,,AL-US-HOU-04,write-in,Write-in,,271
+AL-US-HOU-04,Blount,AL-US-HOU-04,Amanda N. Pusczek,Amanda N. Pusczek,DEM,3004
+AL-US-HOU-04,Blount,AL-US-HOU-04,Robert B. Aderholt,Robert B. Aderholt,REP,14816
+AL-US-HOU-04,Blount,AL-US-HOU-04,write-in,Write-in,,19
+AL-US-HOU-04,Colbert,AL-US-HOU-04,Amanda N. Pusczek,Amanda N. Pusczek,DEM,6842
+AL-US-HOU-04,Colbert,AL-US-HOU-04,Robert B. Aderholt,Robert B. Aderholt,REP,11629
+AL-US-HOU-04,Colbert,AL-US-HOU-04,write-in,Write-in,,21
+AL-US-HOU-04,Cullman,AL-US-HOU-04,Amanda N. Pusczek,Amanda N. Pusczek,DEM,4095
+AL-US-HOU-04,Cullman,AL-US-HOU-04,Robert B. Aderholt,Robert B. Aderholt,REP,23017
+AL-US-HOU-04,Cullman,AL-US-HOU-04,write-in,Write-in,,29
+AL-US-HOU-04,DeKalb,AL-US-HOU-04,Amanda N. Pusczek,Amanda N. Pusczek,DEM,4472
+AL-US-HOU-04,DeKalb,AL-US-HOU-04,Robert B. Aderholt,Robert B. Aderholt,REP,14515
+AL-US-HOU-04,DeKalb,AL-US-HOU-04,write-in,Write-in,,42
+AL-US-HOU-04,Fayette,AL-US-HOU-04,Amanda N. Pusczek,Amanda N. Pusczek,DEM,1067
+AL-US-HOU-04,Fayette,AL-US-HOU-04,Robert B. Aderholt,Robert B. Aderholt,REP,4851
+AL-US-HOU-04,Fayette,AL-US-HOU-04,write-in,Write-in,,10
+AL-US-HOU-04,Franklin,AL-US-HOU-04,Amanda N. Pusczek,Amanda N. Pusczek,DEM,1974
+AL-US-HOU-04,Franklin,AL-US-HOU-04,Robert B. Aderholt,Robert B. Aderholt,REP,6019
+AL-US-HOU-04,Franklin,AL-US-HOU-04,write-in,Write-in,,10
+AL-US-HOU-04,Lamar,AL-US-HOU-04,Amanda N. Pusczek,Amanda N. Pusczek,DEM,743
+AL-US-HOU-04,Lamar,AL-US-HOU-04,Robert B. Aderholt,Robert B. Aderholt,REP,3776
+AL-US-HOU-04,Lamar,AL-US-HOU-04,write-in,Write-in,,3
+AL-US-HOU-04,Lauderdale,AL-US-HOU-04,Amanda N. Pusczek,Amanda N. Pusczek,DEM,8747
+AL-US-HOU-04,Lauderdale,AL-US-HOU-04,Robert B. Aderholt,Robert B. Aderholt,REP,15086
+AL-US-HOU-04,Lauderdale,AL-US-HOU-04,write-in,Write-in,,21
+AL-US-HOU-04,Marion,AL-US-HOU-04,Amanda N. Pusczek,Amanda N. Pusczek,DEM,1149
+AL-US-HOU-04,Marion,AL-US-HOU-04,Robert B. Aderholt,Robert B. Aderholt,REP,7013
+AL-US-HOU-04,Marion,AL-US-HOU-04,write-in,Write-in,,15
+AL-US-HOU-04,Marshall,AL-US-HOU-04,Amanda N. Pusczek,Amanda N. Pusczek,DEM,5957
+AL-US-HOU-04,Marshall,AL-US-HOU-04,Robert B. Aderholt,Robert B. Aderholt,REP,20867
+AL-US-HOU-04,Marshall,AL-US-HOU-04,write-in,Write-in,,41
+AL-US-HOU-04,Tuscaloosa,AL-US-HOU-04,Amanda N. Pusczek,Amanda N. Pusczek,DEM,10887
+AL-US-HOU-04,Tuscaloosa,AL-US-HOU-04,Robert B. Aderholt,Robert B. Aderholt,REP,17721
+AL-US-HOU-04,Tuscaloosa,AL-US-HOU-04,write-in,Write-in,,23
+AL-US-HOU-04,Walker,AL-US-HOU-04,Amanda N. Pusczek,Amanda N. Pusczek,DEM,3863
+AL-US-HOU-04,Walker,AL-US-HOU-04,Robert B. Aderholt,Robert B. Aderholt,REP,14904
+AL-US-HOU-04,Walker,AL-US-HOU-04,write-in,Write-in,,26
+AL-US-HOU-04,Winston,AL-US-HOU-04,Amanda N. Pusczek,Amanda N. Pusczek,DEM,940
+AL-US-HOU-04,Winston,AL-US-HOU-04,Robert B. Aderholt,Robert B. Aderholt,REP,5989
+AL-US-HOU-04,Winston,AL-US-HOU-04,write-in,Write-in,,11
+AL-US-HOU-05,,AL-US-HOU-05,Andrew Sneed,Andrew Sneed,DEM,125311
+AL-US-HOU-05,,AL-US-HOU-05,Dale W. Strong,Dale W. Strong,REP,142386
+AL-US-HOU-05,,AL-US-HOU-05,write-in,Write-in,,294
+AL-US-HOU-05,Jackson,AL-US-HOU-05,Andrew Sneed,Andrew Sneed,DEM,3346
+AL-US-HOU-05,Jackson,AL-US-HOU-05,Dale W. Strong,Dale W. Strong,REP,11026
+AL-US-HOU-05,Jackson,AL-US-HOU-05,write-in,Write-in,,10
+AL-US-HOU-05,Lauderdale,AL-US-HOU-05,Andrew Sneed,Andrew Sneed,DEM,1295
+AL-US-HOU-05,Lauderdale,AL-US-HOU-05,Dale W. Strong,Dale W. Strong,REP,4694
+AL-US-HOU-05,Lauderdale,AL-US-HOU-05,write-in,Write-in,,7
+AL-US-HOU-05,Lawrence,AL-US-HOU-05,Andrew Sneed,Andrew Sneed,DEM,2980
+AL-US-HOU-05,Lawrence,AL-US-HOU-05,Dale W. Strong,Dale W. Strong,REP,7157
+AL-US-HOU-05,Lawrence,AL-US-HOU-05,write-in,Write-in,,4
+AL-US-HOU-05,Limestone,AL-US-HOU-05,Andrew Sneed,Andrew Sneed,DEM,15902
+AL-US-HOU-05,Limestone,AL-US-HOU-05,Dale W. Strong,Dale W. Strong,REP,24120
+AL-US-HOU-05,Limestone,AL-US-HOU-05,write-in,Write-in,,44
+AL-US-HOU-05,Madison,AL-US-HOU-05,Andrew Sneed,Andrew Sneed,DEM,89062
+AL-US-HOU-05,Madison,AL-US-HOU-05,Dale W. Strong,Dale W. Strong,REP,71173
+AL-US-HOU-05,Madison,AL-US-HOU-05,write-in,Write-in,,203
+AL-US-HOU-05,Morgan,AL-US-HOU-05,Andrew Sneed,Andrew Sneed,DEM,12726
+AL-US-HOU-05,Morgan,AL-US-HOU-05,Dale W. Strong,Dale W. Strong,REP,24216
+AL-US-HOU-05,Morgan,AL-US-HOU-05,write-in,Write-in,,26
+AL-US-HOU-06,,AL-US-HOU-06,Maurice Mercer,Maurice Mercer,DEM,111203
+AL-US-HOU-06,,AL-US-HOU-06,Gary Palmer,Gary Palmer,REP,150107
+AL-US-HOU-06,,AL-US-HOU-06,write-in,Write-in,,258
+AL-US-HOU-06,Autauga,AL-US-HOU-06,Maurice Mercer,Maurice Mercer,DEM,7384
+AL-US-HOU-06,Autauga,AL-US-HOU-06,Gary Palmer,Gary Palmer,REP,12752
+AL-US-HOU-06,Autauga,AL-US-HOU-06,write-in,Write-in,,19
+AL-US-HOU-06,Bibb,AL-US-HOU-06,Maurice Mercer,Maurice Mercer,DEM,1641
+AL-US-HOU-06,Bibb,AL-US-HOU-06,Gary Palmer,Gary Palmer,REP,4511
+AL-US-HOU-06,Bibb,AL-US-HOU-06,write-in,Write-in,,6
+AL-US-HOU-06,Chilton,AL-US-HOU-06,Maurice Mercer,Maurice Mercer,DEM,2884
+AL-US-HOU-06,Chilton,AL-US-HOU-06,Gary Palmer,Gary Palmer,REP,10121
+AL-US-HOU-06,Chilton,AL-US-HOU-06,write-in,Write-in,,8
+AL-US-HOU-06,Coosa,AL-US-HOU-06,Maurice Mercer,Maurice Mercer,DEM,1390
+AL-US-HOU-06,Coosa,AL-US-HOU-06,Gary Palmer,Gary Palmer,REP,2430
+AL-US-HOU-06,Coosa,AL-US-HOU-06,write-in,Write-in,,0
+AL-US-HOU-06,Elmore,AL-US-HOU-06,Maurice Mercer,Maurice Mercer,DEM,5042
+AL-US-HOU-06,Elmore,AL-US-HOU-06,Gary Palmer,Gary Palmer,REP,11841
+AL-US-HOU-06,Elmore,AL-US-HOU-06,write-in,Write-in,,16
+AL-US-HOU-06,Jefferson,AL-US-HOU-06,Maurice Mercer,Maurice Mercer,DEM,58378
+AL-US-HOU-06,Jefferson,AL-US-HOU-06,Gary Palmer,Gary Palmer,REP,55965
+AL-US-HOU-06,Jefferson,AL-US-HOU-06,write-in,Write-in,,108
+AL-US-HOU-06,Shelby,AL-US-HOU-06,Maurice Mercer,Maurice Mercer,DEM,34371
+AL-US-HOU-06,Shelby,AL-US-HOU-06,Gary Palmer,Gary Palmer,REP,51924
+AL-US-HOU-06,Shelby,AL-US-HOU-06,write-in,Write-in,,101
+AL-US-HOU-06,Talladega,AL-US-HOU-06,Maurice Mercer,Maurice Mercer,DEM,113
+AL-US-HOU-06,Talladega,AL-US-HOU-06,Gary Palmer,Gary Palmer,REP,563
+AL-US-HOU-06,Talladega,AL-US-HOU-06,write-in,Write-in,,0
+AL-US-HOU-07,,AL-US-HOU-07,Terri Sewell,Terri Sewell,DEM,173034
+AL-US-HOU-07,,AL-US-HOU-07,Ammie Akin,Ammie Akin,REP,75872
+AL-US-HOU-07,,AL-US-HOU-07,write-in,Write-in,,170
+AL-US-HOU-07,Choctaw,AL-US-HOU-07,Terri Sewell,Terri Sewell,DEM,2492
+AL-US-HOU-07,Choctaw,AL-US-HOU-07,Ammie Akin,Ammie Akin,REP,2855
+AL-US-HOU-07,Choctaw,AL-US-HOU-07,write-in,Write-in,,1
+AL-US-HOU-07,Clarke,AL-US-HOU-07,Terri Sewell,Terri Sewell,DEM,4993
+AL-US-HOU-07,Clarke,AL-US-HOU-07,Ammie Akin,Ammie Akin,REP,4519
+AL-US-HOU-07,Clarke,AL-US-HOU-07,write-in,Write-in,,4
+AL-US-HOU-07,Conecuh,AL-US-HOU-07,Terri Sewell,Terri Sewell,DEM,2484
+AL-US-HOU-07,Conecuh,AL-US-HOU-07,Ammie Akin,Ammie Akin,REP,2333
+AL-US-HOU-07,Conecuh,AL-US-HOU-07,write-in,Write-in,,0
+AL-US-HOU-07,Dallas,AL-US-HOU-07,Terri Sewell,Terri Sewell,DEM,10193
+AL-US-HOU-07,Dallas,AL-US-HOU-07,Ammie Akin,Ammie Akin,REP,3431
+AL-US-HOU-07,Dallas,AL-US-HOU-07,write-in,Write-in,,6
+AL-US-HOU-07,Greene,AL-US-HOU-07,Terri Sewell,Terri Sewell,DEM,3022
+AL-US-HOU-07,Greene,AL-US-HOU-07,Ammie Akin,Ammie Akin,REP,556
+AL-US-HOU-07,Greene,AL-US-HOU-07,write-in,Write-in,,5
+AL-US-HOU-07,Hale,AL-US-HOU-07,Terri Sewell,Terri Sewell,DEM,3899
+AL-US-HOU-07,Hale,AL-US-HOU-07,Ammie Akin,Ammie Akin,REP,2197
+AL-US-HOU-07,Hale,AL-US-HOU-07,write-in,Write-in,,4
+AL-US-HOU-07,Jefferson,AL-US-HOU-07,Terri Sewell,Terri Sewell,DEM,100606
+AL-US-HOU-07,Jefferson,AL-US-HOU-07,Ammie Akin,Ammie Akin,REP,28330
+AL-US-HOU-07,Jefferson,AL-US-HOU-07,write-in,Write-in,,68
+AL-US-HOU-07,Marengo,AL-US-HOU-07,Terri Sewell,Terri Sewell,DEM,4545
+AL-US-HOU-07,Marengo,AL-US-HOU-07,Ammie Akin,Ammie Akin,REP,3371
+AL-US-HOU-07,Marengo,AL-US-HOU-07,write-in,Write-in,,4
+AL-US-HOU-07,Monroe,AL-US-HOU-07,Terri Sewell,Terri Sewell,DEM,3416
+AL-US-HOU-07,Monroe,AL-US-HOU-07,Ammie Akin,Ammie Akin,REP,4044
+AL-US-HOU-07,Monroe,AL-US-HOU-07,write-in,Write-in,,1
+AL-US-HOU-07,Perry,AL-US-HOU-07,Terri Sewell,Terri Sewell,DEM,3131
+AL-US-HOU-07,Perry,AL-US-HOU-07,Ammie Akin,Ammie Akin,REP,970
+AL-US-HOU-07,Perry,AL-US-HOU-07,write-in,Write-in,,0
+AL-US-HOU-07,Pickens,AL-US-HOU-07,Terri Sewell,Terri Sewell,DEM,3210
+AL-US-HOU-07,Pickens,AL-US-HOU-07,Ammie Akin,Ammie Akin,REP,3718
+AL-US-HOU-07,Pickens,AL-US-HOU-07,write-in,Write-in,,2
+AL-US-HOU-07,Sumter,AL-US-HOU-07,Terri Sewell,Terri Sewell,DEM,3450
+AL-US-HOU-07,Sumter,AL-US-HOU-07,Ammie Akin,Ammie Akin,REP,986
+AL-US-HOU-07,Sumter,AL-US-HOU-07,write-in,Write-in,,2
+AL-US-HOU-07,Tuscaloosa,AL-US-HOU-07,Terri Sewell,Terri Sewell,DEM,22185
+AL-US-HOU-07,Tuscaloosa,AL-US-HOU-07,Ammie Akin,Ammie Akin,REP,12765
+AL-US-HOU-07,Tuscaloosa,AL-US-HOU-07,write-in,Write-in,,27
+AL-US-HOU-07,Washington,AL-US-HOU-07,Terri Sewell,Terri Sewell,DEM,1850
+AL-US-HOU-07,Washington,AL-US-HOU-07,Ammie Akin,Ammie Akin,REP,4349
+AL-US-HOU-07,Washington,AL-US-HOU-07,write-in,Write-in,,2
+AL-US-HOU-07,Wilcox,AL-US-HOU-07,Terri Sewell,Terri Sewell,DEM,3558
+AL-US-HOU-07,Wilcox,AL-US-HOU-07,Ammie Akin,Ammie Akin,REP,1448
+AL-US-HOU-07,Wilcox,AL-US-HOU-07,write-in,Write-in,,44
