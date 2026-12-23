@@ -29,7 +29,7 @@ this page explains them.
 | Massachusetts | PD43+ (Secretary of the Commonwealth), one CSV per race | Senate, Governor, House 1–9 (11) | All 351 cities and towns (town map) | Total only |
 | Michigan | Saved by hand from the Secretary of State's county results export | Senate, Governor, House 1–13 (15) | All 83 counties | Total only |
 | Minnesota | Secretary of State media files | Senate, Governor, House 1–8 (10) | All 87 counties | Total only |
-| Mississippi | County election offices | Senate (1) | All 82 counties | Total only |
+| Mississippi | County election offices | Senate, House 1–4 (5) | All 82 counties | Total only |
 | Missouri | Saved by hand from the Secretary of State's All Results page (PDF) | House 1–8 (8) | No | Total only |
 | Montana | Secretary of State's Statewide Export (collected) | Senate, House 1–2 (3) | All 56 counties | Total only |
 | Nebraska | Secretary of State results CSV | Senate, Governor, House 1–3 (5) | No | Total only |
@@ -117,8 +117,9 @@ leaves it out rather than estimate it. A missing count is unknown, never zero.
 - **Massachusetts:** PD43+ lists an election only once certified; each race's city/town CSV is fetched
   by its election ID. Every town's votes, write-ins ("All Others") and blanks add up to its votes cast.
   The CSVs carry no certification flag, so it is unofficial until an operator certifies it.
-- **Mississippi:** collected county by county, Senate only; its statewide figure is the sum of the
-  counties ([Mississippi collection](mississippi-collection.md)).
+- **Mississippi:** collected county by county; the Senate race and House districts 1–4 are published
+  (the House once turned on with `deploy ms-house --enable`). Each statewide or district figure is the
+  sum of the counties ([Mississippi collection](mississippi-collection.md)).
 - **Montana:** South Dakota's platform without its statewide CSV; the collector posts the export page's
   "Statewide Export" button. Every download embeds its own time, so worksheets are compared without it
   and the previous bundle is kept while they match (refreshed hourly). No write-ins or methods.

@@ -1,6 +1,6 @@
 # AWS infrastructure
 
-Production is one Lightsail instance in `us-east-2` (2 vCPU, 3.7 GiB RAM, 77 GB disk)
+Production is one Lightsail instance (2 vCPUs, 4 GB RAM)
 running Docker, PostgreSQL and systemd timers. AWS services around it handle
 delivery (Lightsail CDN), backups (S3), alerts (SNS) and liveness (CloudWatch).
 
@@ -30,9 +30,9 @@ flowchart TB
     JOBS --> DATA
     TIMERS --> JOBS
 
-    TIMERS -- backup --> S3[("S3 bucket<br/>election-pipeline/rolling/ (bundles)<br/>election-pipeline/objects/packs/")]
+    TIMERS -- backup --> S3[("S3 bucket<br/>rolling backup bundles<br/>write-once packs")]
     TIMERS -- alerts --> SNS["SNS topic<br/>alerts and recoveries"]
-    TIMERS -- heartbeat --> CW["CloudWatch metric<br/>ElectionPipeline/MonitorHeartbeat"]
+    TIMERS -- heartbeat --> CW["CloudWatch<br/>monitor heartbeat metric"]
 
     OPS(["Operator laptop"]) -- SSH --> LS
     GH["GitHub"] -- "git clone pinned commit" --> LS
@@ -57,9 +57,9 @@ flowchart LR
         W["writer<br/>pipeline, jobs"]
         RD["reader<br/>dashboard: serving + published tables"]
     end
-    subgraph aws["AWS IAM user election-pipeline-backup"]
+    subgraph aws["AWS IAM user for backups"]
         A1["S3 upload, download, list"]
-        A2["s3:PutObjectTagging on rolling/*<br/>(for retention)"]
+        A2["s3:PutObjectTagging on rolling backups<br/>(for retention)"]
         A3["SNS publish · CloudWatch metric"]
         A4["no s3:DeleteObject (verified)"]
     end
@@ -79,14 +79,14 @@ sequenceDiagram
     participant B as production_recovery.py
     participant PG as PostgreSQL
     participant D as Host disk
-    participant S3 as S3 rolling/
+    participant S3 as S3 rolling backups
     participant LC as Lifecycle rule
 
     T->>B: start
     B->>B: Lock every source (skip if a job is running)
     B->>PG: Repeatable-read snapshot + dump
     B->>D: Copy the rewritten files; pack the written-once files new since the last backup
-    B->>S3: New packs (objects/packs/), never expired
+    B->>S3: New packs, never expired
     B->>D: bundle.zip (dump, catalog, rewritten files, manifest)
     B->>S3: bundle.zip, then complete.json
     B->>D: uploaded.json, delete the unpacked copy (keep bundle.zip)

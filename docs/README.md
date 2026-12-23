@@ -31,6 +31,7 @@ what each command does; the runbooks are for operating it.
 | [Manual results](manual-results.md) | Importing official files saved by hand |
 | [Backups](backups.md) | Backups to S3, retention and restore checks |
 | [Winding down](wind-down.md) | Stopping the server and keeping what cannot be recreated |
+| [Retrospective](retrospective.md) | The 2026 project in hindsight: scope, Election Day, what worked and what to change |
 
 ## Data moves
 

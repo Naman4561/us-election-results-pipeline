@@ -1,7 +1,8 @@
 # Mississippi county collection
 
-Mississippi has no statewide results feed, so the pipeline collects the 2026 U.S. Senate race county
-by county across all 82 counties (a county bundle; see [data collection](architecture/data-collection.md#county-bundles)).
+Mississippi has no statewide results feed, so the pipeline collects the 2026 U.S. Senate race, and
+House districts 1–4 once they are turned on ([House districts](#house-districts)), county by county
+across all 82 counties (a county bundle; see [data collection](architecture/data-collection.md#county-bundles)).
 Thirteen counties publish a report the collector can poll; the other 69 are reviewed by hand. Every
 county has since certified: all 82 were imported from their certified Official Recapitulations, and
 the source is paused, official and final. A county with no report has no vote rows, and the dashboard
@@ -101,7 +102,10 @@ The Secretary of State's statewide recap sheet replaces the county collection. `
 (`parse_recap`, imported as `certified-recap.csv`) requires all 82 counties and the three candidates
 with their parties, sums each candidate's counties to the printed statewide total, and refuses anything
 else, including Senate write-in rows. It is read for the Senate only, so certifying from it publishes
-the Senate alone. A recap in another layout is refused, not misread.
+the Senate alone. A recap in another layout is refused, not misread. Mississippi's own certification
+(Nov 30, 2026) approved the county snapshot instead (`--approve-snapshot`, see
+[certified results](certification.md)), which carries the Senate race and House districts 1–4, so all
+five races are published as official.
 
 ```bash
 deploy certify --source ms_2026_general_all --certified-file INBOX_FILE \
