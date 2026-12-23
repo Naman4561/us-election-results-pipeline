@@ -7,7 +7,7 @@ tool; the signed review then goes into the state's import zip beside the report
 (``scripts/pack_import.py``, ``scripts/il_bundle.py``).
 
     python scripts/review.py write Vilas.spec.json Vilas_part1.pdf Vilas_part2.pdf --out reviews
-    python scripts/review.py sign reviews/Vilas.review.json --signer Naman --date 2026-11-24
+    python scripts/review.py sign reviews/Vilas.review.json --signer NAME --date 2026-11-24
     python scripts/review.py check reviews/Vilas.review.json Vilas_part1.pdf Vilas_part2.pdf
 
 ``write`` refuses counts that disagree with the totals or percentages the report

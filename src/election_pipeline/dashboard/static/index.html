@@ -7,9 +7,30 @@
       name="description"
       content="2026 election returns from official state sources: unofficial until each state certifies, then its official results."
     />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:url"
+      content="https://us-elections.amazonlightsail.com/"
+    />
+    <meta property="og:title" content="2026 U.S. Election Results" />
+    <meta
+      property="og:description"
+      content="Results for all 50 states and 506 House, Senate and governor races, from official state and county sources."
+    />
+    <meta
+      property="og:image"
+      content="https://us-elections.amazonlightsail.com/preview.png"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="2026 U.S. Election Results: all 50 states, 506 House, Senate and governor races, from official sources."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
     <title>2026 Election Results</title>
-    <link rel="stylesheet" href="/app.css?v=official1" />
-    <script type="module" src="/app.js?v=official1"></script>
+    <link rel="stylesheet" href="/app.css?v=official2" />
+    <script type="module" src="/app.js?v=official2"></script>
   </head>
   <body>
     <header>
@@ -31,6 +52,12 @@
           ><span id="published-time">Each state publishes independently</span>
         </div>
       </div>
+      <noscript>
+        <div class="notice alert">
+          This dashboard needs JavaScript to load and display results. Please
+          enable JavaScript and reload the page.
+        </div>
+      </noscript>
       <div id="notice" class="notice" role="status">
         Loading published returns…
       </div>
@@ -202,8 +229,7 @@
         <button id="refresh">↻ Refresh</button>
       </section>
       <footer>
-        <span id="coverage-footer">Refreshes every 15 seconds</span
-        ><span
+        <span
           >Boundaries: U.S. Census, 120th Congress; Missouri uses 119th. AK
           &amp; HI main-island insets.</span
         >

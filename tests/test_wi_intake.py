@@ -50,7 +50,7 @@ class IntakeTests(unittest.TestCase):
         record["receipt"].update(
             observed_at="2026-11-20T19:42:23+00:00",
             report_time="2026-11-10T12:06:37-06:00",
-            saved_by="Naman",
+            saved_by="Reviewer",
             how="saved from the county's results page",
         )
         if unit["acquisition"] == "review":
@@ -176,7 +176,7 @@ class IntakeTests(unittest.TestCase):
             record["receipt"].update(
                 observed_at="2026-11-20T19:42:23+00:00",
                 report_time=None,
-                saved_by="Naman",
+                saved_by="Reviewer",
                 how="saved from the county's website",
             )
             record["review"] = {

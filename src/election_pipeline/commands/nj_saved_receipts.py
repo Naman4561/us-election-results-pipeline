@@ -8,7 +8,7 @@ each with a receipt of where its file came from. This tool takes them from that 
 checks each file against its recorded SHA-256, and writes the file and its receipt:
 
     python scripts/nj_saved_receipts.py --zip RAW_ARCHIVE --out-dir DATA_DIR/county-intake/nj \\
-        --saved-by "Naman"
+        --saved-by "NAME"
 
 Then, for each county it prints, on the server (the files must be under the data directory):
 

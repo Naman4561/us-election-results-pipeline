@@ -163,7 +163,7 @@ class IllinoisBundleTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.pack({"Adams": entry}, name="unsigned.zip")
         signing = argparse.Namespace(
-            folder=reviews, signer="Naman", date="2026-11-24", authorities=["Adams"]
+            folder=reviews, signer="Reviewer", date="2026-11-24", authorities=["Adams"]
         )
         il_bundle.sign(signing)
         with self.assertRaises(SystemExit):
@@ -174,7 +174,7 @@ class IllinoisBundleTests(unittest.TestCase):
         packed = members(out)
         self.assertEqual(packed["Adams.pdf"], b"%PDF-1.7 Adams County canvass")
         signed = json.loads(packed["Adams.review.json"])
-        self.assertEqual((signed["schema"], signed["signed_by"]), ("election-review/1", "Naman"))
+        self.assertEqual((signed["schema"], signed["signed_by"]), ("election-review/1", "Reviewer"))
         (self.inbox / "adams.pdf").write_bytes(b"%PDF-1.7 another file")
         with self.assertRaises(SystemExit):
             self.pack({"Adams": entry}, name="other.zip")

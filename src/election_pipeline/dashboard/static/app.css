@@ -431,6 +431,10 @@ h2 {
   padding: 26px 23px;
   position: sticky;
   top: 18px;
+  /* The national view lists every state: the panel scrolls on its own so the map stays in view. */
+  max-height: calc(100vh - 36px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .results-panel h2 {
   font-size: 24px;
@@ -691,6 +695,8 @@ footer {
   }
   .results-panel {
     position: static;
+    max-height: none;
+    overflow-y: visible;
   }
   .toolbar {
     padding: 0 14px 10px;

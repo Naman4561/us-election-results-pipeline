@@ -75,7 +75,7 @@ class BundleTests(unittest.TestCase):
             "source_url": url,
             "observed_at": entry["saved_at"] if observed is None else observed,
             "report_time": entry["report_time"],
-            "saved_by": "Naman",
+            "saved_by": "Reviewer",
             "how": "saved from the county's website",
         }
 

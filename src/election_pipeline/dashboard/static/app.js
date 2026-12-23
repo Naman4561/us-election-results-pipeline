@@ -1193,7 +1193,7 @@ function renderMetadata() {
               : "") +
             ". A party lead is not a race call."
           : manual
-            ? "Manually imported official results. Source report: " +
+            ? "Manually imported results from official sources. Source report: " +
               date(publication?.source_modified_at) +
               ". Results update when a new file is imported. A party lead is not a race call."
             : "Unofficial returns from official election sources. A party lead is not a race call. Gray and patterned regions are explained in the legend." +
@@ -1228,7 +1228,7 @@ function renderMetadata() {
       ? Object.values(data.states).filter(
           (s) => s.county_collection && !s.county_collection.complete,
         )
-      : state?.county_collection
+      : state?.county_collection && !state.county_collection.complete
         ? [state]
         : []
   ).map((s) => s.name || s.state);
@@ -1328,15 +1328,13 @@ function renderControls() {
       ? seatOf(view.scope, raceFor(view.scope))
       : view.county || "";
   $("area").disabled = aggregate;
-  $("coverage-footer").textContent =
-    "Refreshes every 15 seconds · Coverage: " +
-    Object.keys(data.coverage).join(", ");
   const unopposed = Object.keys(data.coverage).flatMap(uncontestedFor).length;
+  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
   $("coverage-label").textContent = national
-    ? `${Object.keys(data.coverage).length} states covered · ${Object.keys(data.coverage).flatMap(seatsFor).length} races for this office${unopposed ? ` (${unopposed} uncontested)` : ""}`
+    ? `${plural(Object.keys(data.coverage).length, "state")} covered · ${plural(Object.keys(data.coverage).flatMap(seatsFor).length, "race")} for this office${unopposed ? ` (${unopposed} uncontested)` : ""}`
     : state.county_collection && view.office === "senate"
       ? `${state.name} · ${state.county_collection.with_results}/${state.county_collection.expected} counties with accepted counts`
-      : `${state.name} · ${racesFor(view.scope).length} covered races for this office${uncontestedFor(view.scope).length ? ` · ${uncontestedFor(view.scope).length} unopposed` : ""}`;
+      : `${state.name} · ${plural(racesFor(view.scope).length, "covered race")} for this office${uncontestedFor(view.scope).length ? ` · ${uncontestedFor(view.scope).length} unopposed` : ""}`;
   const list = $("race-list");
   list.replaceChildren();
   if (!national && view.office === "house")

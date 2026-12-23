@@ -440,6 +440,13 @@ test("national/state map navigation and coverage statuses", async (t) => {
   assert(
     d.querySelector("#notice").textContent.includes("new file is imported"),
   );
+  // Unofficial manual results are not called official.
+  assert(
+    d
+      .querySelector("#notice")
+      .textContent.includes("Manually imported results from official sources"),
+  );
+  assert(!d.querySelector("#notice").textContent.includes("imported official"));
   assert(
     d.querySelector("#connection").textContent.includes("updated manually"),
   );
@@ -475,6 +482,19 @@ test("national/state map navigation and coverage statuses", async (t) => {
       .querySelector("#results-note")
       .textContent.includes("certified official results"),
   );
+  // A state whose counties are all collected is not called partial; one still short is.
+  const OH = payload.states.OH;
+  OH.county_collection = { expected: 88, with_results: 88, complete: true };
+  click("#refresh");
+  await settle();
+  assert(!d.querySelector("#notice").textContent.includes("partial county"));
+  OH.county_collection = { expected: 88, with_results: 80, complete: false };
+  click("#refresh");
+  await settle();
+  assert(d.querySelector("#notice").textContent.includes("partial county"));
+  delete OH.county_collection;
+  click("#refresh");
+  await settle();
   // A race the state has not certified (a recount) reads as unofficial inside an official state.
   for (const s of [payload.national.states.OH, payload.states.OH])
     s.publication.attestation = {

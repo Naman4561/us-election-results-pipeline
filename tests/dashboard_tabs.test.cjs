@@ -228,6 +228,8 @@ test("an uncontested seat is counted, drawn and explained", async (t) => {
   // The count includes it and says so.
   const label = d.querySelector("#coverage-label").textContent;
   assert(label.includes("(1 uncontested)"), label);
+  // A count of one is singular.
+  assert(!/\b1 (covered )?races\b/.test(label), label);
   // The national panel counts it too, and its winner's party takes the lead.
   const summary = d.querySelector("#result-content .empty").textContent;
   const total = label.match(/(\d+) races for this office/)[1];

@@ -31,10 +31,12 @@ class SavedReceiptsTests(unittest.TestCase):
             with zipfile.ZipFile(outer, "w") as archive:
                 archive.writestr("results.zip", FIXTURE.read_bytes())
             out = Path(directory) / "intake"
-            self.assertEqual(tool().prepare(outer, out, "Naman"), ["bergen", "hunterdon", "warren"])
+            self.assertEqual(
+                tool().prepare(outer, out, "Reviewer"), ["bergen", "hunterdon", "warren"]
+            )
             for county in ("bergen", "hunterdon", "warren"):
                 review = json.loads((out / f"{county}.receipt.json").read_text(encoding="utf-8"))
-                self.assertEqual((review["saved_by"], review["county"]), ("Naman", county))
+                self.assertEqual((review["saved_by"], review["county"]), ("Reviewer", county))
                 parsed = nj.read_reviewed(
                     (out / f"{county}.pdf").read_bytes(), units[county], contract, review
                 )
@@ -55,7 +57,7 @@ class SavedReceiptsTests(unittest.TestCase):
             with zipfile.ZipFile(outer, "w") as archive:
                 archive.writestr("results.zip", inner.getvalue())
             with self.assertRaisesRegex(ValueError, "SHA-256"):
-                tool().prepare(outer, Path(directory) / "intake", "Naman")
+                tool().prepare(outer, Path(directory) / "intake", "Reviewer")
 
 
 if __name__ == "__main__":
