@@ -132,10 +132,14 @@ def bounds(features):
     )
 
 
-def label_point(rings, precision=0.5):
-    """Where a label fits best: the point inside the largest ring farthest from its edge
-    (the pole of inaccessibility, found as in Mapbox's polylabel). A bounding box's centre
-    can fall outside an L-shaped state: Florida's is in the Gulf."""
+LABEL_ROOM = 10.5  # the clearance a label needs inside its state, in drawn units
+
+
+def label_point(rings, precision=0.5, keep=0.85, steps=40, room=LABEL_ROOM):
+    """Where a label fits best: near the point inside the largest ring farthest from its
+    edge (the pole of inaccessibility, found as in Mapbox's polylabel), moved toward the
+    ring's centre of area while it keeps most of that room. A bounding box's centre can
+    fall outside an L-shaped state: Florida's is in the Gulf."""
 
     def area(ring):
         return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(ring, ring[1:] + ring[:1])) / 2
@@ -186,10 +190,25 @@ def label_point(rings, precision=0.5):
         for dx in (-half, half):
             for dy in (-half, half):
                 heapq.heappush(heap, cell(candidate[1] + dx, candidate[2] + dy, half))
+    # A wide state (South Dakota, Kansas) has a long band of points about as far from its
+    # edges as the best one, and the search stops anywhere along it. Of the points on the
+    # way from there to the ring's centre of area, the one nearest the centre that keeps
+    # ``keep`` of that room is taken, so the label sits in the middle of the band; an
+    # L-shaped state (Florida, Oklahoma) keeps its label where the room is.
+    twice = sum(a[0] * b[1] - b[0] * a[1] for a, b in edges)
+    if twice:
+        cx = sum((a[0] + b[0]) * (a[0] * b[1] - b[0] * a[1]) for a, b in edges) / (3 * twice)
+        cy = sum((a[1] + b[1]) * (a[0] * b[1] - b[0] * a[1]) for a, b in edges) / (3 * twice)
+        for step in range(steps, 0, -1):
+            x = best[1] + (cx - best[1]) * step / steps
+            y = best[2] + (cy - best[2]) * step / steps
+            # Never below the room a label needs (``callouts``) when it had that room.
+            if distance(x, y) >= max(keep * best[4], min(best[4], room)):
+                return [round(x, 1), round(y, 1)]
     return [round(best[1], 1), round(best[2], 1)]
 
 
-def callouts(states, room=10.5, gap=24, offset=8):
+def callouts(states, room=LABEL_ROOM, gap=24, offset=8):
     """Give each drawn state too small to hold its label (its label point nearer than
     ``room`` to its border: Rhode Island, Delaware…) a ``callout``: a point in a column
     just past their eastmost edge, in north-to-south order at least ``gap`` apart, where
