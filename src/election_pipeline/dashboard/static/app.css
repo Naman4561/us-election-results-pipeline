@@ -40,12 +40,12 @@
   /* Map colours. Every region's status is also given as text (its label and tooltip, the
      Explore list, the results panel), so the map is tuned to read well rather than to the 3:1
      a graphic carrying information alone would need. */
-  --dem: #4a8fda;
-  --rep: #e2676d;
-  --other: #f0cf62;
-  --awaiting: #aab7c7;
+  --dem: #2775c7;
+  --rep: #dc5259;
+  --other: #ecc650;
+  --awaiting: #a2b1c4;
   --no-election: #f1f3f6;
-  --map-stroke: #b4c0cd;
+  --map-stroke: #c4cdd7;
   --map-hover: #27435f;
   --map-selected: #0f2740;
   --map-label: #13283d;
@@ -90,12 +90,12 @@
     --stamp-text: #c3d5ea;
     --shadow: #00000040;
     --bar-track: #24344a;
-    --dem: #2f6db3;
-    --rep: #b9474e;
-    --other: #c4a03a;
-    --awaiting: #56687e;
-    --no-election: #2a3b51;
-    --map-stroke: #0b1520;
+    --dem: #2775c7;
+    --rep: #dc5259;
+    --other: #ecc650;
+    --awaiting: #5f6f84;
+    --no-election: #1f2d3e;
+    --map-stroke: #3b4c61;
     --map-hover: #c9d6e5;
     --map-selected: #ffffff;
     --map-label: #f4f7fb;
@@ -140,12 +140,12 @@
   --stamp-text: #c3d5ea;
   --shadow: #00000040;
   --bar-track: #24344a;
-  --dem: #2f6db3;
-  --rep: #b9474e;
-  --other: #c4a03a;
-  --awaiting: #56687e;
-  --no-election: #2a3b51;
-  --map-stroke: #0b1520;
+  --dem: #2775c7;
+  --rep: #dc5259;
+  --other: #ecc650;
+  --awaiting: #5f6f84;
+  --no-election: #1f2d3e;
+  --map-stroke: #3b4c61;
   --map-hover: #c9d6e5;
   --map-selected: #ffffff;
   --map-label: #f4f7fb;
