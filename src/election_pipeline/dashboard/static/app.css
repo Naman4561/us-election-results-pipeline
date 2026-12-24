@@ -37,12 +37,15 @@
   --stamp-text: #3a5878;
   --shadow: #142c4310;
   --bar-track: #e6ebf1;
-  --dem: #2775c7;
-  --rep: #dc5259;
-  --other: #ecc650;
-  --awaiting: #7a8ba0;
+  /* Map colours. Every region's status is also given as text (its label and tooltip, the
+     Explore list, the results panel), so the map is tuned to read well rather than to the 3:1
+     a graphic carrying information alone would need. */
+  --dem: #4a8fda;
+  --rep: #e2676d;
+  --other: #f0cf62;
+  --awaiting: #aab7c7;
   --no-election: #f1f3f6;
-  --map-stroke: #76879b;
+  --map-stroke: #b4c0cd;
   --map-hover: #27435f;
   --map-selected: #0f2740;
   --map-label: #13283d;
@@ -87,12 +90,12 @@
     --stamp-text: #c3d5ea;
     --shadow: #00000040;
     --bar-track: #24344a;
-    --dem: #3f8ae0;
-    --rep: #e2636a;
-    --other: #e8c24f;
-    --awaiting: #71859e;
-    --no-election: #24344a;
-    --map-stroke: #8193a9;
+    --dem: #2f6db3;
+    --rep: #b9474e;
+    --other: #c4a03a;
+    --awaiting: #56687e;
+    --no-election: #2a3b51;
+    --map-stroke: #0b1520;
     --map-hover: #c9d6e5;
     --map-selected: #ffffff;
     --map-label: #f4f7fb;
@@ -137,12 +140,12 @@
   --stamp-text: #c3d5ea;
   --shadow: #00000040;
   --bar-track: #24344a;
-  --dem: #3f8ae0;
-  --rep: #e2636a;
-  --other: #e8c24f;
-  --awaiting: #71859e;
-  --no-election: #24344a;
-  --map-stroke: #8193a9;
+  --dem: #2f6db3;
+  --rep: #b9474e;
+  --other: #c4a03a;
+  --awaiting: #56687e;
+  --no-election: #2a3b51;
+  --map-stroke: #0b1520;
   --map-hover: #c9d6e5;
   --map-selected: #ffffff;
   --map-label: #f4f7fb;
@@ -457,7 +460,7 @@ h2 {
   max-height: 590px;
 }
 .feature {
-  /* A 3:1 outline: states with no election are filled near the page colour. */
+  /* Light lines between regions on the light theme, dark ones on the dark theme. */
   stroke: var(--map-stroke);
   stroke-width: 1;
   stroke-linejoin: round;
@@ -492,7 +495,7 @@ h2 {
   text-anchor: start;
 }
 .map-leader {
-  stroke: var(--map-stroke);
+  stroke: var(--control);
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
   pointer-events: none;
@@ -601,7 +604,7 @@ h2 {
   width: 12px;
   height: 12px;
   border-radius: 2px;
-  border: 1px solid var(--map-stroke);
+  border: 1px solid var(--control);
 }
 .rep {
   background: var(--rep);
