@@ -700,7 +700,7 @@ def parse_official_lists(archive_path, name, source, settings, output, stats, re
             for county, county_votes in sorted(by_county.items()):
                 rows.append(row(race, race, candidate, candidate, party, county_votes, county))
         verify_scope("NJ", race, sorted(results), sorted(places[race]))
-    finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
+    finish(rows, source, settings, output, stats, reference=reference)
     stats.update(
         certified_file=name,
         certified_format="nj_official_list_pdf",
