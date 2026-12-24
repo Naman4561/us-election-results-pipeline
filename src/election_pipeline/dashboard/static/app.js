@@ -551,7 +551,16 @@ function drawMap() {
       }
       t.setAttribute("x", x);
       t.setAttribute("y", y);
-      t.setAttribute("class", f.callout ? "map-label callout" : "map-label");
+      // A label on a party's fill is white, which reads better there than a dark label with a
+      // halo; one off the coast (a callout) or on a light fill stays dark.
+      const onFill =
+        !f.callout && (result.status === "DEM" || result.status === "REP");
+      t.setAttribute(
+        "class",
+        "map-label" +
+          (f.callout ? " callout" : "") +
+          (onFill ? " on-fill" : ""),
+      );
       t.textContent = shortId(f.id);
       labels.append(t);
     }

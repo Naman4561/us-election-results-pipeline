@@ -48,8 +48,11 @@
   --map-stroke: #c4cdd7;
   --map-hover: #27435f;
   --map-selected: #0f2740;
-  --map-label: #13283d;
-  --map-halo: #ffffff;
+  --map-label: #233b53;
+  --map-halo: #ffffffcc;
+  --map-halo-width: 2px;
+  --label-on-fill: #ffffff;
+  --halo-on-fill: transparent;
   --stale: #a46c22;
   --unopposed: #3b4f66;
   --partial-bg: #d5e1ed;
@@ -100,6 +103,9 @@
     --map-selected: #ffffff;
     --map-label: #f4f7fb;
     --map-halo: #0b1520;
+    --map-halo-width: 3px;
+    --label-on-fill: #f4f7fb;
+    --halo-on-fill: #0b1520;
     --stale: #e0a050;
     --unopposed: #c9d6e5;
     --partial-bg: #2c4058;
@@ -150,6 +156,9 @@
   --map-selected: #ffffff;
   --map-label: #f4f7fb;
   --map-halo: #0b1520;
+  --map-halo-width: 3px;
+  --label-on-fill: #f4f7fb;
+  --halo-on-fill: #0b1520;
   --stale: #e0a050;
   --unopposed: #c9d6e5;
   --partial-bg: #2c4058;
@@ -487,9 +496,13 @@ h2 {
   fill: var(--map-label);
   paint-order: stroke;
   stroke: var(--map-halo);
-  stroke-width: 3px;
+  stroke-width: var(--map-halo-width);
   stroke-linejoin: round;
   pointer-events: none;
+}
+.map-label.on-fill {
+  fill: var(--label-on-fill);
+  stroke: var(--halo-on-fill);
 }
 .map-label.callout {
   text-anchor: start;
