@@ -541,3 +541,64 @@ test("a state's election tabs switch its map", async (t) => {
   assert.equal(status("LA-US-HOU-01"), "not_in_tab");
   assert(w.location.hash.endsWith("/Runoff"), w.location.hash);
 });
+// Keyboard and screen-reader use (WCAG 2.1.1, 2.4.3, 2.2.2, 4.1.3).
+test("tabs take arrow keys, focus survives a redraw, updates can pause", async (t) => {
+  const payload = demoPayload();
+  const { w, d, click, settle } = await loadPage(t, payload);
+  const key = (el, k) =>
+    el.dispatchEvent(new w.KeyboardEvent("keydown", { key: k, bubbles: true }));
+  const office = (o) => d.querySelector(`[data-office="${o}"]`);
+  // One tab stop per tab list: the selected tab.
+  assert.equal(office("senate").tabIndex, 0);
+  assert.equal(office("house").tabIndex, -1);
+  office("senate").focus();
+  key(office("senate"), "ArrowRight");
+  await settle();
+  assert.equal(office("house").getAttribute("aria-selected"), "true");
+  assert.equal(d.activeElement, office("house"));
+  assert.equal(office("house").tabIndex, 0);
+  key(office("house"), "Home");
+  await settle();
+  assert.equal(office("senate").getAttribute("aria-selected"), "true");
+  // A region chosen from the keyboard: the state's map replaces it, so focus goes to the results.
+  const code = Object.keys(payload.national.coverage).find(
+    (c) =>
+      payload.national.coverage[c].some(isSenate) &&
+      payload.states[c].county_detail !== false &&
+      !payload.states[c].county_collection,
+  );
+  const region = d.querySelector(`path[data-id="${code}"]`);
+  region.focus();
+  click(`path[data-id="${code}"]`);
+  await settle();
+  assert.equal(d.activeElement, d.querySelector("#result-title"));
+  assert(
+    d
+      .querySelector("#announce")
+      .textContent.includes(payload.national.states[code].name),
+  );
+  // A county chosen from the keyboard keeps focus on its redrawn region.
+  const county = d.querySelector("path.feature.clickable");
+  const id = county.dataset.id;
+  county.focus();
+  click(`path[data-id="${id}"]`);
+  await settle();
+  assert.equal(d.activeElement.dataset.id, id);
+  assert.notEqual(d.activeElement, county, "the region was redrawn");
+  // Automatic updates can be paused and resumed.
+  click("#auto-refresh");
+  assert.equal(
+    d.querySelector("#auto-refresh").textContent.trim(),
+    "Resume automatic updates",
+  );
+  assert.equal(
+    d.querySelector("#connection").textContent,
+    "Automatic updates paused",
+  );
+  click("#auto-refresh");
+  await settle();
+  assert.equal(
+    d.querySelector("#auto-refresh").textContent.trim(),
+    "Pause automatic updates",
+  );
+});
