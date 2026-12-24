@@ -167,7 +167,13 @@ leaves it out rather than estimate it. A missing count is unknown, never zero.
   collected (Clarity summaries, ES&S summary reports, county pages; a few saved by hand).
   `tables/nj-contests.json` maps each county's contest titles to races and lists every ballot
   candidate; every ballot candidate must be found in every county of its race, and any other line is a
-  write-in. Statewide totals are the county sums.
+  write-in. Statewide totals are the county sums. Once the state certifies, the Division of Elections'
+  "Official General Election Results" for the U.S. Senate and the U.S. House (two PDFs, "Official
+  List") are zipped together as `us-senate.pdf` and `us-house.pdf` (`python -m zipfile -c
+  certified.zip us-senate.pdf us-house.pdf`) and imported as `certified-official-lists.zip`
+  (`deploy certify --certified-file`): every ballot candidate must be listed once with exactly its
+  race's counties, which must add up to its total, and a district's candidates to its total. The lists
+  count no write-ins, so the certified publication has none.
 - **Mississippi:** see above.
 
 **Saved by hand** (the site refuses automated clients, or posts documents; see

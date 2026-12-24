@@ -560,3 +560,152 @@ def parse(archive_path, source, settings, output, stats, reference=None):
             counties_with_counts=len(accepted),
             coverage_complete=all(r["collection_status"] == "current" for r in status),
         )
+
+
+# The certified file: the Division of Elections' "Official General Election Results" for the
+# U.S. Senate and the U.S. House, two PDFs ("Official List"), zipped together as they were
+# downloaded (python -m zipfile -c certified.zip us-senate.pdf us-house.pdf).
+OFFICIAL_LISTS = "certified-official-lists.zip"
+LISTS = {
+    "us-senate.pdf": "Candidates for US Senate",
+    "us-house.pdf": "Candidates for House of Representatives",
+}
+LIST_PAGES = 40
+LIST_FOOTER = "For GENERAL ELECTION 11/03/2026 Election"
+ORDINALS = (
+    "First Second Third Fourth Fifth Sixth Seventh Eighth Ninth Tenth Eleventh Twelfth".split()
+)
+
+
+def list_contests(lines, races, places, label):
+    """{race: {candidate: (total, {county: votes})}} from an official list's lines.
+
+    A candidate's block starts with the name (in capitals, then any marks and the address), lists
+    each county of the race with the candidate's slogan and votes (a long slogan wraps the votes
+    onto a line of their own) and ends with "Total N", which the counties must add up to. A House
+    district starts with "<Ordinal> Congressional District:", and ends with "N Total", which its
+    candidates must add up to. A page break repeats the candidate's name with nothing under it.
+    Every ballot candidate of the reviewed table is found once, with exactly the race's counties.
+    """
+    by_name = {place.upper(): place for counties in places.values() for place in counties}
+    race = races["NJ-US-SEN-2"].race if label == "us-senate.pdf" else None
+    found, block, pending = {}, None, None
+    for line in lines:
+        district = re.match(r"(\w+) Congressional District:", line)
+        if district:
+            if label != "us-house.pdf" or district[1] not in ORDINALS:
+                raise ValueError(f"{label}: unexpected district heading {line!r}")
+            heading = f"NJ-US-HOU-{ORDINALS.index(district[1]) + 1:02d}"
+            if heading == race:
+                continue  # the district's heading repeated at a page break
+            if heading in found:
+                raise ValueError(f"{label}: {heading} is listed twice")
+            race, block = heading, None
+            found[race] = {}
+            continue
+        if race is None:
+            continue
+        candidates = races[race].ballot
+        named = [n for n in candidates if re.match(rf"{re.escape(n.upper())}(?: |$)", line)]
+        if named:
+            name = max(named, key=len)
+            if block is not None and block[0] == name:
+                continue  # a heading repeated at a page break
+            # A name listed again after its total (a page break's repeat) must have nothing
+            # under it: its block is a throwaway one that refuses any county or total.
+            repeat = name in found.setdefault(race, {})
+            block, pending = (name, {}, repeat), None
+            if not repeat:
+                found[race][name] = (None, block[1])
+            continue
+        total = re.fullmatch(rf"({COUNT})Total", line)
+        if total:
+            sums = sum(v for v, _ in found[race].values() if v is not None)
+            if formatted_count(total[1], "district total") != sums:
+                raise ValueError(f"{race}: the candidates do not add up to the district total")
+            block = None
+            continue
+        if block is None:
+            continue
+        name, by_county, repeat = block
+        total = re.fullmatch(rf"Total ({COUNT})", line)
+        if total:
+            votes = formatted_count(total[1], "total")
+            if repeat:
+                raise ValueError(f"{race}: {name} is listed twice")
+            if sum(by_county.values()) != votes:
+                raise ValueError(f"{race}: {name}'s counties do not add up to the total")
+            found[race][name] = (votes, by_county)
+            block = None
+            continue
+        place = next((p for p in by_name if line.startswith(p + " ")), None)
+        votes = re.search(rf" ({COUNT})$", line)
+        county = None
+        if place and votes:
+            county, value, pending = by_name[place], votes[1], None
+        elif place:
+            pending = place
+        elif pending and re.fullmatch(COUNT, line):
+            county, value, pending = by_name[pending], line, None
+        if county is not None:
+            if repeat or county in by_county or county not in places[race]:
+                raise ValueError(f"{race}: {name}'s votes in {county} are listed twice or stray")
+            by_county[county] = formatted_count(value, "votes")
+    for race, results in found.items():
+        if set(results) != races[race].ballot:
+            raise ValueError(f"{race}: the official list's candidates are not the ballot's")
+        for name, (votes, by_county) in results.items():
+            if votes is None or set(by_county) != set(places[race]):
+                raise ValueError(f"{race}: {name} lacks a total or a county of the race")
+    return found
+
+
+def parse_official_lists(archive_path, name, source, settings, output, stats, reference=None):
+    """The certified official lists, with every county of every race."""
+    from election_pipeline.parsers import certified
+    from election_pipeline.states import state_adapter
+
+    if source.election_date != "2026-11-03" or source.state != "NJ":
+        raise ValueError("Unsupported New Jersey source/election")
+    reviewed = ballot.table("nj-contests.json")
+    rules = ballot.Rules(reviewed["names"])
+    races = {race: ballot.Race(race, e, rules) for race, e in reviewed["races"].items()}
+    if set(races) != set(state_adapter("NJ").races):
+        raise ValueError("New Jersey's reviewed table does not cover its races")
+    places = {}
+    for county in reviewed["counties"].values():
+        for race in county["contests"].values():
+            places.setdefault(race, []).append(county["name"])
+    raw = certified.read(archive_path, name, settings)
+    found = {}
+    with zipfile.ZipFile(io.BytesIO(raw)) as lists:
+        entries = lists.infolist()
+        if sorted(e.filename for e in entries) != sorted(LISTS) or any(
+            e.flag_bits & 1 or e.file_size > MAX_BYTES for e in entries
+        ):
+            raise ValueError("New Jersey's official lists: expected " + " and ".join(LISTS))
+        for label, title in LISTS.items():
+            pages = pdf.pages(lists.read(label), label, max_pages=LIST_PAGES, max_chars=MAX_BYTES)
+            if not all(title in p and LIST_FOOTER in p and "Official List" in p for p in pages):
+                raise ValueError(f"{label}: a page is not the 2026 general election official list")
+            lines = [" ".join(line.split()) for p in pages for line in p.splitlines()]
+            found |= list_contests([x for x in lines if x], races, places, label)
+    if set(found) != set(races):
+        raise ValueError("New Jersey's official lists lack a race")
+    rows = []
+    for race, results in sorted(found.items()):
+        for candidate, (votes, by_county) in sorted(results.items()):
+            party = races[race].party[candidate]
+            rows.append(row(race, race, candidate, candidate, party, votes))
+            for county, county_votes in sorted(by_county.items()):
+                rows.append(row(race, race, candidate, candidate, party, county_votes, county))
+        verify_scope("NJ", race, sorted(results), sorted(places[race]))
+    finish(rows, source, settings, output, stats, reference=reference, reconcile=True)
+    stats.update(
+        certified_file=name,
+        certified_format="nj_official_list_pdf",
+        contest_total_reconciliation="passed",
+    )
+
+
+CERTIFIED = {OFFICIAL_LISTS: parse_official_lists}

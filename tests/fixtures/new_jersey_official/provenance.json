@@ -1,0 +1,17 @@
+{
+ "files": {
+  "us-senate.pdf": {
+   "sha256": "f914f12dd56bbc4605dd914417650269bc5d47514bdbb19c0c74c6d7b71ace6d",
+   "bytes": 332302,
+   "url": "https://www.nj.gov/state/elections/assets/pdf/election-results/2026/2026-official-general-results-us-senate.pdf"
+  },
+  "us-house.pdf": {
+   "sha256": "b7d5f9a24bd05002a48523700f8c6b5372ee17c9d633f08f4a24360deb8bc0bd",
+   "bytes": 333646,
+   "url": "https://www.nj.gov/state/elections/assets/pdf/election-results/2026/2026-official-general-results-us-house.pdf"
+  }
+ },
+ "page": "https://www.nj.gov/state/elections/election-information-2026.shtml",
+ "downloaded_on": "2026-12-24",
+ "note": "The Division of Elections' \"Official General Election Results\" for the U.S. Senate and the U.S. House (each page footed \"12/02/2026 Official List\"), linked from its 2026 election information page. Downloaded with a plain GET and stored unchanged. Zipped together they are the certified file parsers/nj.py's CERTIFIED reader reads."
+}
