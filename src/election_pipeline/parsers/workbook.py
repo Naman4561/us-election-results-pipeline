@@ -3,9 +3,12 @@
 import io
 import re
 import zipfile
+from decimal import Decimal
 from pathlib import PurePosixPath
 
 from election_pipeline.parsers.readers import xml
+
+EXPONENT = r"[0-9](\.[0-9]{1,15})?[eE]\+?[0-9]{1,2}"  # a number in exponent form: 2.280413e6
 
 
 class Workbook:
@@ -59,11 +62,14 @@ class Workbook:
     def close(self):
         self.archive.close()
 
-    def rows(self, sheet, max_rows=1000, decimals=False, sums=False):
+    def rows(self, sheet, max_rows=1000, decimals=False, sums=False, exponents=False):
         """The sheet's rows; one past ``max_rows`` (and the CSV row budget) is refused.
         Most official sheets are a few hundred rows; Alabama's one-sheet export is not.
         Numbers must be integers; with ``decimals`` a decimal number is kept as its text
-        (Alabama's statistics sheet dates each county's update as an Excel serial).
+        (Alabama's statistics sheet dates each county's update as an Excel serial). With
+        ``exponents`` a whole number stored in exponent form (``2.280413e6``, as California's
+        Statement of Vote export stores its largest counts) is read exactly; one that is not
+        whole is refused.
         Formulas are refused; with ``sums`` a ``SUM(...)`` of a range or of listed cells, an
         addition of cells or a ratio of two cells gives its stored value (New Hampshire's
         TOTALS rows, Maine's county and statewide totals and percent row), which the caller
@@ -134,6 +140,11 @@ class Workbook:
                         pass
                     elif decimals and re.fullmatch(r"[0-9]+\.[0-9]+", value):
                         pass
+                    elif exponents and re.fullmatch(EXPONENT, value):
+                        exact = Decimal(value)
+                        if exact != exact.to_integral_value():
+                            raise ValueError("Expected an integer workbook number")
+                        value = int(exact)
                     elif not re.fullmatch(r"[0-9]+", value):
                         raise ValueError("Expected an integer workbook number")
                     else:

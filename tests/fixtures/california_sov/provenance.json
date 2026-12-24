@@ -1,0 +1,9 @@
+{
+ "file": "csv-voter-nominated.xlsx",
+ "sha256": "601a50bcc77a6449b33ca70c00bcce1e23bf6df606f1817c5ebcc513288893c8",
+ "bytes": 120411,
+ "url": "https://elections.cdn.sos.ca.gov/statewide-elections/2026-general/sov/csv-voter-nominated.xlsx",
+ "page": "https://www.sos.ca.gov/elections/prior-elections/statewide-election-results/general-election-november-3-2026/statement-vote",
+ "downloaded_on": "2026-12-24",
+ "note": "The Statement of Vote's \"CSV Files - Voter Nominated\" export (an XLSX despite its label) for the November 3, 2026 General Election, published with the Statement of Vote the Secretary of State certified on December 11, 2026. Downloaded with a plain GET and stored unchanged. Read by parsers/ca.py's CERTIFIED reader."
+}

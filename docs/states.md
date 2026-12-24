@@ -89,7 +89,10 @@ leaves it out rather than estimate it. A missing count is unknown, never zero.
   cast by mail, so it is not `early_voting`.
 - **California:** statewide and district totals only (county results would take about 190 more
   requests, and the site is behind a JavaScript challenge); the other contest documents are fetched
-  only when `governor.json` changes, or hourly.
+  only when `governor.json` changes, or hourly. Once the Secretary of State certifies, the Statement
+  of Vote's "CSV Files - Voter Nominated" export (an XLSX) is imported as
+  `certified-sov-voter-nominated.xlsx` (`deploy certify --certified-file`): each contest's counties
+  must list the same reviewed candidates, and its total is the sum of its counties.
 - **Colorado, Oregon, Washington:** all-mail states with no method breakdown. A candidate nominated by
   several parties keeps the first party for map colours.
 - **Connecticut:** the results app's static files (`Version.json`, then that version's files); a version

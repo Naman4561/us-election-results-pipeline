@@ -27,6 +27,7 @@ from election_pipeline.collect import FetchFailure, FetchResponse
 from election_pipeline.collectors import clarity as clarity_collector
 from election_pipeline.collectors import enhanced_voting, enr_export
 from election_pipeline.manual import import_file
+from election_pipeline.parsers import ca as CALIFORNIA
 from election_pipeline.parsers import clarity, ia, md
 from election_pipeline.parsers import oregon as OREGON
 from election_pipeline.parsing import parse_source
@@ -37,6 +38,7 @@ from election_pipeline.storage import ArchiveStore
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests/fixtures/nine_states"
 LEDGER = json.loads((FIXTURES / "provenance.json").read_text())
+CA_SOV = ROOT / "tests/fixtures/california_sov/csv-voter-nominated.xlsx"
 CODES = ("VA", "ID", "WA", "CO", "IA", "OR", "CA", "MD", "HI")
 HOSTS = {
     "VA": "enr.elections.virginia.gov",
@@ -596,6 +598,54 @@ class NineStateTests(unittest.TestCase):
             data["governor.json"] = json.dumps(value).encode()
 
         self.failed("CA", sloppy, "Invalid formatted vote count")
+
+    def certified_ca(self, raw):
+        source = self.source = self.sources["ca_2026_general"]
+        path = self.root / "inbox" / CALIFORNIA.SOV
+        path.parent.mkdir(exist_ok=True)
+        path.write_bytes(raw)
+        receipt = import_file(
+            source,
+            self.settings,
+            self.root,
+            path,
+            datetime.now(timezone.utc).isoformat(),
+            hashlib.sha256(raw).hexdigest(),
+            certified=CALIFORNIA.SOV,
+        )
+        return parse_source(source, self.settings, self.root, sha256=receipt["sha256"])
+
+    def test_ca_certified_sov_export_is_read_to_the_certified_totals(self):
+        """The Statement of Vote's candidates export (an XLSX), imported as the certified file."""
+        report = self.certified_ca(CA_SOV.read_bytes())
+        self.assertEqual(report["outcome"], "parsed", report)
+        self.assertEqual(report["certified_format"], "ca_sov_export_xlsx")
+        votes, parties = {}, {}
+        for found in self.read(report, "contest_results.csv"):
+            votes[found["contest_id"], found["choice"]] = int(found["total_votes"])
+            parties[found["choice"]] = found["choice_party"]
+        self.assertEqual(len({contest for contest, _ in votes}), 53)
+        # The Statement of Vote's totals, where they differ from the last API count by two votes,
+        # and where Los Angeles's counts are stored in exponent form (2.280413e6).
+        self.assertEqual(votes["CA-ST-GOV", "Xavier Becerra"], 8746867)
+        self.assertEqual(votes["CA-ST-GOV", "Steve Hilton"], 4574419)
+        self.assertEqual(votes["CA-US-HOU-04", "Eric Jones"], 136450)
+        self.assertEqual(votes["CA-US-HOU-34", "Angela Gonzales-Torres"], 108818)
+        self.assertEqual(votes["CA-US-HOU-16", "Peter Sundin Soulé"], 62052)
+        self.assertEqual(parties["Kevin Kiley"], "NPP")
+        self.assertEqual(self.read(report, "county_results.csv"), [])
+
+    def test_ca_certified_sov_export_names_only_reviewed_candidates(self):
+        raw = CA_SOV.read_bytes()
+        out = io.BytesIO()
+        with zipfile.ZipFile(io.BytesIO(raw)) as source, zipfile.ZipFile(out, "w") as copy:
+            for info in source.infolist():
+                data = source.read(info)
+                if info.filename == "xl/sharedStrings.xml":
+                    data = data.replace(b"Steve Hilton", b"Steve Hiltin")
+                copy.writestr(info, data)
+        with self.assertRaisesRegex(ValueError, "candidate roster differs"):
+            self.certified_ca(out.getvalue())
 
     def test_md_totals_and_jurisdiction_names(self):
         self.assertEqual(md.county("Saint Mary's"), "St. Mary's County")
