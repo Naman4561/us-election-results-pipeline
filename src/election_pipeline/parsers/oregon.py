@@ -14,6 +14,14 @@ precinct counts are not stored. Candidates may be nominated by several parties
 ("Democrat, Working Families"); the first listed party is stored for map colors, as
 DEM/REP/LIB/GRN where it is one of those. "Write-in" is published as one line per
 contest and kept as a candidate.
+
+The certified file is the Secretary of State's "General Election Abstract of Votes", a PDF
+(``certified-abstract.pdf``, ``CERTIFIED`` below): one table for each contest, a row for each
+county with the votes of each candidate and "Misc." (the write-ins), and a TOTALS row. It is
+read for the contests this election tracks and checked as strictly as the export: every
+candidate is one the reviewed roster lists, every county's row is there, and the counties add up
+to the TOTALS row. Its rows carry the contest and candidate IDs the export used, so the
+certified publication replaces the export's as the same contests and candidates.
 """
 
 import csv
@@ -185,3 +193,212 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         **parse_report.fields(final),
         contest_total_reconciliation="passed",
     )
+
+
+ABSTRACT = "certified-abstract.pdf"
+ABSTRACT_TITLE = "November 3, 2026, General Election Abstract of Votes"
+# Printed on every page above the tables; not part of any of them.
+PAGE_HEAD = (ABSTRACT_TITLE, "** Elected", "Key |", "(R) Republican")
+DISTRICT = re.compile(r"[1-9][0-9]?(?:st|nd|rd|th) District")
+ABSTRACT_ROW = re.compile(r"([A-Za-z][A-Za-z .'-]*?) ([0-9][0-9,]*(?: [0-9][0-9,]*)*)")
+CANDIDATE = re.compile(r"\s*(?:\*\*\s*)?([^*]+?)\s*\(([A-Z]{1,3})\)")
+# The party each letter stands for, as the export named it (config/parties.toml, [enr.OR]).
+ABSTRACT_PARTIES = {
+    "D": "Democrat",
+    "R": "Republican",
+    "L": "Libertarian",
+    "PG": "Pacific Green",
+    "P": "Progressive",
+}
+WRITE_IN = ("9901", "Write-in")
+# Each tracked contest's ID and its candidates' IDs in the export, so the same contest and the
+# same candidate keep one identity from the election-night feed to the certified abstract.
+ABSTRACT_CONTESTS = {
+    "US Senator": (
+        "300038695",
+        {
+            "Jeff Merkley": "300060093",
+            "David Brock Smith": "300060094",
+            "Chris Henry": "300060095",
+            "Gary Lyndon Dye": "300060584",
+        },
+    ),
+    "US Representative, 1st District": (
+        "300038696",
+        {
+            "Suzanne Bonamici": "300024797",
+            "Barbara J Kahl": "300060170",
+        },
+    ),
+    "US Representative, 2nd District": (
+        "300038697",
+        {
+            "Chris Beck": "300060172",
+            "Cliff Bentz": "300060173",
+        },
+    ),
+    "US Representative, 3rd District": (
+        "300038698",
+        {
+            "Maxine E Dexter": "300060178",
+            "Loran Ayles": "300060177",
+        },
+    ),
+    "US Representative, 4th District": (
+        "300038699",
+        {
+            "Val Hoyle": "300060180",
+            "Justin Filip": "300060181",
+            "Monique DeSpain": "300060179",
+        },
+    ),
+    "US Representative, 5th District": (
+        "300038700",
+        {
+            "Janelle S Bynum": "300046872",
+            "Andrea Townsend": "300060183",
+            "Patti Adair": "300060182",
+        },
+    ),
+    "US Representative, 6th District": (
+        "300038701",
+        {
+            "Andrea Salinas": "100084021",
+            "David Russ": "300060184",
+        },
+    ),
+    "Governor": (
+        "300038702",
+        {
+            "Tina Kotek": "100084063",
+            "Brett Smith": "300060194",
+            "Christine Drazan": "300060193",
+        },
+    ),
+}
+
+
+def abstract_tables(lines):
+    """[(title, [(candidate name, party letter)], {place: [votes], "TOTALS": [votes]})]: the
+    abstract's tables as printed. A table is a heading (an office, then a district for some), the
+    line "County", the candidates' headers ending in "Misc.", the rows and the TOTALS row."""
+    # ``skipping``: False, or "header" / "rows" inside a contest this election does not track.
+    tables, office, heading, header, current, skipping = [], None, [], None, None, False
+    for line in lines:
+        if line.startswith(PAGE_HEAD):
+            continue
+        if skipping == "header":  # a contest this election does not track: its headers, then rows
+            skipping = "rows" if line.endswith("Misc.") else "header"
+            continue
+        if skipping == "rows":
+            if ABSTRACT_ROW.fullmatch(line):
+                continue
+            skipping = False  # the next heading (a contest that is one county has no TOTALS row)
+        if header is not None:  # in the candidates' headers, up to "Misc."
+            header.append(line)
+            if line.endswith("Misc."):
+                text = " ".join(" ".join(header).split()).removesuffix("Misc.").strip()
+                found = [(" ".join(m[1].split()), m[2]) for m in CANDIDATE.finditer(text)]
+                if not found or CANDIDATE.sub("", text).strip():
+                    raise ValueError(f"Oregon abstract: unreadable candidates {text!r}")
+                current["candidates"] = found
+                header = None
+            continue
+        if line == "County":
+            if not heading:
+                raise ValueError("Oregon abstract: a table has no heading")
+            if not DISTRICT.fullmatch(heading[0]):
+                office, heading = heading[0], heading[1:]
+            title = ", ".join([office, *heading]) if office else None
+            if title not in ABSTRACT_CONTESTS:
+                skipping, heading = "header", []
+                continue
+            current = {"title": title, "candidates": None, "rows": {}}
+            tables.append(current)
+            header, heading = [], []
+            continue
+        match = ABSTRACT_ROW.fullmatch(line) if current is not None else None
+        if match:
+            place = match[1]
+            if place in current["rows"]:
+                raise ValueError(f"Oregon abstract: {current['title']} lists {place} twice")
+            current["rows"][place] = [int(v.replace(",", "")) for v in match[2].split()]
+            if place == "TOTALS":
+                current = None
+            continue
+        if current is not None:
+            raise ValueError(f"Oregon abstract: unexpected line {line!r} in {current['title']}")
+        heading.append(line)
+    if header is not None or current is not None or skipping == "header":
+        raise ValueError("Oregon abstract ends inside a table")
+    return tables
+
+
+def parse_abstract(archive_path, name, source, settings, output, stats, reference=None):
+    """The certified abstract of votes, for the contests this election tracks."""
+    from election_pipeline.parsers import certified
+    from election_pipeline.parsers.local import pdf
+    from election_pipeline.platforms import enr
+    from election_pipeline.states import state_adapter
+
+    if source.election_date != "2026-11-03" or source.state != "OR":
+        raise ValueError("Unsupported Oregon source/election")
+    site = enr(source)
+    raw = certified.read(archive_path, name, settings)
+    pages = pdf.pages(
+        raw, "Oregon abstract", max_pages=60, max_chars=2_000_000, max_bytes=5_000_000
+    )
+    if any(not page.lstrip().startswith(ABSTRACT_TITLE) for page in pages):
+        raise ValueError("Oregon abstract: not the November 3, 2026 general election abstract")
+    lines = [" ".join(t.split()) for p in pages for t in p.splitlines() if t.strip()]
+    wanted = state_adapter(source.state).races
+    found = {}
+    for table in abstract_tables(lines):
+        title = table["title"]
+        race = site.race(title)
+        if race not in wanted:
+            continue
+        if race in found:
+            raise ValueError(f"{race}: appears in more than one Oregon abstract table")
+        found[race] = table
+    if set(found) != set(wanted):
+        raise ValueError("Oregon abstract lacks a selected contest")
+    rows = []
+    for race, table in found.items():
+        identity, ids = ABSTRACT_CONTESTS[table["title"]]
+        names = [n for n, _ in table["candidates"]]
+        if sorted(names) != sorted(ids):
+            raise ValueError(f"{race}: Oregon abstract candidates differ from the reviewed ones")
+        choices = [
+            (ids[n], n, site.party(ABSTRACT_PARTIES[p]) if p in ABSTRACT_PARTIES else None)
+            for n, p in table["candidates"]
+        ]
+        if any(party is None for _, _, party in choices):
+            raise ValueError(f"{race}: Oregon abstract has a party it does not know")
+        choices.append((*WRITE_IN, ""))
+        totals = table["rows"].pop("TOTALS", None)
+        places = table["rows"]
+        if totals is None or not places:
+            raise ValueError(f"{race}: Oregon abstract has no TOTALS row or no county")
+        if any(len(v) != len(choices) for v in (totals, *places.values())):
+            raise ValueError(f"{race}: Oregon abstract row has the wrong number of columns")
+        if not set(places) <= set(site.counties):
+            raise ValueError(f"{race}: Oregon abstract names an unknown county")
+        for column, (candidate, choice, party) in enumerate(choices):
+            if sum(v[column] for v in places.values()) != totals[column]:
+                raise ValueError(f"{race} {choice}: counties do not add up to the TOTALS row")
+            rows.append(row(race, identity, candidate, choice, party, totals[column]))
+            for place, values in places.items():
+                rows.append(
+                    row(race, identity, candidate, choice, party, values[column], county=place)
+                )
+        verify_scope(source.state, race, [c[0] for c in choices], list(places))
+    finish(rows, source, settings, output, stats, reference=reference)
+    stats.update(
+        certified_file=name,
+        certified_format="or_abstract_pdf",
+        contest_total_reconciliation="passed",
+    )
+
+
+CERTIFIED = {ABSTRACT: parse_abstract}

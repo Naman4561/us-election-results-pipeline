@@ -31,6 +31,13 @@ else; in each, every ballot candidate is found once, and every other line is a w
 kept as one "Write-in" line. Statewide votes are the collected counties' sums
 (``State.collected_counties``). The newest county report time is the import's report
 time.
+
+Once the Commission certifies, its canvass is the result. Its "Ward by Ward Report"
+(``certified-ward-by-ward.xlsx``, ``CERTIFIED`` below) has one sheet per contest: each county's
+municipalities and ward groups with the votes of each candidate, a "County Totals:" row, and a
+final "Office Totals:" row. The reader takes the Governor's and each House district's sheet and
+checks every row against its total, each county's rows against its County Totals, and the
+counties against the Office Totals, then reads each county's candidates as above.
 """
 
 import dataclasses
@@ -40,7 +47,7 @@ import json
 import re
 import sys
 import zipfile
-from datetime import datetime
+from datetime import datetime, timezone
 from functools import lru_cache
 from html import unescape
 from pathlib import Path
@@ -51,6 +58,7 @@ from election_pipeline.parsers.readers import formatted_count, row
 from election_pipeline.parsers.results import finish
 from election_pipeline.parsers.rosters import ROSTERS
 from election_pipeline.parsers.scope import verify_scope
+from election_pipeline.parsers.workbook import Workbook
 from election_pipeline.storage import file_hash
 
 WRITE_IN = ("write-in", "Write-in")
@@ -852,3 +860,160 @@ def parse(archive_path, source, settings, output, stats, reference=None):
             counties_with_counts=len(accepted),
             coverage_complete=all(r["collection_status"] == "current" for r in status),
         )
+
+
+WARD_REPORT = "certified-ward-by-ward.xlsx"
+MAX_WARD_ROWS = 20_000  # the Governor's sheet is about 3,700 rows; no tracked sheet is near this
+
+
+def squashed(name):
+    return re.sub(r"[^a-z]", "", str(name).lower())
+
+
+def ward_sheet(rows, label):
+    """(candidate headers, {county: its County Totals}, Office Totals) of one contest's sheet.
+
+    The sheet prints "Total Votes Cast" and each candidate's party above the candidates' names,
+    then each county's name beside its first municipality row. Every row's total is the sum of
+    its candidates, each county's rows add up to its County Totals, and the counties add up to
+    the Office Totals."""
+    head = next((i for i, r in enumerate(rows) if "Total Votes Cast" in r), None)
+    if head is None:
+        raise ValueError(f"{label}: no Total Votes Cast column")
+    first = rows[head].index("Total Votes Cast")
+    # A candidate is a column with a name; a column with none (the sheet leaves one blank) holds
+    # nothing, which is checked on every row.
+    columns = [i for i, n in enumerate(rows[head + 1]) if i > first and n not in (None, "")]
+    if not columns:
+        raise ValueError(f"{label}: no candidate headers")
+    headers = [" ".join(str(rows[head + 1][i]).split()) for i in columns]
+    used = {0, 1, first, *columns}
+    sums, county, totals, office = {}, None, {}, None
+    for line in rows[head + 2 :]:
+        place = line[1] if len(line) > 1 else None
+        if place in (None, "") and line and line[0] == "Office Totals:":
+            place = line[0]  # the final row labels itself in the county column
+        if place in (None, "") or not isinstance(place, str):
+            continue
+        line = [*line, *[None] * (max(columns) + 1 - len(line))]
+        values = [line[first], *(line[i] for i in columns)]
+        if any(v not in (None, "") for i, v in enumerate(line) if i not in used) or not all(
+            isinstance(v, int) and v >= 0 for v in values
+        ):
+            raise ValueError(f"{label}: {place!r} has a count that is not a whole number")
+        if values[0] != sum(values[1:]):
+            raise ValueError(f"{label}: {place!r} candidates do not add up to its total")
+        if place == "Office Totals:":
+            office = values
+            break
+        if line[0] not in (None, ""):
+            county = str(line[0]).strip()
+            if county in sums:
+                raise ValueError(f"{label}: county {county} appears twice")
+            sums[county] = [0] * len(values)
+        if county is None:
+            raise ValueError(f"{label}: {place!r} is before the first county")
+        if place == "County Totals:":
+            if county in totals:
+                raise ValueError(f"{label}: {county} has two County Totals rows")
+            totals[county] = values
+        else:
+            sums[county] = [a + b for a, b in zip(sums[county], values)]
+    if office is None or set(totals) != set(sums):
+        raise ValueError(f"{label}: a county lacks its County Totals or there is no Office Totals")
+    if any(totals[c] != sums[c] for c in totals):
+        raise ValueError(f"{label}: a county's rows do not add up to its County Totals")
+    if [sum(v[i] for v in totals.values()) for i in range(len(office))] != office:
+        raise ValueError(f"{label}: counties do not add up to the Office Totals")
+    return headers, totals, office
+
+
+def parse_ward_report(archive_path, name, source, settings, output, stats, reference=None):
+    """The Elections Commission's certified Ward by Ward Report, for the Governor and the House."""
+    from election_pipeline.parsers import certified
+
+    if source.election_date != "2026-11-03" or source.state != "WI":
+        raise ValueError("Unsupported Wisconsin source/election")
+    races = reviewed_races()
+    data = certified.read(archive_path, name, settings)
+    book = Workbook(data, settings)
+    try:
+        found = {}
+        for sheet in book.sheets:
+            lines = book.rows(sheet, max_rows=MAX_WARD_ROWS)
+            if not any("Total Votes Cast" in line for line in lines):
+                continue  # the document map
+            heading = [[c for c in line if c not in (None, "")] for line in lines[:12]]
+            title = next((c[0] for c in heading if c and str(c[0]).isupper()), "")
+            race = race_of(str(title))
+            if race is None:
+                continue  # an office this election does not track
+            if race in found:
+                raise ValueError(f"{race}: more than one sheet in the Wisconsin report")
+            found[race] = ward_sheet(lines, race)
+    finally:
+        book.close()
+    if set(found) != set(races):
+        raise ValueError("The Wisconsin report lacks a Governor or House sheet")
+    rows = []
+    for race, (headers, totals, office) in sorted(found.items()):
+        expected = {squashed(c): c for c in ROSTERS["WI"][race]["counties"]}
+        places = {}
+        for county, values in totals.items():
+            if squashed(county) not in expected:
+                raise ValueError(f"{race}: the report names a county {county!r} not on the roster")
+            places[expected[squashed(county)]] = values
+        statewide, write_in = races[race].split(list(zip(headers, office[1:])), "statewide")
+        tallies = {}
+        for county, values in places.items():
+            lines = list(zip(headers, values[1:]))
+            tallies[county] = races[race].split(lines, f"{county} County")
+        for candidate, votes in sorted(statewide.items()):
+            if votes != sum(found_[0][candidate] for found_ in tallies.values()):
+                raise ValueError(f"{race} {candidate}: counties do not add up to the statewide")
+            party = races[race].party[candidate]
+            rows.append(row(race, race, candidate, candidate, party, votes))
+            for county, (named, _) in sorted(tallies.items()):
+                rows.append(row(race, race, candidate, candidate, party, named[candidate], county))
+        rows.append(row(race, race, WRITE_IN[0], WRITE_IN[1], "", write_in))
+        for county, (_, written) in sorted(tallies.items()):
+            rows.append(row(race, race, WRITE_IN[0], WRITE_IN[1], "", written, county))
+        if write_in != sum(w for _, w in tallies.values()):
+            raise ValueError(f"{race}: counties do not add up to the statewide write-ins")
+        verify_scope("WI", race, sorted(races[race].ballot), sorted(places))
+    finish(rows, source, settings, output, stats, reference=reference)
+    # Every county is in the canvass: each is current as of the file's download, so the release
+    # holds a status row for each, as a polled county bundle's does.
+    with zipfile.ZipFile(archive_path) as archive:
+        stamp = datetime(*archive.getinfo(name).date_time, tzinfo=timezone.utc).isoformat()
+    table = counties.table("WI")
+    health = [
+        {
+            **dict.fromkeys(county_bundle.STATUS_FIELDS),
+            "source_line": line,
+            "election_date": source.election_date,
+            "state": "WI",
+            "county": county,
+            "county_fips": table.resolve(county),
+            "collection_status": "current",
+            "raw_sha256": hashlib.sha256(data).hexdigest(),
+            "last_attempt_at": stamp,
+            "last_success_at": stamp,
+            "absentee_scope": "unspecified",
+            "affidavit_scope": "unspecified",
+        }
+        for line, county in enumerate(ROSTERS["WI"]["WI-ST-GOV"]["counties"], 2)
+    ]
+    county_bundle.write_status(output, health)
+    stats.update(
+        certified_file=name,
+        certified_format="wi_ward_by_ward_xlsx",
+        contest_total_reconciliation="passed",
+        county_feed_rows=len(health),
+        expected_counties=len(health),
+        counties_with_counts=len(health),
+        coverage_complete=True,
+    )
+
+
+CERTIFIED = {WARD_REPORT: parse_ward_report}

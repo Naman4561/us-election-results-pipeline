@@ -11,7 +11,7 @@ the same SHA-256, and prints it for the import.
     python scripts/il_bundle.py pack --base il_results_9.zip --add round10.json \\
         --out il_results_10.zip
     python scripts/il_bundle.py review Will.spec.json Will_canvass.pdf --out reviews
-    python scripts/il_bundle.py sign reviews Naman 2026-11-24 Will
+    python scripts/il_bundle.py sign reviews NAME 2026-11-24 Will
     python scripts/il_bundle.py check il_results_10.zip
 
 An additions entry is one of (``report`` is ``canvassed`` or ``unofficial``; ``saved_at``

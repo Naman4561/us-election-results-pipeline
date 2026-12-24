@@ -46,7 +46,7 @@ class IntakeTests(unittest.TestCase):
         template = json.loads(Path(document["path"]).read_text(encoding="utf-8"))
         template.update(
             observed_at="2026-11-20T12:00:00+00:00",
-            saved_by="Naman",
+            saved_by="Reviewer",
             how="saved in a browser from the county's results page",
         )
         template.update(changes)

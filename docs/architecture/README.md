@@ -64,7 +64,7 @@ flowchart LR
   what is true of a state in every election. Every parser writes the layout of
   `parsers/results.py`; every state shares the same tables and dbt models, which the
   state's definition parameterizes. Adding a state needs no migration or SQL.
-- **Nothing partial is public.** A release is published only after the full dbt build
+- **No half-built releases.** A release is published only after the full dbt build
   and every data test pass, and it is frozen under a `publication_id`. The dashboard
   reads only the current publication.
 - **States fail independently.** Each source has its own lock, job and publication;

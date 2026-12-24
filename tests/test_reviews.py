@@ -22,7 +22,7 @@ class ReviewTests(unittest.TestCase):
         illinois = {
             "authority": "Adams",
             "file_sha256": DIGEST,
-            "reviewed_by": "Naman",
+            "reviewed_by": "Reviewer",
             "races": RACES,
             "totals": {"WI-ST-GOV": 12012},
             "precincts": {"WI-ST-GOV": [10, 10]},
@@ -73,7 +73,7 @@ class ReviewTests(unittest.TestCase):
             # Unsigned, the parsers refuse it.
             with self.assertRaisesRegex(ValueError, "unsigned"):
                 tool.check(path, [folder / "vilas.pdf"])
-            tool.sign(path, "Naman", "2026-11-24")
+            tool.sign(path, "Reviewer", "2026-11-24")
             self.assertEqual(tool.check(path, [folder / "vilas.pdf"]), {"WI-ST-GOV": 12012})
             with self.assertRaisesRegex(ValueError, "already signed"):
                 tool.sign(path, "Someone", "2026-11-25")

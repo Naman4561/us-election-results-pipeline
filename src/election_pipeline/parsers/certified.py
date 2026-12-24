@@ -34,6 +34,7 @@ from election_pipeline.parsers.scope import verify_scope
 PREFIX = "certified-"
 TRANSCRIPTION = "certified-results.csv"
 OFFICIAL = "certified-official-"
+WRITE_IN = "write-in"  # the source_candidate_id of a contest's write-in line
 HEADER = [
     "contest_id",
     "county",
@@ -113,6 +114,12 @@ def parse_transcription(archive_path, name, source, settings, output, stats, ref
     if next(reader, []) != HEADER:
         raise ValueError("Unexpected certified results header")
     wanted = state_adapter(source.state).races
+    # A reviewed roster spells its counties its own way ("St. Clair"); the rows take that spelling.
+    spelled = {
+        place.upper(): place
+        for contest in ROSTERS.get(source.state, {}).values()
+        for place in contest["counties"]
+    }
     rows, contests = [], {}
     for line, values in enumerate(reader, 2):
         if line > settings.max_csv_rows + 1 or len(values) != len(HEADER):
@@ -135,7 +142,7 @@ def parse_transcription(archive_path, name, source, settings, output, stats, ref
                 values["choice"],
                 values["party"],
                 count(int(values["votes"])),
-                county=values["county"].upper(),
+                county=spelled.get(values["county"].upper(), values["county"].upper()),
             )
         )
     if set(contests) != set(wanted):
@@ -150,7 +157,12 @@ def parse_transcription(archive_path, name, source, settings, output, stats, ref
             verify_scope(
                 source.state,
                 contest,
-                [r["source_candidate_id"] for r in statewide],
+                # Rosters name candidates; the write-in line is not one of them.
+                [
+                    r["source_candidate_id"]
+                    for r in statewide
+                    if r["source_candidate_id"] != WRITE_IN
+                ],
                 sorted(places) if places else None,
             )
     finish(rows, source, settings, output, stats, reference=reference, reconcile=bool(counties))

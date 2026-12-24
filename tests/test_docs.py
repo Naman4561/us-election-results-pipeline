@@ -13,7 +13,7 @@ class DocsTests(unittest.TestCase):
     def test_the_state_counts_match_the_registry(self):
         count = len(STATES)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn(f"race of all {count} states", " ".join(readme.split()))
+        self.assertIn(f"results across all {count} states", " ".join(readme.split()))
         architecture = (ROOT / "docs/architecture/README.md").read_text(encoding="utf-8")
         self.assertIn(f"from {count} state election offices", " ".join(architecture.split()))
 

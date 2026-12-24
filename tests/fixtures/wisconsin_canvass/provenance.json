@@ -1,0 +1,8 @@
+{
+ "file": "November-3-2026-General-Election-Ward-by-Ward-Report.xlsx",
+ "sha256": "5bb79fab6b71ee985fe420991943ba1fd92f6c2a453770d12b16ea0ca38f88a0",
+ "bytes": 1396642,
+ "page": "https://elections.wi.gov/elections/election-results",
+ "downloaded_on": "2026-12-12",
+ "note": "The Wisconsin Elections Commission's Ward by Ward Report for the November 3, 2026 general election, from the canvass it certified on November 30, 2026. Downloaded by the operator through a browser and stored unchanged: one sheet per contest, with County Totals and Office Totals rows. Its Governor and House sheets are read by parsers/wi.py's CERTIFIED reader."
+}

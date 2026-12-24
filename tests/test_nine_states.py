@@ -18,6 +18,7 @@ import tempfile
 import time
 import unittest
 import zipfile
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -25,6 +26,7 @@ from election_pipeline import bundles
 from election_pipeline.collect import FetchFailure, FetchResponse
 from election_pipeline.collectors import clarity as clarity_collector
 from election_pipeline.collectors import enhanced_voting, enr_export
+from election_pipeline.manual import import_file
 from election_pipeline.parsers import clarity, ia, md
 from election_pipeline.parsers import oregon as OREGON
 from election_pipeline.parsing import parse_source
@@ -529,6 +531,40 @@ class NineStateTests(unittest.TestCase):
         parties = {r["choice"]: r["choice_party"] for r in self.read(report, "contest_results.csv")}
         self.assertEqual(parties["Christine Drazan"], "REP")  # "Republican, Libertarian"
         self.assertEqual(parties["Chris Henry"], "PROGRESSIVE")
+
+    def test_or_certified_abstract_is_read_to_the_certified_totals(self):
+        """The Secretary of State's abstract of votes (a PDF), imported as the certified file."""
+        recorded = (
+            ROOT / "tests/fixtures/oregon/2026-November-General-Election-Official-Results.pdf"
+        )
+        raw = recorded.read_bytes()
+        source = self.source = self.sources["or_2026_general"]
+        path = self.root / "inbox" / OREGON.ABSTRACT
+        path.parent.mkdir()
+        path.write_bytes(raw)
+        receipt = import_file(
+            source,
+            self.settings,
+            self.root,
+            path,
+            datetime.now(timezone.utc).isoformat(),
+            hashlib.sha256(raw).hexdigest(),
+            certified=OREGON.ABSTRACT,
+        )
+        report = parse_source(source, self.settings, self.root, sha256=receipt["sha256"])
+        self.assertEqual(report["outcome"], "parsed", report)
+        self.assertEqual(report["certified_format"], "or_abstract_pdf")
+        votes = {}
+        for found in self.read(report, "contest_results.csv"):
+            votes[found["contest_id"], found["choice"]] = int(found["total_votes"])
+        # Where the abstract differs from the last election-night count by a vote, and the rest.
+        self.assertEqual(votes["OR-US-SEN-2", "David Brock Smith"], 762718)
+        self.assertEqual(votes["OR-ST-GOV", "Christine Drazan"], 869594)
+        self.assertEqual(votes["OR-US-HOU-04", "Monique DeSpain"], 147069)
+        self.assertEqual(votes["OR-US-SEN-2", "Jeff Merkley"], 1151954)
+        self.assertEqual(votes["OR-ST-GOV", "Tina Kotek"], 1062797)
+        counties = self.read(report, "county_results.csv")
+        self.assertEqual(len({r["county"] for r in counties if r["contest_id"] == "OR-ST-GOV"}), 36)
 
     def test_or_exports_choose_the_pages_own_csv_option(self):
         page = members("OR")["export.html"].decode("utf-8", errors="replace")

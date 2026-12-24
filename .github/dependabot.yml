@@ -1,21 +1,29 @@
-# Proposes updates for the pinned build base image, the compose images, CI actions and
-# the dashboard checks. Python pins live in constraints.txt (regenerate it with the
-# command at its top); the audit workflow reports a vulnerable one.
+# Version-update pull requests are off (open-pull-requests-limit: 0): the 2026 election
+# is over and the project is no longer being extended. Raise the limit, or delete the
+# limit lines, to have Dependabot propose updates for the pinned build base image, the
+# compose images, CI actions and the dashboard checks again. Python pins live in
+# constraints.txt (regenerate it with the command at its top); the audit workflow
+# reports a vulnerable one. GitHub's security updates are a repository setting and
+# are not affected by this file.
 version: 2
 updates:
   - package-ecosystem: docker
     directory: /
+    open-pull-requests-limit: 0
     schedule:
       interval: weekly
   - package-ecosystem: docker-compose
     directory: /
+    open-pull-requests-limit: 0
     schedule:
       interval: weekly
   - package-ecosystem: github-actions
     directory: /
+    open-pull-requests-limit: 0
     schedule:
       interval: weekly
   - package-ecosystem: npm
     directory: /
+    open-pull-requests-limit: 0
     schedule:
       interval: weekly

@@ -29,7 +29,7 @@ this page explains them.
 | Massachusetts | PD43+ (Secretary of the Commonwealth), one CSV per race | Senate, Governor, House 1–9 (11) | All 351 cities and towns (town map) | Total only |
 | Michigan | Saved by hand from the Secretary of State's county results export | Senate, Governor, House 1–13 (15) | All 83 counties | Total only |
 | Minnesota | Secretary of State media files | Senate, Governor, House 1–8 (10) | All 87 counties | Total only |
-| Mississippi | County election offices | Senate (1) | All 82 counties | Total only |
+| Mississippi | County election offices | Senate, House 1–4 (5) | All 82 counties | Total only |
 | Missouri | Saved by hand from the Secretary of State's All Results page (PDF) | House 1–8 (8) | No | Total only |
 | Montana | Secretary of State's Statewide Export (collected) | Senate, House 1–2 (3) | All 56 counties | Total only |
 | Nebraska | Secretary of State results CSV | Senate, Governor, House 1–3 (5) | No | Total only |
@@ -109,7 +109,7 @@ leaves it out rather than estimate it. A missing count is unknown, never zero.
 - **Louisiana:** parish counts must add up to the statewide totals, so a collection that straddles an
   update fails and is retried. House races without a majority go to the December 12 runoff, which the
   portal keeps as an election of its own; the bundle holds both, the 5th and 6th districts show General
-  and Runoff tabs (`LA-US-HOU-05-R`, `-06-R`), and the runoff reads zero until it is held. The
+  and Runoff tabs (`LA-US-HOU-05-R`, `-06-R`), and the runoff reads zero until it is held; from that day the page opens each of those seats on its runoff, and every other seat on its regular race. The
   November election's `ResultsOfficial` flag makes the publication official; the runoff's says whether
   its races are certified, and until then the publication is official except them, recorded on every
   collection (`source_feed`; see [certified results](certification.md#a-feed-that-holds-races-back-itself)).
@@ -117,8 +117,9 @@ leaves it out rather than estimate it. A missing count is unknown, never zero.
 - **Massachusetts:** PD43+ lists an election only once certified; each race's city/town CSV is fetched
   by its election ID. Every town's votes, write-ins ("All Others") and blanks add up to its votes cast.
   The CSVs carry no certification flag, so it is unofficial until an operator certifies it.
-- **Mississippi:** collected county by county, Senate only; its statewide figure is the sum of the
-  counties ([Mississippi collection](mississippi-collection.md)).
+- **Mississippi:** collected county by county; the Senate race and House districts 1–4 are published
+  (the House once turned on with `deploy ms-house --enable`). Each statewide or district figure is the
+  sum of the counties ([Mississippi collection](mississippi-collection.md)).
 - **Montana:** South Dakota's platform without its statewide CSV; the collector posts the export page's
   "Statewide Export" button. Every download embeds its own time, so worksheets are compared without it
   and the previous bundle is kept while they match (refreshed hourly). No write-ins or methods.
@@ -158,7 +159,7 @@ leaves it out rather than estimate it. A missing count is unknown, never zero.
   layouts that recur, each checked against the totals it prints; any other report is transcribed into a
   signed review. Each county must report the Governor and exactly its House districts. Statewide votes
   are the collected counties' sums: the dashboard shows "N of 72 counties collected" and no statewide
-  lead until every county is in.
+  lead until every county is in. Once the Commission certifies, its Ward by Ward Report workbook is imported as `certified-ward-by-ward.xlsx` (`deploy certify --certified-file`): its Governor and House sheets must add up row by row, county by county and to the Office Totals.
 - **New Jersey:** no statewide results before certification, so each county clerk's results are
   collected (Clarity summaries, ES&S summary reports, county pages; a few saved by hand).
   `tables/nj-contests.json` maps each county's contest titles to races and lists every ballot

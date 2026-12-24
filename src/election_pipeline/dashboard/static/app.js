@@ -20,13 +20,14 @@ const methodNames = {
   early_ars_16_579: "Early (A.R.S. 16-579)",
   late_early: "Late early",
 };
+// Fills are the theme's tokens (app.css), so the map follows light and dark.
 const colors = {
-  DEM: "#2775c7",
-  REP: "#dc5259",
-  OTHER: "#ecc650",
-  awaiting_votes: "#a2b1c4",
-  no_election: "#f1f3f6",
-  not_in_tab: "#f1f3f6",
+  DEM: "var(--dem)",
+  REP: "var(--rep)",
+  OTHER: "var(--other)",
+  awaiting_votes: "var(--awaiting)",
+  no_election: "var(--no-election)",
+  not_in_tab: "var(--no-election)",
   not_covered: "url(#uncovered)",
   awaiting_certified: "url(#awaiting-certified)",
   tie: "url(#tie)",
@@ -76,8 +77,8 @@ const view = {
   tab: null,
   method: "total_votes",
 };
-// Whether a tab was chosen (or came in the address): until one is, the page opens on a
-// runoff from the day it is held (see defaultTab).
+// Whether a tab was chosen (or came in the address): until one is, each seat shows its current
+// race: its runoff from the day it is held, else its regular race (see currentRace).
 let tabChosen = false;
 // The selected round tab of each ranked-choice race (see roundTabs).
 const roundTab = {};
@@ -88,6 +89,8 @@ let data,
   etag,
   fetching = false,
   stale = false,
+  autoRefresh = true,
+  announced = "",
   zoom = 1;
 const element = (tag, text, className) => {
   const e = document.createElement(tag);
@@ -204,14 +207,31 @@ function electionTabs(only) {
     }
   return { base, labels: [...labels].sort() };
 }
-// The race of a seat under the chosen tab: the seat's own with none chosen, null when the
+// The race a seat shows while no tab is chosen: its runoff from the day it is held (the count
+// that is news then), else its regular race. Choosing the regular election's tab shows the
+// regular race of every seat.
+function currentRace(code, seat) {
+  if (tabChosen) return seat;
+  const held = (data.coverage[code] || []).find((id) => {
+    const v = variantOf(code, id);
+    return (
+      id !== seat &&
+      seatOf(code, id) === seat &&
+      v?.tab === "Runoff" &&
+      v.date &&
+      v.date <= today()
+    );
+  });
+  return held || seat;
+}
+// The race of a seat under the chosen tab: its current race with none chosen, null when the
 // seat holds no election of that kind.
 function raceInTab(code, seat) {
   const own = variantOf(code, seat);
   // A special-only seat is its state's one election of the office, so the default view shows
   // it as well as its own tab; any other tab holds none there.
   if (own?.only) return !view.tab || view.tab === own.tab ? seat : null;
-  if (!view.tab) return seat;
+  if (!view.tab) return currentRace(code, seat);
   return (
     (data.coverage[code] || []).find(
       (id) =>
@@ -233,7 +253,8 @@ function raceFor(code) {
         ? seatOf(code, view.race)
         : seatsFor(code)[0]
       : statewideSeat(code, view.office);
-  const chosen = view.race || (view.tab ? raceInTab(code, seat) : null);
+  const chosen =
+    view.race || (view.tab || !tabChosen ? raceInTab(code, seat) : null);
   return chosen &&
     seatOf(code, chosen) === seat &&
     data.coverage[code]?.includes(chosen)
@@ -345,7 +366,8 @@ async function loadState(code) {
     headers: cached?.etag ? { "If-None-Match": cached.etag } : {},
     signal: AbortSignal.timeout(10000),
   });
-  if (response.status !== 304) {
+  const changed = response.status !== 304;
+  if (changed) {
     if (!response.ok) throw Error("State unavailable");
     const state = await response.json();
     if (!state.races) throw Error("Invalid state snapshot");
@@ -353,6 +375,7 @@ async function loadState(code) {
   }
   if (details[code] && data.states[code]?.availability === "available")
     data.states[code] = { ...data.states[code], ...details[code].state };
+  return changed;
 }
 async function loadDetail(code) {
   try {
@@ -408,7 +431,7 @@ function activateFeature(f) {
     );
   } else if (view.office === "house") {
     if (seatsFor(view.scope).includes(f.id)) {
-      view.race = f.id;
+      view.race = raceInTab(view.scope, f.id) || f.id;
       view.county = null;
       writeLocation();
       render();
@@ -451,6 +474,12 @@ function drawMap() {
   for (const f of currentFeatures) {
     const result = featureStatus(f),
       p = document.createElementNS(ns, "path");
+    const code =
+      view.scope === "US"
+        ? view.office === "house"
+          ? f.state
+          : f.id
+        : view.scope;
     const clickable =
       view.scope === "US"
         ? view.office === "house"
@@ -460,7 +489,7 @@ function drawMap() {
           ? seatsFor(view.scope).includes(f.id)
           : data.states[view.scope].county_detail !== false;
     p.setAttribute("d", f.path);
-    p.setAttribute("fill", colors[result.status]);
+    p.style.fill = colors[result.status];
     p.setAttribute(
       "class",
       "feature" +
@@ -471,12 +500,6 @@ function drawMap() {
     p.dataset.status = result.status;
     if (result.uncontested) p.dataset.uncontested = "true";
     if (result.staleCounty) p.dataset.stale = "true";
-    const code =
-      view.scope === "US"
-        ? view.office === "house"
-          ? f.state
-          : f.id
-        : view.scope;
     const firstChoice =
       data.states[code]?.vote_basis === "first_choice_listed_candidates";
     const partial = data.states[code]?.county_collection;
@@ -528,7 +551,16 @@ function drawMap() {
       }
       t.setAttribute("x", x);
       t.setAttribute("y", y);
-      t.setAttribute("class", f.callout ? "map-label callout" : "map-label");
+      // A label on a party's fill is white, which reads better there than a dark label with a
+      // halo; one off the coast (a callout) or on a light fill stays dark.
+      const onFill =
+        !f.callout && (result.status === "DEM" || result.status === "REP");
+      t.setAttribute(
+        "class",
+        "map-label" +
+          (f.callout ? " callout" : "") +
+          (onFill ? " on-fill" : ""),
+      );
       t.textContent = shortId(f.id);
       labels.append(t);
     }
@@ -581,7 +613,7 @@ function renderNationalPanel() {
       ["OTHER", "Other"],
     ]) {
       const box = element("div");
-      box.style.borderColor = colors[party];
+      box.style.borderTopColor = colors[party];
       box.append(
         element("strong", String(leads[party])),
         element("span", label),
@@ -607,6 +639,7 @@ function renderNationalPanel() {
   for (const [code, state] of Object.entries(data.states)) {
     const ids = racesFor(code).filter((seat) => raceInTab(code, seat));
     const b = element("button", state.name, "state-card");
+    b.dataset.card = code;
     b.append(
       element(
         "span",
@@ -1081,20 +1114,6 @@ function electionTabBar(only) {
   }
   return tabs;
 }
-// Until a tab is chosen, the page opens on a runoff from the day it is held: the count that is
-// news then. (Before that day, or once a tab is chosen, the regular election is shown.)
-function defaultTab(only) {
-  if (tabChosen || view.tab || !electionTabs(only).labels.includes("Runoff"))
-    return;
-  const days = [];
-  for (const code of only ? [only] : Object.keys(data.coverage))
-    for (const id of data.coverage[code] || []) {
-      const v = variantOf(code, id);
-      if (inOffice(seatOf(code, id)) && v?.tab === "Runoff" && v.date)
-        days.push(v.date);
-    }
-  if (days.length && days.sort()[0] <= today()) view.tab = "Runoff";
-}
 // The round tabs of a ranked-choice race: each round of the tabulation, then the
 // precinct first choices. The choice is kept per race while the page is open.
 function roundTabs(race, ranked, tab) {
@@ -1189,7 +1208,7 @@ function renderMetadata() {
               : "") +
             ". A party lead is not a race call."
           : manual
-            ? "Manually imported official results. Source report: " +
+            ? "Manually imported results from official sources. Source report: " +
               date(publication?.source_modified_at) +
               ". Results update when a new file is imported. A party lead is not a race call."
             : "Unofficial returns from official election sources. A party lead is not a race call. Gray and patterned regions are explained in the legend." +
@@ -1224,7 +1243,7 @@ function renderMetadata() {
       ? Object.values(data.states).filter(
           (s) => s.county_collection && !s.county_collection.complete,
         )
-      : state?.county_collection
+      : state?.county_collection && !state.county_collection.complete
         ? [state]
         : []
   ).map((s) => s.name || s.state);
@@ -1232,11 +1251,7 @@ function renderMetadata() {
     $("notice").textContent +=
       ` ${partialStates.join(" and ")} ${partialStates.length > 1 ? "have" : "has"} partial county collection. The national map does not assign ${partialStates.length > 1 ? "them" : "it"} a statewide party lead; select the state to inspect collected counties.`;
   $("notice").classList.toggle("alert", stale || test);
-  $("connection").textContent = stale
-    ? "Refresh failed · stale view"
-    : manual
-      ? "Connected · results updated manually"
-      : "Updated " + new Date().toLocaleTimeString();
+  showConnection();
   $("observed-time").textContent = national
     ? "Per-state timestamps"
     : date(publication?.first_observed_at);
@@ -1249,6 +1264,18 @@ function renderMetadata() {
   $("source-link").href = national
     ? "https://www.fec.gov/introduction-campaign-finance/election-results-and-voting-information/"
     : state.source_page;
+}
+function showConnection() {
+  const manual =
+    view.scope !== "US" &&
+    data?.states[view.scope]?.acquisition?.method === "manual";
+  $("connection").textContent = stale
+    ? "Refresh failed · stale view"
+    : !autoRefresh
+      ? "Automatic updates paused"
+      : manual
+        ? "Connected · results updated manually"
+        : "Updated " + new Date().toLocaleTimeString();
 }
 function renderControls() {
   const national = view.scope === "US",
@@ -1324,24 +1351,25 @@ function renderControls() {
       ? seatOf(view.scope, raceFor(view.scope))
       : view.county || "";
   $("area").disabled = aggregate;
-  $("coverage-footer").textContent =
-    "Refreshes every 15 seconds · Coverage: " +
-    Object.keys(data.coverage).join(", ");
   const unopposed = Object.keys(data.coverage).flatMap(uncontestedFor).length;
+  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
   $("coverage-label").textContent = national
-    ? `${Object.keys(data.coverage).length} states covered · ${Object.keys(data.coverage).flatMap(seatsFor).length} races for this office${unopposed ? ` (${unopposed} uncontested)` : ""}`
+    ? `${plural(Object.keys(data.coverage).length, "state")} covered · ${plural(Object.keys(data.coverage).flatMap(seatsFor).length, "race")} for this office${unopposed ? ` (${unopposed} uncontested)` : ""}`
     : state.county_collection && view.office === "senate"
       ? `${state.name} · ${state.county_collection.with_results}/${state.county_collection.expected} counties with accepted counts`
-      : `${state.name} · ${racesFor(view.scope).length} covered races for this office${uncontestedFor(view.scope).length ? ` · ${uncontestedFor(view.scope).length} unopposed` : ""}`;
+      : `${state.name} · ${plural(racesFor(view.scope).length, "covered race")} for this office${uncontestedFor(view.scope).length ? ` · ${uncontestedFor(view.scope).length} unopposed` : ""}`;
   const list = $("race-list");
   list.replaceChildren();
   if (!national && view.office === "house")
     for (const id of seatsFor(view.scope)) {
+      const active = id === seatOf(view.scope, raceFor(view.scope));
       const b = element(
         "button",
         uncontestedFor(view.scope).includes(id) ? `${id} · unopposed` : id,
-        id === seatOf(view.scope, raceFor(view.scope)) ? "active" : "",
+        active ? "active" : "",
       );
+      b.dataset.seat = id;
+      b.setAttribute("aria-pressed", String(active));
       b.addEventListener("click", () => {
         view.race = id;
         view.county = null;
@@ -1351,18 +1379,69 @@ function renderControls() {
       list.append(b);
     }
 }
+// Rendering replaces the map's regions and the panel's buttons. The control that had focus is
+// found again by what it stands for (its id or data attribute) and given focus back; one that
+// no longer exists (a state's region after moving into the state) hands focus to the results.
+const focusKeys = ["id", "tab", "race", "round", "office", "card", "seat"];
+function focusKey() {
+  const a = document.activeElement;
+  if (!a || a === document.body) return null;
+  if (a.id) return "#" + a.id;
+  for (const key of focusKeys)
+    if (a.dataset?.[key] !== undefined)
+      return `${a.tagName.toLowerCase()}[data-${key}=${JSON.stringify(a.dataset[key])}]`;
+  return null;
+}
+function restoreFocus(selector) {
+  if (!selector) return;
+  const a = document.activeElement;
+  if (a && a !== document.body && a.isConnected) return;
+  const target = document.querySelector(selector) || $("result-title");
+  try {
+    target.focus({ preventScroll: true });
+  } catch {
+    // An element that cannot take focus: leave focus where the browser put it.
+  }
+}
+// Tabs follow the ARIA pattern: one tab stop per tab list (the selected tab), arrow keys move
+// between tabs.
+function rovingTabs() {
+  for (const list of document.querySelectorAll('[role="tablist"]')) {
+    const tabs = [...list.querySelectorAll('[role="tab"]')];
+    const selected =
+      tabs.find((t) => t.getAttribute("aria-selected") === "true") || tabs[0];
+    for (const t of tabs) t.tabIndex = t === selected ? 0 : -1;
+  }
+}
+// A screen reader hears which race is shown when it changes, not the whole panel on every poll.
+function announce() {
+  const text = [
+    $("result-title").textContent,
+    $("result-subtitle").textContent,
+    $("result-runoff").hidden ? "" : $("result-runoff").textContent,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  if (text !== announced) {
+    announced = text;
+    $("announce").textContent = text;
+  }
+}
 function render() {
   if (!data) return;
+  const focus = focusKey();
   // The tabs are the country's, or the open state's.
   const only = view.scope === "US" ? undefined : view.scope;
   if (view.tab && !electionTabs(only).labels.includes(view.tab))
     view.tab = null;
-  defaultTab(only);
   drawMap();
   renderControls();
   renderMetadata();
   if (view.scope === "US") renderNationalPanel();
   else renderStatePanel();
+  rovingTabs();
+  announce();
+  restoreFocus(focus);
 }
 async function refresh() {
   if (fetching) return;
@@ -1373,6 +1452,7 @@ async function refresh() {
       headers: etag ? { "If-None-Match": etag } : {},
       signal: AbortSignal.timeout(10000),
     });
+    let changed = stale;
     if (response.status !== 304) {
       if (!response.ok) throw Error("API unavailable");
       const fresh = await response.json();
@@ -1380,10 +1460,14 @@ async function refresh() {
         throw Error("Invalid snapshot");
       data = fresh;
       etag = response.headers.get("etag");
+      changed = true;
     }
-    if (view.scope !== "US") await loadState(view.scope);
+    // A new national snapshot drops the open state's detail; loadState merges it back in.
+    if (view.scope !== "US") changed = (await loadState(view.scope)) || changed;
     stale = false;
-    render();
+    // An unchanged poll redraws nothing, so focus, scroll and a screen reader are left alone.
+    if (changed) render();
+    else showConnection();
   } catch (error) {
     stale = true;
     if (data) renderMetadata();
@@ -1420,7 +1504,8 @@ async function start() {
   } catch (error) {
     $("notice").textContent = "Unable to load the dashboard. Refresh to retry.";
   }
-  setInterval(refresh, 15000);
+  // Results update every 15 seconds unless the reader pauses them (WCAG 2.2.2).
+  setInterval(() => autoRefresh && refresh(), 15000);
 }
 for (const b of document.querySelectorAll("[data-office]"))
   b.addEventListener("click", () => {
@@ -1466,6 +1551,55 @@ $("method").addEventListener("change", () => {
   render();
 });
 $("refresh").addEventListener("click", refresh);
+$("auto-refresh").addEventListener("click", () => {
+  autoRefresh = !autoRefresh;
+  $("auto-refresh").textContent = autoRefresh
+    ? "Pause automatic updates"
+    : "Resume automatic updates";
+  if (autoRefresh) refresh();
+  else showConnection();
+});
+// The skip link moves focus to the results without touching the address, which holds the view.
+document.querySelector(".skip-link").addEventListener("click", (e) => {
+  e.preventDefault();
+  $("result-title").focus();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") $("tooltip").hidden = true;
+  const tab = e.target.closest?.('[role="tab"]');
+  if (!tab) return;
+  const tabs = [...tab.parentElement.querySelectorAll('[role="tab"]')];
+  const i = tabs.indexOf(tab);
+  const next = {
+    ArrowRight: tabs[(i + 1) % tabs.length],
+    ArrowLeft: tabs[(i - 1 + tabs.length) % tabs.length],
+    Home: tabs[0],
+    End: tabs[tabs.length - 1],
+  }[e.key];
+  if (!next) return;
+  e.preventDefault();
+  next.focus();
+  next.click();
+});
+// Light or dark: the system setting until the reader picks one, which is kept (theme.js).
+const darkQuery = window.matchMedia?.("(prefers-color-scheme: dark)");
+const isDark = () =>
+  (document.documentElement.dataset.theme ||
+    (darkQuery?.matches ? "dark" : "light")) === "dark";
+const showTheme = () =>
+  $("theme-toggle").setAttribute("aria-pressed", String(isDark()));
+$("theme-toggle").addEventListener("click", () => {
+  const theme = isDark() ? "light" : "dark";
+  document.documentElement.dataset.theme = theme;
+  try {
+    localStorage.setItem("theme", theme);
+  } catch {
+    // Storage blocked: the choice lasts until the page is closed.
+  }
+  showTheme();
+});
+darkQuery?.addEventListener?.("change", showTheme);
+showTheme();
 for (const [id, change] of [
   ["zoom-in", 1.4],
   ["zoom-out", 1 / 1.4],

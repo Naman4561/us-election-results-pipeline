@@ -1,0 +1,9 @@
+{
+ "file": "2026-November-General-Election-Official-Results.pdf",
+ "sha256": "8655d3a753080b0d9ca9816321191136153116f1a4157ad49d31107f92a7cf3e",
+ "bytes": 263476,
+ "url": "https://sos.oregon.gov/elections/Documents/statistics/2026-November-General-Election-Official-Results.pdf",
+ "page": "https://sos.oregon.gov/voting/pages/current-election.aspx",
+ "downloaded_on": "2026-12-12",
+ "note": "The Secretary of State's November 3, 2026 General Election Abstract of Votes, certified on December 10, 2026 (the Secretary of State's certification bulletin links it). Downloaded with a plain GET and stored unchanged. Its tables are read by parsers/oregon.py's CERTIFIED reader."
+}

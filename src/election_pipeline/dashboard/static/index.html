@@ -7,15 +7,46 @@
       name="description"
       content="2026 election returns from official state sources: unofficial until each state certifies, then its official results."
     />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:url"
+      content="https://us-elections.amazonlightsail.com/"
+    />
+    <meta property="og:title" content="2026 U.S. Election Results" />
+    <meta
+      property="og:description"
+      content="Results for all 50 states and 506 House, Senate and governor races, from official state and county sources."
+    />
+    <meta
+      property="og:image"
+      content="https://us-elections.amazonlightsail.com/preview.png"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="2026 U.S. Election Results: all 50 states, 506 House, Senate and governor races, from official sources."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
     <title>2026 Election Results</title>
-    <link rel="stylesheet" href="/app.css?v=official1" />
-    <script type="module" src="/app.js?v=official1"></script>
+    <meta name="color-scheme" content="light dark" />
+    <link rel="stylesheet" href="/app.css?v=a11y4" />
+    <script src="/theme.js?v=a11y4"></script>
+    <script type="module" src="/app.js?v=a11y4"></script>
   </head>
   <body>
+    <a class="skip-link" href="#result-title">Skip to results</a>
     <header>
       <a class="brand" href="#senate/US"
-        ><span class="brand-icon">▥</span> ELECTION RESULTS <b>2026</b></a
-      ><span id="connection" role="status">Connecting…</span>
+        ><span class="brand-icon" aria-hidden="true">▥</span> ELECTION RESULTS
+        <b>2026</b></a
+      >
+      <div class="header-tools">
+        <span id="connection">Connecting…</span
+        ><button id="theme-toggle" type="button" aria-pressed="false">
+          Dark mode
+        </button>
+      </div>
     </header>
     <main>
       <div class="heading">
@@ -31,6 +62,12 @@
           ><span id="published-time">Each state publishes independently</span>
         </div>
       </div>
+      <noscript>
+        <div class="notice alert">
+          This dashboard needs JavaScript to load and display results. Please
+          enable JavaScript and reload the page.
+        </div>
+      </noscript>
       <div id="notice" class="notice" role="status">
         Loading published returns…
       </div>
@@ -48,7 +85,7 @@
             </div>
             <label class="scope-control"
               >View
-              <select id="scope" aria-label="Geographic view">
+              <select id="scope">
                 <option value="US">United States</option>
               </select></label
             >
@@ -67,12 +104,12 @@
           <div class="map-tools">
             <label id="area-control"
               >Explore
-              <select id="area" aria-label="Select a geographic area">
+              <select id="area">
                 <option value="">Select an area…</option>
               </select></label
             ><label id="method-control"
               >Votes
-              <select id="method" aria-label="Vote method"></select></label
+              <select id="method"></select></label
             ><button id="overview" class="text-button" hidden>
               Statewide results
             </button>
@@ -86,8 +123,8 @@
                   width="8"
                   height="8"
                 >
-                  <rect width="8" height="8" fill="#d5e1ed" />
-                  <path d="M0 4H8" stroke="#627f9d" stroke-width="2" />
+                  <rect class="pat-partial-bg" width="8" height="8" />
+                  <path class="pat-partial-fg" d="M0 4H8" stroke-width="2" />
                 </pattern>
                 <pattern
                   id="uncovered"
@@ -96,8 +133,8 @@
                   height="8"
                   patternTransform="rotate(35)"
                 >
-                  <rect width="8" height="8" fill="#e3e8f0" />
-                  <rect width="2" height="8" fill="#b9c4d3" />
+                  <rect class="pat-uncovered-bg" width="8" height="8" />
+                  <rect class="pat-uncovered-fg" width="2" height="8" />
                 </pattern>
                 <pattern
                   id="awaiting-certified"
@@ -105,8 +142,8 @@
                   width="6"
                   height="6"
                 >
-                  <rect width="6" height="6" fill="#e9edf3" />
-                  <circle cx="3" cy="3" r="1.2" fill="#8a9bb2" />
+                  <rect class="pat-certified-bg" width="6" height="6" />
+                  <circle class="pat-certified-fg" cx="3" cy="3" r="1.2" />
                 </pattern>
                 <pattern
                   id="tie"
@@ -114,8 +151,8 @@
                   width="6"
                   height="6"
                 >
-                  <rect width="6" height="6" fill="#eee8f9" />
-                  <circle cx="2" cy="2" r="1" fill="#9b85b8" />
+                  <rect class="pat-tie-bg" width="6" height="6" />
+                  <circle class="pat-tie-fg" cx="2" cy="2" r="1" />
                 </pattern>
                 <pattern
                   id="unavailable"
@@ -123,10 +160,10 @@
                   width="8"
                   height="8"
                 >
-                  <rect width="8" height="8" fill="#ffe6c6" />
+                  <rect class="pat-unavailable-bg" width="8" height="8" />
                   <path
+                    class="pat-unavailable-fg"
                     d="M0 0L8 8M8 0L0 8"
-                    stroke="#d39045"
                     stroke-width="1"
                   />
                 </pattern>
@@ -141,21 +178,21 @@
             </div>
             <div id="tooltip" class="tooltip" hidden></div>
           </div>
-          <div class="legend" aria-label="Map legend">
-            <span><i class="rep"></i>Republican lead</span
-            ><span><i class="dem"></i>Democratic lead</span
-            ><span><i class="other"></i>Other lead</span
-            ><span><i class="blank"></i>Awaiting votes</span
-            ><span><i class="no-election"></i>No election</span
-            ><span><i class="uncovered"></i>Outside coverage</span
-            ><span
-              ><i class="awaiting-certified"></i>Awaiting certified
-              results</span
-            ><span><i class="tie"></i>Tie / party unknown</span
-            ><span><i class="unavailable"></i>Data unavailable</span
-            ><span><i class="partial"></i>Partial county coverage</span
-            ><span><i class="unopposed"></i>Unopposed seat</span>
-          </div>
+          <ul class="legend" aria-label="Map legend">
+            <li><i class="rep"></i>Republican lead</li>
+            <li><i class="dem"></i>Democratic lead</li>
+            <li><i class="other"></i>Other lead</li>
+            <li><i class="blank"></i>Awaiting votes</li>
+            <li><i class="no-election"></i>No election</li>
+            <li><i class="uncovered"></i>Outside coverage</li>
+            <li>
+              <i class="awaiting-certified"></i>Awaiting certified results
+            </li>
+            <li><i class="tie"></i>Tie / party unknown</li>
+            <li><i class="unavailable"></i>Data unavailable</li>
+            <li><i class="partial"></i>Partial county coverage</li>
+            <li><i class="unopposed"></i>Unopposed seat</li>
+          </ul>
           <div class="map-footer">
             <span id="coverage-label"></span
             ><span
@@ -165,15 +202,17 @@
           <div
             id="race-list"
             class="race-list"
+            role="group"
             aria-label="Covered races"
           ></div>
         </section>
         <aside class="results-panel" aria-label="Selected race results">
           <p id="result-scope" class="eyebrow">OUR COVERAGE</p>
-          <h2 id="result-title">U.S. Senate</h2>
+          <h2 id="result-title" tabindex="-1">U.S. Senate</h2>
           <p id="result-subtitle">United States</p>
           <p id="result-runoff" class="runoff" hidden></p>
-          <div id="result-content" aria-live="polite"></div>
+          <p id="announce" class="sr-only" aria-live="polite"></p>
+          <div id="result-content"></div>
           <div id="results-note" class="results-note">
             Reported candidate votes are not ballot turnout. These are
             unofficial returns; no projections or race calls.
@@ -199,11 +238,15 @@
           <span class="footer-label">PUBLICATION</span
           ><span id="publication-id">Independent state releases</span>
         </div>
-        <button id="refresh">↻ Refresh</button>
+        <div class="refresh-tools">
+          <button id="refresh"><span aria-hidden="true">↻</span> Refresh</button
+          ><button id="auto-refresh" type="button">
+            Pause automatic updates
+          </button>
+        </div>
       </section>
       <footer>
-        <span id="coverage-footer">Refreshes every 15 seconds</span
-        ><span
+        <span
           >Boundaries: U.S. Census, 120th Congress; Missouri uses 119th. AK
           &amp; HI main-island insets.</span
         >

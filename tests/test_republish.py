@@ -12,7 +12,7 @@ ATTESTED = {
     "mode": "approved_snapshot",
     "evidence_url": "https://example.test/certified",
     "certified_on": "2026-11-20",
-    "attested_by": "Naman",
+    "attested_by": "Reviewer",
     "attested_at": "2026-11-21T10:00:00+00:00",
 }
 

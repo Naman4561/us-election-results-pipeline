@@ -1,0 +1,7 @@
+{
+ "file": "certified-results.csv",
+ "sha256": "06020e6cfb8e5b95f356a3d3387e9a3f618d086748f089cace9f6266ac81258c",
+ "bytes": 40763,
+ "transcribed_on": "2026-12-21",
+ "note": "The operator's transcription of the State Canvassing Board's certified results for the November 3, 2026 general election (certified November 23, 2026; a scanned PDF), written for the pipeline's certified-results.csv reader. Every candidate's county rows add up to the table's Total row. See README.md."
+}

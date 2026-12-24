@@ -47,6 +47,17 @@ async function loadPage(t, payload) {
       headers: { get: () => null },
     };
   };
+  // The page reads today's date; hold it before the December 12 runoffs so they read as pending.
+  const Real = w.Date;
+  const pinned = new Real("2026-12-01T17:00:00Z").getTime();
+  w.Date = class extends Real {
+    constructor(...args) {
+      super(...(args.length ? args : [pinned]));
+    }
+    static now() {
+      return pinned;
+    }
+  };
   w.eval(fs.readFileSync(base + "app.js", "utf8"));
   const settle = () => new Promise((r) => setTimeout(r, 25));
   await settle();
@@ -217,6 +228,8 @@ test("an uncontested seat is counted, drawn and explained", async (t) => {
   // The count includes it and says so.
   const label = d.querySelector("#coverage-label").textContent;
   assert(label.includes("(1 uncontested)"), label);
+  // A count of one is singular.
+  assert(!/\b1 (covered )?races\b/.test(label), label);
   // The national panel counts it too, and its winner's party takes the lead.
   const summary = d.querySelector("#result-content .empty").textContent;
   const total = label.match(/(\d+) races for this office/)[1];
@@ -414,7 +427,7 @@ function louisiana(payload, day) {
       races[id].variant.date = day;
     }
 }
-test("the national map opens on the runoff from its election day", async (t) => {
+test("each seat opens on its current race: a held runoff, else its regular race", async (t) => {
   const payload = demoPayload();
   louisiana(payload, "2000-01-01"); // already held
   const { d, click, settle } = await loadPage(t, payload);
@@ -426,17 +439,33 @@ test("the national map opens on the runoff from its election day", async (t) => 
     ).textContent;
   const status = (id) =>
     d.querySelector(`path[data-id="${id}"]`).dataset.status;
-  assert.equal(selected(), "Runoff");
-  assert.notEqual(status("LA-US-HOU-05"), "not_in_tab");
+  // A seat's two races are told apart by their totals, in the district's tooltip.
+  const total = (id) =>
+    payload.national.states.LA.races[id].stats.total_votes.total;
+  const votes = (id) => `${total(id).toLocaleString("en-US")} votes`;
+  const tip = (id) =>
+    d.querySelector(`path[data-id="${id}"] title`).textContent;
+  const shows = (seat, race) => tip(seat).includes(votes(race));
+  // The districts with a held runoff open on it; every other seat on its regular race.
+  assert.equal(selected(), "General");
+  assert(shows("LA-US-HOU-05", "LA-US-HOU-05-R"));
+  assert(shows("LA-US-HOU-06", "LA-US-HOU-06-R"));
+  assert(shows("LA-US-HOU-01", "LA-US-HOU-01"));
+  assert.notEqual(status("LA-US-HOU-01"), "not_in_tab");
+  // The Runoff tab draws only the runoffs.
+  click('.election-tabs [data-tab="Runoff"]');
+  await settle();
   assert.equal(status("LA-US-HOU-01"), "not_in_tab");
-  // Choosing the general election sticks: a refresh does not take it back to the runoff.
+  // Choosing the general election sticks: every seat shows its regular race, and a refresh
+  // does not take it back to the runoff.
   click('.election-tabs [data-tab=""]');
   await settle();
   assert.equal(selected(), "General");
-  assert.equal(status("LA-US-HOU-01") === "not_in_tab", false);
+  assert(shows("LA-US-HOU-05", "LA-US-HOU-05"));
   click("#refresh");
   await settle();
   assert.equal(selected(), "General");
+  assert(shows("LA-US-HOU-05", "LA-US-HOU-05"));
   // Another office starts from its own default again.
   click('[data-office="senate"]');
   await settle();
@@ -455,6 +484,28 @@ test("before the runoff is held the page opens on the regular election", async (
     (b) => b.getAttribute("aria-selected") === "true",
   ).textContent;
   assert.equal(selected, "General");
+});
+test("a state opens each of its seats on its current race", async (t) => {
+  const payload = demoPayload();
+  louisiana(payload, "2000-01-01"); // already held
+  const { d, click, settle } = await loadPage(t, payload);
+  click('[data-office="house"]');
+  await settle();
+  click('path[data-id="LA-US-HOU-01"]');
+  await settle();
+  const races = payload.states.LA.races;
+  const tip = (id) =>
+    d.querySelector(`path[data-id="${id}"] title`).textContent;
+  const votes = (id) =>
+    `${races[id].stats.total_votes.total.toLocaleString("en-US")} votes`;
+  assert(tip("LA-US-HOU-05").includes(votes("LA-US-HOU-05-R")));
+  assert(tip("LA-US-HOU-01").includes(votes("LA-US-HOU-01")));
+  // Opening a district shows the race its colour came from.
+  click('path[data-id="LA-US-HOU-05"]');
+  await settle();
+  const top = races["LA-US-HOU-05-R"].stats.total_votes.candidates[0].votes;
+  const shown = d.querySelector("#result-content").textContent;
+  assert(shown.includes(top.toLocaleString("en-US")), shown);
 });
 test("a state's election tabs switch its map", async (t) => {
   const payload = demoPayload();
@@ -489,4 +540,65 @@ test("a state's election tabs switch its map", async (t) => {
   assert.notEqual(status("LA-US-HOU-06"), "not_in_tab");
   assert.equal(status("LA-US-HOU-01"), "not_in_tab");
   assert(w.location.hash.endsWith("/Runoff"), w.location.hash);
+});
+// Keyboard and screen-reader use (WCAG 2.1.1, 2.4.3, 2.2.2, 4.1.3).
+test("tabs take arrow keys, focus survives a redraw, updates can pause", async (t) => {
+  const payload = demoPayload();
+  const { w, d, click, settle } = await loadPage(t, payload);
+  const key = (el, k) =>
+    el.dispatchEvent(new w.KeyboardEvent("keydown", { key: k, bubbles: true }));
+  const office = (o) => d.querySelector(`[data-office="${o}"]`);
+  // One tab stop per tab list: the selected tab.
+  assert.equal(office("senate").tabIndex, 0);
+  assert.equal(office("house").tabIndex, -1);
+  office("senate").focus();
+  key(office("senate"), "ArrowRight");
+  await settle();
+  assert.equal(office("house").getAttribute("aria-selected"), "true");
+  assert.equal(d.activeElement, office("house"));
+  assert.equal(office("house").tabIndex, 0);
+  key(office("house"), "Home");
+  await settle();
+  assert.equal(office("senate").getAttribute("aria-selected"), "true");
+  // A region chosen from the keyboard: the state's map replaces it, so focus goes to the results.
+  const code = Object.keys(payload.national.coverage).find(
+    (c) =>
+      payload.national.coverage[c].some(isSenate) &&
+      payload.states[c].county_detail !== false &&
+      !payload.states[c].county_collection,
+  );
+  const region = d.querySelector(`path[data-id="${code}"]`);
+  region.focus();
+  click(`path[data-id="${code}"]`);
+  await settle();
+  assert.equal(d.activeElement, d.querySelector("#result-title"));
+  assert(
+    d
+      .querySelector("#announce")
+      .textContent.includes(payload.national.states[code].name),
+  );
+  // A county chosen from the keyboard keeps focus on its redrawn region.
+  const county = d.querySelector("path.feature.clickable");
+  const id = county.dataset.id;
+  county.focus();
+  click(`path[data-id="${id}"]`);
+  await settle();
+  assert.equal(d.activeElement.dataset.id, id);
+  assert.notEqual(d.activeElement, county, "the region was redrawn");
+  // Automatic updates can be paused and resumed.
+  click("#auto-refresh");
+  assert.equal(
+    d.querySelector("#auto-refresh").textContent.trim(),
+    "Resume automatic updates",
+  );
+  assert.equal(
+    d.querySelector("#connection").textContent,
+    "Automatic updates paused",
+  );
+  click("#auto-refresh");
+  await settle();
+  assert.equal(
+    d.querySelector("#auto-refresh").textContent.trim(),
+    "Pause automatic updates",
+  );
 });

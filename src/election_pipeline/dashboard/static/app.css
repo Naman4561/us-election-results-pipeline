@@ -1,3 +1,5 @@
+/* Colours are tokens, set once per theme. Text pairs meet WCAG AA 4.5:1 and control borders,
+   focus rings and map outlines 3:1 against what they sit on, in both themes. */
 :root {
   font-family:
     Inter,
@@ -7,21 +9,176 @@
     BlinkMacSystemFont,
     "Segoe UI",
     sans-serif;
-  color: #182b42;
-  background: #f5f7fa;
   font-synthesis: none;
   font-size: 14px;
+  color-scheme: light;
+  --bg: #f5f7fa;
+  --surface: #ffffff;
+  --surface-2: #f5f7fa;
+  --text: #182b42;
+  --strong: #243e58;
+  --muted: #566a80;
   --line: #e1e7ee;
-  --muted: #61748b;
+  --control: #73869c;
+  --accent: #1f5f9e;
+  --accent-soft: #e6eef8;
+  --hover: #f0f4fa;
+  --header-bg: #102941;
+  --header-text: #ecf3fc;
+  --header-muted: #a9c0d8;
+  --brand-icon: #f2cb5b;
+  --notice-bg: #edf2fa;
+  --notice-border: #829fbd;
+  --alert-bg: #fff1da;
+  --alert-border: #c98a32;
+  --tooltip-bg: #132b43;
+  --tooltip-text: #ffffff;
+  --stamp-bg: #e7eef8;
+  --stamp-text: #3a5878;
+  --shadow: #142c4310;
+  --bar-track: #e6ebf1;
+  /* Map colours. Every region's status is also given as text (its label and tooltip, the
+     Explore list, the results panel), so the map is tuned to read well rather than to the 3:1
+     a graphic carrying information alone would need. */
   --dem: #2775c7;
   --rep: #dc5259;
   --other: #ecc650;
+  --awaiting: #a2b1c4;
+  --no-election: #f1f3f6;
+  --map-stroke: #c4cdd7;
+  --map-hover: #27435f;
+  --map-selected: #0f2740;
+  --map-label: #233b53;
+  --map-halo: #ffffffcc;
+  --map-halo-width: 2px;
+  --label-on-fill: #ffffff;
+  --halo-on-fill: transparent;
+  --stale: #a46c22;
+  --unopposed: #3b4f66;
+  --partial-bg: #d5e1ed;
+  --partial-fg: #627f9d;
+  --uncovered-bg: #e3e8f0;
+  --uncovered-fg: #b9c4d3;
+  --certified-bg: #e9edf3;
+  --certified-fg: #8a9bb2;
+  --tie-bg: #eee8f9;
+  --tie-fg: #9b85b8;
+  --unavailable-bg: #ffe6c6;
+  --unavailable-fg: #d39045;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0e1621;
+    --surface: #152130;
+    --surface-2: #1b2939;
+    --text: #e4ecf5;
+    --strong: #f1f5fa;
+    --muted: #a3b3c5;
+    --line: #283a4f;
+    --control: #6c819a;
+    --accent: #86b8f0;
+    --accent-soft: #1f3550;
+    --hover: #1e3044;
+    --header-bg: #08111b;
+    --header-text: #e4ecf5;
+    --header-muted: #9fb4cb;
+    --notice-bg: #1a2b3e;
+    --notice-border: #5b7897;
+    --alert-bg: #3a2a12;
+    --alert-border: #c98a32;
+    --tooltip-bg: #e4ecf5;
+    --tooltip-text: #0e1621;
+    --stamp-bg: #1f3550;
+    --stamp-text: #c3d5ea;
+    --shadow: #00000040;
+    --bar-track: #24344a;
+    --dem: #2775c7;
+    --rep: #dc5259;
+    --other: #ecc650;
+    --awaiting: #5f6f84;
+    --no-election: #1f2d3e;
+    --map-stroke: #3b4c61;
+    --map-hover: #c9d6e5;
+    --map-selected: #ffffff;
+    --map-label: #f4f7fb;
+    --map-halo: #0b1520;
+    --map-halo-width: 3px;
+    --label-on-fill: #f4f7fb;
+    --halo-on-fill: #0b1520;
+    --stale: #e0a050;
+    --unopposed: #c9d6e5;
+    --partial-bg: #2c4058;
+    --partial-fg: #8aa6c4;
+    --uncovered-bg: #1f2d3e;
+    --uncovered-fg: #3d5068;
+    --certified-bg: #22324a;
+    --certified-fg: #7d90aa;
+    --tie-bg: #322b45;
+    --tie-fg: #a892c8;
+    --unavailable-bg: #3f2e18;
+    --unavailable-fg: #c98a3e;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e1621;
+  --surface: #152130;
+  --surface-2: #1b2939;
+  --text: #e4ecf5;
+  --strong: #f1f5fa;
+  --muted: #a3b3c5;
+  --line: #283a4f;
+  --control: #6c819a;
+  --accent: #86b8f0;
+  --accent-soft: #1f3550;
+  --hover: #1e3044;
+  --header-bg: #08111b;
+  --header-text: #e4ecf5;
+  --header-muted: #9fb4cb;
+  --notice-bg: #1a2b3e;
+  --notice-border: #5b7897;
+  --alert-bg: #3a2a12;
+  --alert-border: #c98a32;
+  --tooltip-bg: #e4ecf5;
+  --tooltip-text: #0e1621;
+  --stamp-bg: #1f3550;
+  --stamp-text: #c3d5ea;
+  --shadow: #00000040;
+  --bar-track: #24344a;
+  --dem: #2775c7;
+  --rep: #dc5259;
+  --other: #ecc650;
+  --awaiting: #5f6f84;
+  --no-election: #1f2d3e;
+  --map-stroke: #3b4c61;
+  --map-hover: #c9d6e5;
+  --map-selected: #ffffff;
+  --map-label: #f4f7fb;
+  --map-halo: #0b1520;
+  --map-halo-width: 3px;
+  --label-on-fill: #f4f7fb;
+  --halo-on-fill: #0b1520;
+  --stale: #e0a050;
+  --unopposed: #c9d6e5;
+  --partial-bg: #2c4058;
+  --partial-fg: #8aa6c4;
+  --uncovered-bg: #1f2d3e;
+  --uncovered-fg: #3d5068;
+  --certified-bg: #22324a;
+  --certified-fg: #7d90aa;
+  --tie-bg: #322b45;
+  --tie-fg: #a892c8;
+  --unavailable-bg: #3f2e18;
+  --unavailable-fg: #c98a3e;
 }
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
+  color: var(--text);
+  background: var(--bg);
 }
 button,
 select {
@@ -37,31 +194,64 @@ button {
 }
 button:focus-visible,
 select:focus-visible,
-a:focus-visible {
-  outline: 3px solid #2775c7;
+a:focus-visible,
+[tabindex="-1"]:focus-visible {
+  outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
+header :focus-visible {
+  outline-color: var(--header-text);
+}
 button {
-  border: 1px solid var(--line);
-  background: white;
+  border: 1px solid var(--control);
+  background: var(--surface);
   color: inherit;
   border-radius: 6px;
   padding: 9px 12px;
 }
 button:hover {
-  background: #f0f4fa;
+  background: var(--hover);
 }
 a {
-  color: #235a91;
+  color: var(--accent);
   text-decoration: none;
 }
+a:hover {
+  text-decoration: underline;
+}
+/* Shown only when a keyboard user tabs to it: jumps past the map's many regions. */
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 10;
+  background: var(--surface);
+  color: var(--accent);
+  border: 2px solid var(--accent);
+  border-radius: 6px;
+  padding: 8px 12px;
+}
+.skip-link:focus {
+  top: 12px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
 header {
-  height: 66px;
+  min-height: 66px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #102941;
-  color: #ecf3fc;
+  gap: 12px;
+  background: var(--header-bg);
+  color: var(--header-text);
   padding: 0 4%;
   font-size: 12px;
 }
@@ -73,15 +263,34 @@ header .brand {
 }
 header b {
   margin-left: 9px;
-  color: #9db7d3;
+  color: var(--header-muted);
   font-weight: 450;
 }
+.header-tools {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
 .brand-icon {
-  color: #f2cb5b;
+  color: var(--brand-icon);
   margin-right: 8px;
 }
 #connection {
-  color: #b4c9de;
+  color: var(--header-muted);
+}
+#theme-toggle {
+  background: transparent;
+  border-color: var(--header-muted);
+  color: var(--header-text);
+  font-size: 12px;
+  padding: 6px 10px;
+}
+/* On or off is shown, not only announced (aria-pressed). */
+#theme-toggle[aria-pressed="true"]::before {
+  content: "✓ " / "";
+}
+#theme-toggle:hover {
+  background: #ffffff1a;
 }
 main {
   max-width: 1560px;
@@ -96,10 +305,10 @@ main {
   margin-bottom: 22px;
 }
 .eyebrow {
-  font-size: 10px;
-  letter-spacing: 1.7px;
+  font-size: 11px;
+  letter-spacing: 1.5px;
   font-weight: 750;
-  color: #657b93;
+  color: var(--muted);
   margin: 0 0 10px;
 }
 h1 {
@@ -123,24 +332,24 @@ h1 {
   color: var(--muted);
 }
 .stamp b {
-  background: #e7eef8;
-  color: #416080;
+  background: var(--stamp-bg);
+  color: var(--stamp-text);
   letter-spacing: 1px;
   padding: 6px 9px;
   border-radius: 4px;
-  font-size: 10px;
+  font-size: 11px;
 }
 .notice {
   font-size: 12px;
-  background: #edf2fa;
-  border-left: 3px solid #829fbd;
+  background: var(--notice-bg);
+  border-left: 3px solid var(--notice-border);
   padding: 11px 14px;
   margin-bottom: 20px;
   line-height: 1.5;
 }
 .notice.alert {
-  background: #fff1da;
-  border-color: #c98a32;
+  background: var(--alert-bg);
+  border-color: var(--alert-border);
 }
 .workspace {
   display: grid;
@@ -150,11 +359,11 @@ h1 {
 }
 .explorer,
 .results-panel {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 10px;
   overflow: hidden;
-  box-shadow: 0 3px 14px #142c4304;
+  box-shadow: 0 3px 14px var(--shadow);
 }
 .toolbar {
   display: flex;
@@ -180,8 +389,8 @@ h1 {
   color: var(--muted);
 }
 .tabs button[aria-selected="true"] {
-  border-bottom-color: #245c94;
-  color: #204b79;
+  border-bottom-color: var(--accent);
+  color: var(--accent);
   font-weight: 700;
 }
 .scope-control {
@@ -192,11 +401,11 @@ h1 {
   align-items: center;
 }
 select {
-  border: 1px solid #dbe3ec;
+  border: 1px solid var(--control);
   border-radius: 5px;
-  background: white;
+  background: var(--surface);
   padding: 7px;
-  color: #324b65;
+  color: var(--text);
   max-width: 100%;
 }
 .scope-control select {
@@ -223,7 +432,8 @@ h2 {
 }
 .text-button {
   border: 0;
-  color: #2a649b;
+  background: transparent;
+  color: var(--accent);
   font-size: 11px;
   white-space: nowrap;
 }
@@ -235,7 +445,7 @@ h2 {
   flex-wrap: wrap;
 }
 .map-tools label {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--muted);
   display: flex;
   gap: 7px;
@@ -259,8 +469,8 @@ h2 {
   max-height: 590px;
 }
 .feature {
-  /* Grey, not white: states with no election are filled near-white. */
-  stroke: #c4cdd7;
+  /* Light lines between regions on the light theme, dark ones on the dark theme. */
+  stroke: var(--map-stroke);
   stroke-width: 1;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
@@ -271,32 +481,68 @@ h2 {
   cursor: pointer;
 }
 .feature:hover {
-  stroke: #27435f;
+  stroke: var(--map-hover);
   stroke-width: 1.7;
 }
 .feature:focus-visible,
 .feature.selected {
-  stroke: #152f49;
+  stroke: var(--map-selected);
   stroke-width: 2.6;
 }
 .map-label {
   font-size: 11px;
   font-weight: 700;
   text-anchor: middle;
-  fill: #233b53;
+  fill: var(--map-label);
   paint-order: stroke;
-  stroke: #fff9;
-  stroke-width: 2px;
+  stroke: var(--map-halo);
+  stroke-width: var(--map-halo-width);
+  stroke-linejoin: round;
   pointer-events: none;
+}
+.map-label.on-fill {
+  fill: var(--label-on-fill);
+  stroke: var(--halo-on-fill);
 }
 .map-label.callout {
   text-anchor: start;
 }
 .map-leader {
-  stroke: #8e9cab;
+  stroke: var(--control);
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
   pointer-events: none;
+}
+/* The map's patterns, coloured per theme. */
+.pat-partial-bg {
+  fill: var(--partial-bg);
+}
+.pat-partial-fg {
+  stroke: var(--partial-fg);
+}
+.pat-uncovered-bg {
+  fill: var(--uncovered-bg);
+}
+.pat-uncovered-fg {
+  fill: var(--uncovered-fg);
+}
+.pat-certified-bg {
+  fill: var(--certified-bg);
+}
+.pat-certified-fg {
+  fill: var(--certified-fg);
+}
+.pat-tie-bg {
+  fill: var(--tie-bg);
+}
+.pat-tie-fg {
+  fill: var(--tie-fg);
+}
+.pat-unavailable-bg {
+  fill: var(--unavailable-bg);
+}
+.pat-unavailable-fg {
+  stroke: var(--unavailable-fg);
 }
 .zoom-controls {
   position: absolute;
@@ -309,18 +555,18 @@ h2 {
   height: 30px;
   width: 30px;
   padding: 0;
-  box-shadow: 0 1px 4px #152b4310;
+  box-shadow: 0 1px 4px var(--shadow);
 }
 .tooltip {
   position: absolute;
   pointer-events: none;
-  background: #132b43;
-  color: white;
+  background: var(--tooltip-bg);
+  color: var(--tooltip-text);
   border-radius: 5px;
   padding: 8px 10px;
-  font-size: 11px;
+  font-size: 12px;
   max-width: 240px;
-  box-shadow: 0 4px 12px #12263830;
+  box-shadow: 0 4px 12px var(--shadow);
   z-index: 5;
 }
 .legend {
@@ -328,23 +574,29 @@ h2 {
   display: flex;
   gap: 12px 17px;
   flex-wrap: wrap;
-  font-size: 10px;
-  color: #51667c;
+  font-size: 11px;
+  color: var(--muted);
+  list-style: none;
+  margin: 0;
 }
 .legend .unopposed {
-  background: #fff;
-  border: 1.5px dashed #3b4f66;
+  background: var(--surface);
+  border: 1.5px dashed var(--unopposed);
 }
 .legend .partial {
-  background: repeating-linear-gradient(0deg, #d5e1ed 0 4px, #627f9d 4px 6px);
+  background: repeating-linear-gradient(
+    0deg,
+    var(--partial-bg) 0 4px,
+    var(--partial-fg) 4px 6px
+  );
 }
 .feature[data-stale="true"] {
-  stroke: #a46c22;
+  stroke: var(--stale);
   stroke-dasharray: 4 3;
 }
 /* A seat nobody opposed: coloured by its winner's party, with a dashed outline. */
 .feature[data-uncontested="true"] {
-  stroke: #3b4f66;
+  stroke: var(--unopposed);
   stroke-dasharray: 2 2;
 }
 .uncontested-winner {
@@ -356,7 +608,7 @@ h2 {
   line-height: 1.7;
   margin: 0 0 8px;
 }
-.legend span {
+.legend li {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -365,7 +617,7 @@ h2 {
   width: 12px;
   height: 12px;
   border-radius: 2px;
-  border: 1px solid #0001;
+  border: 1px solid var(--control);
 }
 .rep {
   background: var(--rep);
@@ -377,38 +629,43 @@ h2 {
   background: var(--other);
 }
 .blank {
-  background: #a2b1c4;
+  background: var(--awaiting);
 }
 .no-election {
-  background: #f1f3f6;
+  background: var(--no-election);
 }
 .uncovered {
   background: repeating-linear-gradient(
     35deg,
-    #e3e8f0 0px,
-    #e3e8f0 4px,
-    #b9c4d3 4px,
-    #b9c4d3 5px
+    var(--uncovered-bg) 0px,
+    var(--uncovered-bg) 4px,
+    var(--uncovered-fg) 4px,
+    var(--uncovered-fg) 5px
   );
 }
 .awaiting-certified {
-  background: radial-gradient(#8a9bb2 1.2px, #e9edf3 1.4px) 0 0 / 6px 6px;
+  background: radial-gradient(
+      var(--certified-fg) 1.2px,
+      var(--certified-bg) 1.4px
+    )
+    0 0 / 6px 6px;
 }
 .tie {
-  background: #c8b8e2;
+  background: radial-gradient(var(--tie-fg) 1px, var(--tie-bg) 1.2px) 0 0 / 6px
+    6px;
 }
 .unavailable {
-  background: #ffe6c6;
+  background: var(--unavailable-bg);
 }
 .map-footer {
   padding: 12px 23px;
-  background: #fafbfd;
+  background: var(--surface-2);
   border-top: 1px solid var(--line);
   display: flex;
   gap: 12px;
   justify-content: space-between;
-  font-size: 10px;
-  color: #7c8da0;
+  font-size: 11px;
+  color: var(--muted);
 }
 .race-list {
   display: flex;
@@ -424,17 +681,25 @@ h2 {
   padding: 7px 9px;
 }
 .race-list button.active {
-  background: #edf3fa;
-  border-color: #799bbf;
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  font-weight: 700;
 }
 .results-panel {
   padding: 26px 23px;
   position: sticky;
   top: 18px;
+  /* The national view lists every state: the panel scrolls on its own so the map stays in view. */
+  max-height: calc(100vh - 36px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .results-panel h2 {
   font-size: 24px;
   margin-bottom: 8px;
+}
+.results-panel h2:focus {
+  outline: none;
 }
 .results-panel #result-subtitle {
   color: var(--muted);
@@ -465,7 +730,7 @@ h2 {
   margin: 5px 0;
 }
 .total p {
-  color: #61758a;
+  color: var(--muted);
   font-size: 11px;
   margin: 0;
   line-height: 1.5;
@@ -485,7 +750,8 @@ h2 {
   max-width: 200px;
 }
 .party {
-  font-size: 9px;
+  font-size: 11px;
+  font-weight: 400;
   color: var(--muted);
   margin-top: 3px;
 }
@@ -496,13 +762,13 @@ h2 {
 }
 .candidate-votes span {
   display: block;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--muted);
   margin-top: 3px;
 }
 .bar {
   height: 5px;
-  background: #edf1f5;
+  background: var(--bar-track);
   border-radius: 3px;
   overflow: hidden;
   margin-top: 10px;
@@ -513,9 +779,9 @@ h2 {
   border-radius: 3px;
 }
 .results-note {
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.6;
-  color: #7c8b9a;
+  color: var(--muted);
   border-top: 1px solid var(--line);
   padding-top: 17px;
   margin-top: 23px;
@@ -542,9 +808,15 @@ h2 {
 .variant-tabs button {
   padding: 10px 1px 8px;
 }
-.candidate[data-outcome="eliminated"],
-.candidate[data-outcome="defeated"] {
-  opacity: 0.7;
+/* Eliminated and defeated candidates are dimmed by their bar, not their text, which keeps
+   its contrast. */
+.candidate[data-outcome="eliminated"] .bar,
+.candidate[data-outcome="defeated"] .bar {
+  opacity: 0.55;
+}
+.candidate[data-outcome="eliminated"] .candidate-name,
+.candidate[data-outcome="defeated"] .candidate-name {
+  font-weight: 500;
 }
 .candidate[data-outcome="elected"] .candidate-name {
   font-weight: 700;
@@ -557,16 +829,16 @@ h2 {
 }
 .score div {
   padding: 14px 5px;
-  border-top: 3px solid #9bacc0;
-  background: #f5f7fa;
+  border-top: 3px solid var(--control);
+  background: var(--surface-2);
   text-align: center;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--muted);
 }
 .score strong {
   display: block;
   font-size: 28px;
-  color: #243e58;
+  color: var(--strong);
   font-weight: 600;
   margin-bottom: 5px;
 }
@@ -579,7 +851,7 @@ h2 {
 }
 .state-card span {
   display: block;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--muted);
   margin-top: 5px;
 }
@@ -591,8 +863,8 @@ h2 {
   margin: 23px 0;
   padding: 19px 0;
   border-bottom: 1px solid var(--line);
-  font-size: 10px;
-  color: #526b84;
+  font-size: 11px;
+  color: var(--muted);
 }
 .snapshot-footer > div {
   display: flex;
@@ -606,12 +878,17 @@ h2 {
   text-overflow: ellipsis;
 }
 .footer-label {
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 1px;
-  color: #8192a3;
+  color: var(--muted);
   font-weight: 700;
 }
-#refresh {
+.refresh-tools {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.refresh-tools button {
   font-size: 11px;
   white-space: nowrap;
 }
@@ -619,12 +896,20 @@ footer {
   display: flex;
   justify-content: space-between;
   gap: 20px;
-  font-size: 9px;
-  color: #7e8fa1;
+  font-size: 11px;
+  color: var(--muted);
   line-height: 1.6;
 }
 [hidden] {
   display: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }
 @media (min-width: 1400px) {
   .workspace {
@@ -658,9 +943,10 @@ footer {
 }
 @media (max-width: 760px) {
   header {
-    height: 56px;
-    padding: 0 5%;
-    font-size: 10px;
+    min-height: 56px;
+    padding: 8px 5%;
+    font-size: 11px;
+    flex-wrap: wrap;
   }
   header .brand {
     font-size: 12px;
@@ -674,15 +960,11 @@ footer {
   h1 {
     font-size: 29px;
   }
-  .eyebrow {
-    font-size: 8px;
-  }
   .intro {
     font-size: 12px;
   }
   .stamp {
     max-width: 130px;
-    font-size: 9px;
     text-align: right;
   }
   .workspace {
@@ -691,6 +973,8 @@ footer {
   }
   .results-panel {
     position: static;
+    max-height: none;
+    overflow-y: visible;
   }
   .toolbar {
     padding: 0 14px 10px;
@@ -731,19 +1015,17 @@ footer {
   }
   .legend {
     gap: 10px 12px;
-    font-size: 9px;
     padding: 6px 15px 15px;
   }
   .map-footer {
     padding: 11px 15px;
-    font-size: 9px;
   }
   .snapshot-footer {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 20px;
   }
-  .snapshot-footer button {
+  .refresh-tools {
     justify-self: start;
   }
   footer {
