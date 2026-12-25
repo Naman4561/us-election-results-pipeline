@@ -9,7 +9,7 @@ The parser records it and the monitor shows a reminder:
 | States | What marks them official |
 | --- | --- |
 | Georgia, Washington, Idaho, Virginia, Utah | Enhanced Voting's `isOfficialResults` |
-| Colorado, Iowa, West Virginia, South Carolina | Clarity's final-upload flag |
+| Colorado, Iowa, West Virginia, South Carolina | Clarity's final-upload flag (`chkisfinalupload`), which Colorado, Iowa and West Virginia never set, though their results pages read "Official"; they were certified by approving the snapshot ([below](#operator-attested-certification)) |
 | South Dakota, New Mexico, Nebraska, Oregon, Maryland, Alaska | The results page's own "Unofficial" label reading "Official" |
 | Texas | The feed offering its official canvass report (`OfficialCanvassReport`) |
 
