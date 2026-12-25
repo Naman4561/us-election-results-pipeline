@@ -701,10 +701,38 @@ def parse_official_lists(archive_path, name, source, settings, output, stats, re
                 rows.append(row(race, race, candidate, candidate, party, county_votes, county))
         verify_scope("NJ", race, sorted(results), sorted(places[race]))
     finish(rows, source, settings, output, stats, reference=reference)
+    # Every county is in the lists: each is current as of the file's download, so the release
+    # holds a status row for each, as the polled county bundle's does.
+    with zipfile.ZipFile(archive_path) as archive:
+        stamp = datetime(*archive.getinfo(name).date_time, tzinfo=timezone.utc).isoformat()
+    table = counties.table("NJ")
+    names = sorted(county["name"] for county in reviewed["counties"].values())
+    health = [
+        {
+            **dict.fromkeys(county_bundle.STATUS_FIELDS),
+            "source_line": line,
+            "election_date": source.election_date,
+            "state": "NJ",
+            "county": county,
+            "county_fips": table.resolve(county),
+            "collection_status": "current",
+            "raw_sha256": hashlib.sha256(raw).hexdigest(),
+            "last_attempt_at": stamp,
+            "last_success_at": stamp,
+            "absentee_scope": "unspecified",
+            "affidavit_scope": "unspecified",
+        }
+        for line, county in enumerate(names, 2)
+    ]
+    county_bundle.write_status(output, health)
     stats.update(
         certified_file=name,
         certified_format="nj_official_list_pdf",
         contest_total_reconciliation="passed",
+        county_feed_rows=len(health),
+        expected_counties=len(health),
+        counties_with_counts=len(health),
+        coverage_complete=True,
     )
 
 

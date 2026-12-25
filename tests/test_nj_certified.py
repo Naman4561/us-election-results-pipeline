@@ -111,6 +111,12 @@ class NewJerseyCertifiedTests(unittest.TestCase):
         self.assertEqual(county["NJ-US-SEN-2", "Cape May", "Justin Murphy"], 21707)
         self.assertEqual(county["NJ-US-HOU-03", "Burlington", "Ryan Michael Kelly"], 2455)
         self.assertEqual(len({k[1] for k in county if k[0] == "NJ-US-SEN-2"}), 21)
+        # Publication copies a status row for each county, as from the polled bundle.
+        feeds = self.read(report, "county_feeds.csv")
+        self.assertEqual(len(feeds), 21)
+        self.assertEqual({r["collection_status"] for r in feeds}, {"current"})
+        self.assertEqual(report["county_feed_rows"], 21)
+        self.assertTrue(all(r["county_fips"].startswith("34") for r in feeds))
 
     def test_the_zip_holds_the_two_lists_alone(self):
         with self.assertRaisesRegex(ValueError, "expected us-senate.pdf and us-house.pdf"):
