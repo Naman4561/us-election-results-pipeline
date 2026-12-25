@@ -12,13 +12,15 @@ EXPONENT = r"[0-9](\.[0-9]{1,15})?[eE]\+?[0-9]{1,2}"  # a number in exponent for
 
 
 class Workbook:
-    def __init__(self, raw, settings):
+    def __init__(self, raw, settings, max_entries=500):
+        """``max_entries``: the workbook's zip entries allowed; a workbook of hundreds of
+        sheets (New York's certified results, three entries a sheet) names its own."""
         self.archive = zipfile.ZipFile(io.BytesIO(raw))
         self.settings = settings
         entries = self.archive.infolist()
         names = [e.filename for e in entries]
         if (
-            len(entries) > 500
+            len(entries) > max_entries
             or len(names) != len(set(names))
             or sum(e.file_size for e in entries) > settings.max_uncompressed_bytes
         ):
@@ -71,9 +73,9 @@ class Workbook:
         Statement of Vote export stores its largest counts) is read exactly; one that is not
         whole is refused.
         Formulas are refused; with ``sums`` a ``SUM(...)`` of a range or of listed cells, an
-        addition of cells or a ratio of two cells gives its stored value (New Hampshire's
-        TOTALS rows, Maine's county and statewide totals and percent row), which the caller
-        must check against the rows."""
+        addition of cells, a copy of one cell or a ratio of two cells gives its stored value
+        (New Hampshire's TOTALS rows, Maine's county and statewide totals and percent row,
+        New York's totals by candidate), which the caller must check against the rows."""
         root = xml(self.archive.read(self.sheets[sheet]))
         rows = []
         ratios = {}
@@ -114,6 +116,7 @@ class Workbook:
                         re.fullmatch(rf"SUM\({cell_ref}:{cell_ref}\)", text)
                         or re.fullmatch(rf"SUM\({cell_ref}(,{cell_ref})*\)", text)
                         or re.fullmatch(rf"{cell_ref}(\+{cell_ref})+", text)
+                        or re.fullmatch(cell_ref, text)
                         or (not text and formula.get("t") == "shared")
                     ):
                         raise ValueError("Unsupported workbook formula")

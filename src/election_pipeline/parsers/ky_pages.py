@@ -175,3 +175,140 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         **parse_report.fields(parse_report.NOT_STATED),
         contest_total_reconciliation="passed",
     )
+
+
+# The certified results: the Secretary of State's "Certification of Vote Totals", "Official
+# 2026 General Election Results", an office's cover page and then its races. A race is its
+# heading ("United States Senator", "1st Congressional District"), a row of parties, each
+# candidate's name over two lines (given names, then the surname in capitals, as the
+# ballot prints it), a row per county and "Total Votes"; then the parties and names again.
+# Write-in candidates (the "Write-In" columns) are kept as one "Write-in" line.
+VOTE_TOTALS = "certified-vote-totals.pdf"
+TOTALS_PAGES = 400
+CERTIFIED_PARTIES = {
+    "Republican Party": "REP",
+    "Democratic Party": "DEM",
+    "Libertarian Party": "LIB",
+    "Kentucky Party": "KEN",
+    "Independent": "IND",
+    "Write-In": None,
+}
+PARTY_RUN = re.compile("|".join(re.escape(p) for p in CERTIFIED_PARTIES))
+DISTRICT = re.compile(r"(\d)(?:st|nd|rd|th) Congressional District")
+PAGE_HEAD = "Commonwealth of Kentucky"
+
+
+def certified_race(line):
+    if line == "United States Senator":
+        return "KY-US-SEN-2"
+    if found := DISTRICT.fullmatch(line):
+        return f"KY-US-HOU-{int(found[1]):02}"
+    return None
+
+
+def vote_tables(lines):
+    """{race: (parties, ballot names, {county: votes}, totals)} for the federal races."""
+    tables, race, index = {}, None, 0
+    while index < len(lines):
+        line = lines[index]
+        index += 1
+        if line == "For the office of":
+            race = None  # an office's cover: its title follows, and its races after it
+            continue
+        if (heading := certified_race(line)) is not None:
+            race = heading
+            continue
+        parties = PARTY_RUN.findall(line)
+        if race is None or not parties or PARTY_RUN.sub("", line).strip():
+            continue
+        if race in tables:
+            raise ValueError(f"{race}: Kentucky's certified results list it twice")
+        names = lines[index : index + 2 * len(parties)]
+        index += 2 * len(parties)
+        ballot = [f"{names[i]} {names[i + 1]}" for i in range(0, len(names), 2)]
+        count = rf"(?:[\d,]+ ){{{len(parties) - 1}}}[\d,]+"
+        counties, totals = {}, None
+        while index < len(lines) and totals is None:
+            line = lines[index]
+            index += 1
+            if line.startswith(PAGE_HEAD):
+                continue
+            # A page the table runs on from ends by repeating its parties and names.
+            if PARTY_RUN.findall(line) == parties and lines[index : index + len(names)] == names:
+                index += len(names)
+                continue
+            if (found := re.fullmatch(rf"Total Votes ({count})", line)) is not None:
+                totals = [formatted_count(v) for v in found[1].split()]
+            elif (found := re.fullmatch(rf"([A-Z][A-Za-z.' ]*?) ({count})", line)) is not None:
+                if found[1] in counties:
+                    raise ValueError(f"{race}: Kentucky's {found[1]} is listed twice")
+                counties[found[1]] = [formatted_count(v) for v in found[2].split()]
+            else:
+                raise ValueError(f"{race}: unexpected Kentucky certified line {line!r}")
+        if totals is None:
+            raise ValueError(f"{race}: Kentucky's table lacks Total Votes")
+        if [sum(v[i] for v in counties.values()) for i in range(len(parties))] != totals:
+            raise ValueError(f"{race}: Kentucky's counties do not add up to Total Votes")
+        tables[race] = (parties, ballot, counties, totals)
+        race = None
+    return tables
+
+
+def totals_lines(raw, settings):
+    """The certification's text lines, after checking it is the 2026 general's."""
+    from election_pipeline.parsers.local import pdf
+
+    pages = pdf.pages(raw, "Kentucky vote totals", max_pages=TOTALS_PAGES,
+                      max_chars=settings.max_uncompressed_bytes)  # fmt: skip
+    lines = [" ".join(x.split()) for page in pages for x in page.splitlines()]
+    lines = [x for x in lines if x]
+    opening = " ".join(lines[:6])
+    if not all(p.splitlines()[0].strip().startswith(PAGE_HEAD) for p in pages if p.strip()) or (
+        "Official 2026 General Election Results" not in opening or "November 3, 2026" not in opening
+    ):
+        raise ValueError("Kentucky's file is not the official 2026 general election results")
+    return lines
+
+
+def parse_vote_totals(archive_path, name, source, settings, output, stats, reference=None):
+    """The certified Senate and House, every county of every race."""
+    from election_pipeline.parsers import certified
+    from election_pipeline.states import state_adapter
+
+    if source.election_date != "2026-11-03" or source.state != "KY":
+        raise ValueError("Unsupported Kentucky source/election")
+    raw = certified.read(archive_path, name, settings)
+    wanted = state_adapter("KY").races
+    tables = vote_tables(totals_lines(raw, settings))
+    if set(tables) != set(wanted):
+        raise ValueError("Kentucky's certified results lack a federal race")
+    rows = []
+    for race, (parties, ballot, counties, totals) in sorted(tables.items()):
+        columns = []
+        for party, printed in zip(parties, ballot, strict=True):
+            code = CERTIFIED_PARTIES[party]
+            if code is not None and code not in PARTIES.values():
+                raise ValueError(f"{race}: unexpected Kentucky party {party!r}")
+            columns.append(None if code is None else (printed, display(printed), code))
+        if len({c[0] for c in columns if c}) != len([c for c in columns if c]):
+            raise ValueError(f"{race}: a Kentucky candidate is listed twice")
+
+        def emit(values, county=None):
+            for column, votes in zip(columns, values, strict=True):
+                if column is not None:
+                    key, shown, code = column
+                    rows.append(row(race, race, key, shown, code, votes, county))
+            if None in columns:
+                written = sum(v for c, v in zip(columns, values, strict=True) if c is None)
+                rows.append(row(race, race, WRITE_IN[0], WRITE_IN[1], "", written, county))
+
+        emit(totals)
+        for county, values in sorted(counties.items()):
+            emit(values, county)
+        verify_scope("KY", race, [c[1] for c in columns if c], sorted(counties))
+    finish(rows, source, settings, output, stats, reference=reference)
+    stats.update(
+        certified_file=name,
+        certified_format="ky_certification_of_vote_totals_pdf",
+        contest_total_reconciliation="passed",
+    )

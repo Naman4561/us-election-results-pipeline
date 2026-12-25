@@ -1,0 +1,10 @@
+{
+ "description": "The New York State Board of Elections' certified results workbook, '2026 GE Accessible Results CERTIFIED 12092026.xlsx' (certified December 9, 2026), from https://www.elections.ny.gov/, saved by the operator on 2026-12-24.",
+ "files": {
+  "accessible-results.xlsx": {
+   "sha256": "b8a1dbed1fd9f60e3bc346fdee4963a0bf65f51417e4486a2143268e725b9963",
+   "bytes": 884194,
+   "origin": "the state's file '2026 GE Accessible Results CERTIFIED 12092026.xlsx', unchanged"
+  }
+ }
+}

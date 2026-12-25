@@ -1,0 +1,10 @@
+{
+ "description": "The Missouri Secretary of State's OFFICIAL RESULTS by county, 'ActualResults-November32026.pdf', from https://www.sos.mo.gov/elections, saved by the operator on 2026-12-24.",
+ "files": {
+  "official-results.pdf": {
+   "sha256": "c95b4349ef1fd71665c071b683efb4f962c9b6c60d5bc200b1b9e9bf45acd6e2",
+   "bytes": 1259186,
+   "origin": "the state's file 'ActualResults-November32026.pdf', unchanged"
+  }
+ }
+}

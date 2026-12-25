@@ -113,6 +113,13 @@ It is read by the state's parser after the feed's payload checks, published as o
 attestation, and the source is marked final. A certificate published only as a document is
 transcribed instead (`certified-results.csv`; see [certified results](certification.md#operator-attested-certification)).
 
+A state that certifies race by race (Tennessee's General Assembly certifies its Governor in January)
+is imported with the races still pending named, `--pending-contest TN-ST-GOV --pending-note "..."`:
+they are shown as unofficial and the catalog remembers them. A certified file that carries such a race
+from the unofficial results names it in its parse (`pending_contests`), and publication refuses an
+attestation that does not hold it back. Once the state certifies it, import the certified file without
+it.
+
 ## Later updates
 
 Once public, another official file goes through the same `import --publish`: the normal parser, load,

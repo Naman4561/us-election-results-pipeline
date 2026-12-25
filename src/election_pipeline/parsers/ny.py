@@ -242,3 +242,201 @@ def parse(archive_path, source, settings, output, stats, reference=None):
         party_line_reconciliation="passed",
         contest_total_reconciliation="passed",
     )
+
+
+# The certified results: the State Board's "Accessible Results" workbook, certified on
+# December 9, a sheet per contest. "Governor" has a row per county and a column per party
+# line; each "CD <n>" sheet has a row per party line and a column per county (or part of
+# one). Both end with Blank, Void and Scattering (write-ins) and their printed totals: by
+# county, by party line and by candidate.
+ACCESSIBLE = "certified-accessible-results.xlsx"
+ELECTION_TITLE = " - General Election - November 3, 2026"
+LINE = re.compile(r"(.+?)\s*\(([A-Z]{2,4})\)")
+# The workbook writes parties by code: PARTIES' own, but for these.
+SHEET_PARTIES = {"VA": "VAF", "TR": "TXR", "QU": "QUN", "OF": "OFP", "KO": "KOP"}
+CLOSING_ROWS = ("Blank", "Void", "Scattering")
+
+
+def party_line(text, race):
+    """A column or row heading "Name (PTY)" as (name, party code)."""
+    match = LINE.fullmatch(" ".join(str(text).split()))
+    if not match:
+        raise ValueError(f"{race}: unexpected New York certified heading {text!r}")
+    party = SHEET_PARTIES.get(match[2], match[2])
+    if party not in PARTIES.values():
+        raise ValueError(f"{race}: unexpected New York party line {match[2]!r}")
+    # A ticket ("Hochul/ Adams") is written as the election night page writes it.
+    return re.sub(r"\s*/\s*", " / ", match[1]), party
+
+
+def sheet_county(text, table, race):
+    """A county heading ("Albany County ", "Part of Suffolk County \\nVote Results")."""
+    name = " ".join(str(text).split())
+    name = re.sub(r"\s*Vote Results$", "", re.sub(r"^Part of ", "", name))
+    name = re.sub(r" County$", "", name)
+    # The reviewed roster keeps the election night page's spelling.
+    name = {"St. Lawrence": "St.Lawrence"}.get(name, name)
+    if table.resolve(name) is None:
+        raise ValueError(f"{race}: unexpected New York county {text!r}")
+    return name
+
+
+def votes_cell(value, race, where):
+    """A count cell; a blank cell is no votes (the workbook leaves empty Void cells blank)."""
+    if value is None:
+        return 0
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(f"{race}: New York {where} is not a count")
+    return value
+
+
+def fold(lines, values, race, where):
+    """{name: (party, votes)}: each candidate's party lines added up, under its first line."""
+    found = {}
+    for (name, party), value in zip(lines, values, strict=True):
+        first, total = found.get(name, (party, 0))
+        found[name] = (first, total + votes_cell(value, race, where))
+    return found
+
+
+def governor_sheet(rows, race, table):
+    """{county: ({name: (party, votes)}, scattering)} and the statewide totals, checked."""
+    header = rows[1]
+    if header[0] != "County" or list(header[-4:]) != [*CLOSING_ROWS, "Total Votes by County"]:
+        raise ValueError(f"{race}: unexpected New York certified layout")
+    lines = [party_line(h, race) for h in header[1:-4]]
+    width = len(header)
+    by_county, columns = {}, [0] * (width - 1)
+    labels = [r[0] if r else None for r in rows]
+    end = labels.index("Total Votes by Party")
+    for values in rows[2:end]:
+        values = list(values) + [None] * (width - len(values))
+        county = sheet_county(values[0], table, race)
+        counts = [votes_cell(v, race, county) for v in values[1:]]
+        if county in by_county or sum(counts[:-1]) != counts[-1]:
+            raise ValueError(f"{race}: New York {county} does not add up or repeats")
+        by_county[county] = (fold(lines, counts[: len(lines)], race, county), counts[-2])
+        columns = [a + b for a, b in zip(columns, counts, strict=True)]
+    printed = list(rows[end][1:]) + [None] * (width - len(rows[end]))
+    if [votes_cell(v, race, "Total Votes by Party") for v in printed] != columns:
+        raise ValueError(f"{race}: New York counties do not add up to Total Votes by Party")
+    statewide = fold(lines, columns[: len(lines)], race, "statewide")
+    by_candidate = list(rows[end + 1][1:]) + [None] * (width - len(rows[end + 1]))
+    first = {}
+    for index, (name, _) in enumerate(lines):
+        first.setdefault(name, index)
+    for index, value in enumerate(by_candidate[: len(lines)]):
+        name = lines[index][0]
+        expected = statewide[name][1] if first[name] == index else None
+        if value != expected:
+            raise ValueError(f"{race}: New York party lines do not add up to {name}'s total")
+    # Blank, Void and Scattering repeat their totals by party.
+    if [votes_cell(v, race, "Total Votes by Candidate") for v in by_candidate[len(lines) : -1]] != (
+        columns[len(lines) : -1]
+    ):
+        raise ValueError(f"{race}: New York's blank, void and scattering totals disagree")
+    if len(rows) != end + 2:
+        raise ValueError(f"{race}: unexpected rows after New York's totals")
+    return by_county, statewide, columns[-2]
+
+
+def district_sheet(rows, race, table):
+    """The same for a district's sheet, whose rows are party lines and columns counties."""
+    header = [h for h in rows[1]]
+    if header[0] != "Candidate Name (Party)" or header[-2:] != [
+        "Total Votes by Party",
+        "Total Votes by Candidate",
+    ]:
+        raise ValueError(f"{race}: unexpected New York certified layout")
+    places = [sheet_county(h, table, race) for h in header[1:-2]]
+    if len(set(places)) != len(places):
+        raise ValueError(f"{race}: a New York county is listed twice")
+    width = len(header)
+    body = [list(r) + [None] * (width - len(r)) for r in rows[2:] if r]
+    labels = [r[0] for r in body]
+    closing = [labels.index(label) for label in CLOSING_ROWS]
+    if closing != list(range(closing[0], closing[0] + 3)) or labels[closing[0] + 3 :] != [
+        "Total Votes by County"
+    ]:
+        raise ValueError(f"{race}: unexpected New York certified rows")
+    lines = [party_line(label, race) for label in labels[: closing[0]]]
+    columns = [0] * len(places)
+    first, by_party = {}, []
+    for index, values in enumerate(body[: closing[0] + 3]):
+        counts = [votes_cell(v, race, labels[index]) for v in values[1 : len(places) + 1]]
+        if votes_cell(values[-2], race, "Total Votes by Party") != sum(counts):
+            raise ValueError(f"{race}: New York {labels[index]} does not add up by county")
+        by_party.append(counts)
+        columns = [a + b for a, b in zip(columns, counts, strict=True)]
+    printed = body[closing[0] + 3]
+    if [votes_cell(v, race, "Total Votes by County") for v in printed[1 : len(places) + 1]] != (
+        columns
+    ) or votes_cell(printed[-2], race, "Total Votes by County") != sum(columns):
+        raise ValueError(f"{race}: New York rows do not add up to Total Votes by County")
+    statewide = fold(lines, [sum(c) for c in by_party[: len(lines)]], race, "district")
+    for index, (name, _) in enumerate(lines):
+        first.setdefault(name, index)
+    for index, values in enumerate(body[: closing[0] + 3]):
+        name = lines[index][0] if index < len(lines) else None
+        expected = statewide[name][1] if name and first[name] == index else None
+        if values[-1] != expected:
+            raise ValueError(f"{race}: New York party lines do not add up to {name}'s total")
+    by_county = {}
+    for position, county in enumerate(places):
+        found = fold(lines, [c[position] for c in by_party[: len(lines)]], race, county)
+        by_county[county] = (found, by_party[closing[2]][position])
+    return by_county, statewide, sum(by_party[closing[2]])
+
+
+def parse_accessible(archive_path, name, source, settings, output, stats, reference=None):
+    """The State Board's certified results workbook, every county of every race."""
+    from election_pipeline import counties
+    from election_pipeline.parsers import certified
+    from election_pipeline.parsers.workbook import Workbook
+    from election_pipeline.states import state_adapter
+
+    if source.election_date != "2026-11-03" or source.state != "NY":
+        raise ValueError("Unsupported New York source/election")
+    wanted = state_adapter("NY").races
+    table = counties.table("NY")
+    sheets = {"NY-ST-GOV": "Governor"} | {f"NY-US-HOU-{n:02}": f"CD {n}" for n in range(1, 27)}
+    if set(sheets) != set(wanted):
+        raise ValueError("New York's certified sheets do not cover its races")
+    # 254 sheets (every office on the ballot), each with its relations and printer settings.
+    book = Workbook(certified.read(archive_path, name, settings), settings, max_entries=1000)
+    rows = []
+    try:
+        for race, sheet in sorted(sheets.items()):
+            if sheet not in book.sheets:
+                raise ValueError(f"New York's certified workbook lacks the {sheet!r} sheet")
+            values = book.rows(sheet, max_rows=200, sums=True)
+            title = values[0][0] if values and values[0] else ""
+            office = (
+                "Governor/ Lt. Governor"
+                if sheet == "Governor"
+                else (f"Representative in Congress - District {sheet[3:]}")
+            )
+            if " ".join(str(title).split()) != office + ELECTION_TITLE:
+                raise ValueError(f"{race}: the sheet is not the 2026 general election's {office}")
+            reader = governor_sheet if sheet == "Governor" else district_sheet
+            by_county, statewide, scattering = reader(values, race, table)
+            for candidate, (party, votes) in statewide.items():
+                rows.append(row(race, race, candidate, candidate, party, votes))
+            rows.append(row(race, race, WRITE_IN[0], WRITE_IN[1], "", scattering))
+            for county, (found, written) in sorted(by_county.items()):
+                for candidate, (party, votes) in found.items():
+                    rows.append(row(race, race, candidate, candidate, party, votes, county))
+                rows.append(row(race, race, WRITE_IN[0], WRITE_IN[1], "", written, county))
+            verify_scope("NY", race, list(statewide), sorted(by_county))
+    finally:
+        book.close()
+    finish(rows, source, settings, output, stats, reference=reference)
+    stats.update(
+        certified_file=name,
+        certified_format="ny_accessible_results_xlsx",
+        party_line_reconciliation="passed",
+        contest_total_reconciliation="passed",
+    )
+
+
+CERTIFIED = {ACCESSIBLE: parse_accessible}

@@ -184,6 +184,9 @@ leaves it out rather than estimate it. A missing count is unknown, never zero.
 - **Kentucky:** the live feed and data files refuse automated clients. The operator saves each race's
   Statewide page with its County Results view open (seven MHTML pages, `parsers/ky_pages.py`); each
   race's counties must add up to the statewide totals and every page must be the same update. Totals only.
+  Certified: the Secretary of State's "Certification of Vote Totals" PDF, imported as
+  `certified-vote-totals.pdf`; each race's counties add up to its Total Votes, candidates keep the
+  pages' ballot names, and named write-in candidates are one "Write-in" line.
 - **Maine:** the official tabulations (Senate, Governor and District 1 by municipality, District 2 by
   precinct) and RCTab's District 2 ranked-choice summary, as one zip. Places add up to their ballots
   cast and counties to the total row (formulas read from stored values, so this checks the file is
@@ -193,7 +196,10 @@ leaves it out rather than estimate it. A missing count is unknown, never zero.
 - **Michigan:** the county results export (tab-separated); no statewide rows (statewide totals are the
   county sums), write-ins one line per office; the site's "Updated" time is declared at import.
 - **Missouri:** the All Results page as a PDF; statewide district totals only, each district's
-  candidates adding up to its Total Votes.
+  candidates adding up to its Total Votes. Certified: the "OFFICIAL RESULTS" PDF by county,
+  imported as `certified-county-results.pdf`; a district's table is known by its reviewed ballot
+  (its title prints below it), each county adds up to its total and the counties to the Total row.
+  District totals only, as before; named write-in candidates are one "Write-in" line.
 - **Nevada:** the app's `manifest.json`, the overview it names and the Governor and House contest files;
   each must have the manifest's SHA-256. Counties add up to the overview's totals; a county the state
   masks for privacy is left out of that contest. "None of These Candidates" is kept as a choice.
@@ -202,14 +208,23 @@ leaves it out rather than estimate it. A missing count is unknown, never zero.
   (`tables/nh-towns.json`). The report time is declared at import.
 - **New York:** the election-night page as a PDF read in layout mode. A candidate's fusion lines add up
   to its printed total, each area's candidates, blanks, voids and write-ins to its Total Votes, and the
-  counties to All Counties. Candidates are stored under their first party line.
+  counties to All Counties. Candidates are stored under their first party line. Certified: the
+  State Board's "Accessible Results" workbook, imported as `certified-accessible-results.xlsx`
+  (Governor by county, each district by the counties or parts it takes); party lines, counties and
+  blank, void and scattering (write-in) rows add up to the workbook's totals by county, party line
+  and candidate.
 - **Ohio:** the official XML.
 - **Oklahoma:** the county results export; statewide totals are the county sums.
 - **Pennsylvania:** the county results export (`UnOfficial_<time>.txt`); no statewide rows, no
   write-ins; Election Day, mail and provisional votes add up to each count. The report time is declared.
 - **Tennessee:** the Followed Races dashboard as a PDF; statewide totals with percentages and no race
   totals, so one total must fit every printed percentage (within 0.01) and be at least the candidates'
-  sum. The report time is declared.
+  sum. The report time is declared. Certified: the results by precinct (U.S. Senate and House,
+  summed over every precinct; the file prints no totals) zipped with the dashboard PDF the
+  unofficial publication was read from, as `certified-precinct-results.zip` (members
+  `precinct-results.xlsx` and `results.pdf`). The General Assembly certifies the Governor's race in
+  January, so the Governor comes from the dashboard and the parse names it pending: the import's
+  attestation must name `--pending-contest TN-ST-GOV` ([manual results](manual-results.md#certification)).
 - **Wyoming:** the State Canvassing Board's certified results (no election-night source).
 
 ## Awaiting certified results

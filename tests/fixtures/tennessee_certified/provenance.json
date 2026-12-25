@@ -1,0 +1,10 @@
+{
+ "description": "The Tennessee Secretary of State's results by precinct, '20261103ResultsbyPrecinct.xlsx' (U.S. Senate and House; no Governor, which the General Assembly certifies in January), from https://sos.tn.gov/elections/results, saved by the operator on 2026-12-24.",
+ "files": {
+  "precinct-results.xlsx": {
+   "sha256": "367234345fb1143c7db8573cf32ce20d0fb4d5672b622b34753b25d0f76c357a",
+   "bytes": 1678163,
+   "origin": "the state's file '20261103ResultsbyPrecinct.xlsx', unchanged"
+  }
+ }
+}

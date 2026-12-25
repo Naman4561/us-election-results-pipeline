@@ -185,3 +185,15 @@ def parse(archive_path, source, settings, output, stats, reference=None):
     # Kentucky is published by total only: its saved results pages have no Election Day
     # split, so the feed's split (Election Day, absentee combined) is checked, not kept.
     finish(rows, source, settings, output, stats, reference=reference, units=reporting)
+
+
+def parse_vote_totals(archive_path, name, source, settings, output, stats, reference=None):
+    """The Secretary of State's Certification of Vote Totals (parsers/ky_pages.py)."""
+    from election_pipeline.parsers import ky_pages
+
+    return ky_pages.parse_vote_totals(
+        archive_path, name, source, settings, output, stats, reference
+    )
+
+
+CERTIFIED = {"certified-vote-totals.pdf": parse_vote_totals}

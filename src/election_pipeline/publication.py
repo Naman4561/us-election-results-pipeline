@@ -894,6 +894,18 @@ def check_pending(state, attested):
         raise ValueError(f"Contests pending certification are not {state}'s races: {wrong}")
 
 
+def check_declared_pending(report, operator):
+    """A certified file can carry races the state has not certified (Tennessee's Governor,
+    kept from its unofficial results): its parse names them (``pending_contests``), and an
+    operator's attestation must hold them back, so they are never shown as official."""
+    declared = (report or {}).get("pending_contests") or []
+    if operator and not set(declared) <= set(operator.get("pending_contests") or ()):
+        raise ValueError(
+            "The certified file holds races the state has not certified; name them pending: "
+            + ", ".join(sorted(declared))
+        )
+
+
 def same_record(current, record):
     """Whether the live publication already carries the record a new one would. A collection
     carries no operator attestation of its own and leaves the live one's alone; it does not
@@ -935,6 +947,7 @@ def prepare(root, db, release_id, status, *, skip_current=False, attested=None, 
         # release's own feed holds back, worked out again from it every time.
         record = attested or (feed_pending(metadata) if status == "official" else None)
         check_pending(metadata["state"], record)
+        check_declared_pending(metadata.get("parser_report"), operator)
         publication_lock(conn, metadata["state"])
         if attested and attested["mode"] == "approved_snapshot":
             # The operator checked the public dashboard against the certified results, so

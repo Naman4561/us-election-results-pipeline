@@ -50,6 +50,12 @@ def build_parser():
     local.add_argument("--evidence-url", help="The state's certification notice or file")
     local.add_argument("--certified-on", help="The state's certification date (YYYY-MM-DD)")
     local.add_argument("--attested-by", help="Who checked and attests, as they sign")
+    local.add_argument(
+        "--pending-contest",
+        action="append",
+        help="A race the state has not certified yet (repeatable); it is shown as unofficial",
+    )
+    local.add_argument("--pending-note", help="Why they are pending, in a few words")
     promote = sub.add_parser("promote", help="Publish a manual source's prepared candidate")
     promote.add_argument("--source", required=True)
     final = sub.add_parser(
@@ -74,6 +80,12 @@ def main():
             )
         elif args.action == "final":
             result = mark_final(path, args.source)
+        elif (
+            args.action == "import"
+            and (args.pending_contest or args.pending_note)
+            and not (args.certified_name and args.pending_contest)
+        ):
+            raise ValueError("Pending races are named with a certified file, and a note with them")
         else:
             kwargs = (
                 {"promote": True}
@@ -90,6 +102,12 @@ def main():
                         "certified_on": args.certified_on,
                         "attested_by": args.attested_by,
                         "attested_at": datetime.now(timezone.utc).isoformat(),
+                        **(
+                            {"pending_contests": sorted(set(args.pending_contest))}
+                            if args.pending_contest
+                            else {}
+                        ),
+                        **({"pending_note": args.pending_note} if args.pending_note else {}),
                     }
                     if args.certified_name
                     else None,

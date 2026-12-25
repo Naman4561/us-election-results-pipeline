@@ -1,0 +1,10 @@
+{
+ "description": "The Kentucky Secretary of State's 'Official 2026 General Election Results', '2026 General Certification of Vote Totals Final.pdf', from https://elect.ky.gov/, saved by the operator on 2026-12-24.",
+ "files": {
+  "vote-totals.pdf": {
+   "sha256": "cf4feaf6f961885916594aef89aae71f42f277a56ba7ab45c0b5be5a845ee775",
+   "bytes": 386137,
+   "origin": "the state's file '2026 General Certification of Vote Totals Final.pdf', unchanged"
+  }
+ }
+}

@@ -96,7 +96,10 @@ def operate(
     ``parsers.certified``), imported with ``attested`` (evidence_url, certified_on,
     attested_by, attested_at) as official results. A state with no election-night
     source is added this way: its first publication is official, and no further import
-    is due.
+    is due. The attestation may name ``pending_contests``, races the state has not
+    certified yet (Tennessee's Governor, which its General Assembly certifies in January):
+    they are shown as unofficial, and the catalog remembers them until a certified file
+    without them is imported.
     """
     if (certified is None) != (attested is None):
         raise ValueError("A certified file needs an attestation, and only it does")
@@ -160,6 +163,10 @@ def operate(
             info = {key: result["manual_acquisition"][key] for key in RECEIPT}
             if certified is not None:
                 source.update(status="official", manual_final=True)
+                if attested.get("pending_contests"):
+                    source["pending_contests"] = attested["pending_contests"]
+                else:
+                    source.pop("pending_contests", None)
             if result["outcome"] == "validated":
                 source["candidate_id"] = str(uuid.UUID(result["candidate_id"]))
                 source["manual_candidate"] = {**info, "candidate_id": source["candidate_id"]}
