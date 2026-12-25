@@ -213,7 +213,11 @@ leaves it out rather than estimate it. A missing count is unknown, never zero.
   (Governor by county, each district by the counties or parts it takes); party lines, counties and
   blank, void and scattering (write-in) rows add up to the workbook's totals by county, party line
   and candidate.
-- **Ohio:** the official XML.
+- **Ohio:** the official XML. Certified: the Secretary of State's official canvass workbook
+  (`statewide-races-summary.xlsx`, amended December 6), imported as `certified-canvass.xlsx`; each
+  candidate's 88 county rows add up to its Total row, the Master sheet must agree with the Statewide
+  Offices and U.S. Congress sheets, and a district's columns may count no votes outside it. Candidates
+  keep the XML's selection IDs and ballot names (`CANVASS_SELECTIONS` in `parsers/oh.py`).
 - **Oklahoma:** the county results export; statewide totals are the county sums.
 - **Pennsylvania:** the county results export (`UnOfficial_<time>.txt`); no statewide rows, no
   write-ins; Election Day, mail and provisional votes add up to each count. The report time is declared.

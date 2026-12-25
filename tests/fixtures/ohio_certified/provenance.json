@@ -1,0 +1,10 @@
+{
+ "description": "The Ohio Secretary of State's official canvass workbook, 'November 3, 2026 General Official Canvass' (statewide-races-summary.xlsx, created December 6, 2026), from https://publicfiles.ohiosos.gov/election-results/past-elections/2026/General%20Election:%20November%203,%202026/group1/statewide-races-summary.xlsx, saved by the operator on 2026-12-25.",
+ "files": {
+  "official-canvass.xlsx": {
+   "sha256": "4042b6db5de2da263d2da3f9561ea6827b76035b1b7b80f7c576c93356ec7ae5",
+   "bytes": 262475,
+   "origin": "the state's file 'statewide-races-summary.xlsx', unchanged"
+  }
+ }
+}

@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from election_pipeline.manual import import_file
-from election_pipeline.parsers import ky_pages, mo, ny, tn
+from election_pipeline.parsers import ky_pages, mo, ny, oh, tn
 from election_pipeline.parsers.workbook import Workbook
 from election_pipeline.parsing import parse_source
 from election_pipeline.publication import check_declared_pending
@@ -25,6 +25,7 @@ NEW_YORK = FIXTURES / "new_york_certified/accessible-results.xlsx"
 MISSOURI = FIXTURES / "missouri_official/official-results.pdf"
 KENTUCKY = FIXTURES / "kentucky_certified/vote-totals.pdf"
 TENNESSEE = FIXTURES / "tennessee_certified/precinct-results.xlsx"
+OHIO = FIXTURES / "ohio_certified/official-canvass.xlsx"
 # The dashboard Tennessee's unofficial publication was read from (its own fixture).
 DASHBOARD = FIXTURES / "tennessee/followed_races.pdf"
 
@@ -73,7 +74,7 @@ class CertifiedStatesTests(unittest.TestCase):
         }
 
     def test_the_fixtures_are_the_state_files(self):
-        for folder in (NEW_YORK, MISSOURI, KENTUCKY, TENNESSEE):
+        for folder in (NEW_YORK, MISSOURI, KENTUCKY, TENNESSEE, OHIO):
             ledger = json.loads((folder.parent / "provenance.json").read_text())
             entry = ledger["files"][folder.name]
             self.assertEqual(hashlib.sha256(folder.read_bytes()).hexdigest(), entry["sha256"])
@@ -111,6 +112,42 @@ class CertifiedStatesTests(unittest.TestCase):
             ny.district_sheet(changed, "NY-US-HOU-03", table)
         with self.assertRaisesRegex(ValueError, "Workbook exceeds"):
             Workbook(NEW_YORK.read_bytes(), self.settings)
+
+    def test_ohio_official_canvass_by_county(self):
+        report = self.certified("oh_2026_general", oh.CANVASS, OHIO.read_bytes())
+        self.assertEqual(report["outcome"], "parsed", report)
+        totals = self.totals(report)
+        self.assertEqual(len({race for race, _ in totals}), 17)
+        # The XML's ballot names: the Governor's ticket by its leader, no middle initials.
+        self.assertEqual(totals["OH-ST-GOV", "Amy Acton"], 2460474)
+        self.assertEqual(totals["OH-US-SEN-3", "Sherrod Brown"], 2354302)
+        self.assertEqual(totals["OH-US-SEN-3", "William Redpath"], 130892)
+        self.assertEqual(totals["OH-US-HOU-09", "Marcy Kaptur"], 163253)
+        counties = self.read(report, "county_results.csv")
+        self.assertEqual(len({r["county"] for r in counties if r["contest_id"] == "OH-ST-GOV"}), 88)
+        self.assertEqual(
+            {r["county"] for r in counties if r["contest_id"] == "OH-US-HOU-03"}, {"FRANKLIN"}
+        )
+
+    def test_an_ohio_canvass_sheet_must_add_up(self):
+        from election_pipeline import counties
+
+        book = Workbook(OHIO.read_bytes(), self.settings)
+        rows = book.rows("U.S. Congress", max_rows=200, shares=True)
+        book.close()
+        table = counties.table("OH")
+        found = oh.canvass_sheet(rows, "U.S. Congress", table)
+        self.assertEqual(found["OH-US-HOU-03"]["Joyce Beatty"][:2], ("D", 240996))
+        changed = [list(r) for r in rows]
+        changed[4][6] += 1  # Brown in Adams, without changing his Total
+        with self.assertRaisesRegex(ValueError, "do not add up to Sherrod Brown's Total"):
+            oh.canvass_sheet(changed, "U.S. Congress", table)
+        changed = [list(r) for r in rows]
+        changed[1][6] = "Sherrod Brown (WI)"  # a write-in heading without its asterisk
+        with self.assertRaisesRegex(ValueError, "unexpected Ohio canvass heading"):
+            oh.canvass_sheet(changed, "U.S. Congress", table)
+        with self.assertRaisesRegex(ValueError, "Expected an integer"):
+            Workbook(OHIO.read_bytes(), self.settings).rows("U.S. Congress", max_rows=200)
 
     def test_missouri_official_results_by_district(self):
         report = self.certified("mo_2026_general", mo.COUNTY_RESULTS, MISSOURI.read_bytes())

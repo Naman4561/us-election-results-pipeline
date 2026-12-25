@@ -64,14 +64,16 @@ class Workbook:
     def close(self):
         self.archive.close()
 
-    def rows(self, sheet, max_rows=1000, decimals=False, sums=False, exponents=False):
+    def rows(self, sheet, max_rows=1000, decimals=False, sums=False, exponents=False, shares=False):
         """The sheet's rows; one past ``max_rows`` (and the CSV row budget) is refused.
         Most official sheets are a few hundred rows; Alabama's one-sheet export is not.
         Numbers must be integers; with ``decimals`` a decimal number is kept as its text
         (Alabama's statistics sheet dates each county's update as an Excel serial). With
         ``exponents`` a whole number stored in exponent form (``2.280413e6``, as California's
         Statement of Vote export stores its largest counts) is read exactly; one that is not
-        whole is refused.
+        whole is refused. With ``shares`` a number that is not an integer (a share, maybe in
+        exponent form, as Ohio's canvass prints its Percentage row and turnout) is kept as its
+        text, which the caller must not count.
         Formulas are refused; with ``sums`` a ``SUM(...)`` of a range or of listed cells, an
         addition of cells, a copy of one cell or a ratio of two cells gives its stored value
         (New Hampshire's TOTALS rows, Maine's county and statewide totals and percent row,
@@ -139,7 +141,11 @@ class Workbook:
                 elif kind not in (None, "n"):
                     raise ValueError("Unsupported workbook cell type")
                 elif value is not None:
-                    if ratio and re.fullmatch(r"[0-9]+(\.[0-9]+)?(E-?[0-9]+)?", value):
+                    if (ratio or shares) and re.fullmatch(
+                        r"[0-9]+\.[0-9]+(E-?[0-9]+)?|[0-9]+E-[0-9]+", value
+                    ):
+                        pass
+                    elif ratio and re.fullmatch(r"[0-9]+(\.[0-9]+)?(E-?[0-9]+)?", value):
                         pass
                     elif decimals and re.fullmatch(r"[0-9]+\.[0-9]+", value):
                         pass
